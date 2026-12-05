@@ -2752,9 +2752,9 @@ function esReferenteEnEjecucion() {
         return acc + (Array.isArray(lbl) ? lbl.length : 1);
       }, 0);
       const lineasExtra = Math.max(0, totalLineasEtiquetas - labelsU.length);
-      const altoPorBarra = 44;
-      const altoPorLineaExtra = 14;
-      const margenEjes = 56;
+      const altoPorBarra = 36;
+      const altoPorLineaExtra = 12;
+      const margenEjes = 50;
       const alturaCalculada = labelsU.length > 0
         ? Math.max(260, (labelsU.length * altoPorBarra) + (lineasExtra * altoPorLineaExtra) + margenEjes)
         : 260;

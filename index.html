@@ -822,9 +822,19 @@
             <h2 class="text-lg font-bold text-slate-800">Matriz de Valoración y Seguimiento de Riesgos (13 Columnas)</h2>
             <p class="text-xs text-slate-500">Incluye riesgos operativos, de fraude y antisoborno (ISO 37001) con control trimestral de materialización.</p>
           </div>
-          <button id="btn-nuevo-riesgo" class="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
-            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Riesgo
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-imprimir-riesgos" onclick="imprimirMatrizYFormularioRiesgos()" title="Imprimir o guardar en PDF la matriz y ficha de riesgos"
+              class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Riesgos
+            </button>
+            <button type="button" id="btn-exportar-riesgos-excel" onclick="exportarRiesgosExcel()" title="Exportar matriz de riesgos a Excel (.xlsx)"
+              class="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar Excel
+            </button>
+            <button id="btn-nuevo-riesgo" class="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Registrar Riesgo
+            </button>
+          </div>
         </div>
 
         <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
@@ -850,7 +860,6 @@
         </div>
       </section>
 
-      <!-- =================================================================== -->
       <!-- TAB 6: ANÁLISIS FODA PARTICIPATIVO (ANEXO 3)                        -->
       <!-- =================================================================== -->
       <section id="tab-foda" class="tab-content hidden space-y-6">
@@ -1621,9 +1630,14 @@
           <label class="block font-semibold mb-1">7. Persona Responsable</label>
           <input type="text" id="rk-responsable" list="datalist-responsables" required class="w-full px-3 py-2 rounded-lg border" />
         </div>
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="cerrarModal('modal-riesgo')" class="px-4 py-2 rounded-lg border">Cancelar</button>
-          <button type="submit" id="btn-submit-riesgo" class="px-5 py-2 rounded-lg bg-sky-700 text-white font-semibold hover:bg-sky-800 transition">Guardar Riesgo</button>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t">
+          <button type="button" onclick="imprimirFormularioRiesgoActual()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir Ficha / Formulario
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="cerrarModal('modal-riesgo')" class="px-4 py-2 rounded-lg border">Cancelar</button>
+            <button type="submit" id="btn-submit-riesgo" class="px-5 py-2 rounded-lg bg-sky-700 text-white font-semibold hover:bg-sky-800 transition">Guardar Riesgo</button>
+          </div>
         </div>
       </form>
     </div>
@@ -4524,6 +4538,31 @@ function esReferenteEnEjecucion() {
 
     let riesgosCache = [];
 
+    function escaparHtmlRiesgo(texto) {
+      return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function obtenerEtiquetaTipoRiesgo(tipo) {
+      const map = {
+        operativo: 'Operativo',
+        fraude: 'Fraude',
+        soborno_iso37001: 'Soborno (ISO 37001)'
+      };
+      return map[tipo] || (tipo || 'Operativo');
+    }
+
+    function obtenerNivelExposicionRiesgo(fxi) {
+      const val = Number(fxi || 0);
+      if (val >= 7) return { nivel: 'Alto', argbFill: 'FFFCE7F3', argbText: 'FF9F1239' };
+      if (val >= 4) return { nivel: 'Medio', argbFill: 'FFFEF3C7', argbText: 'FF92400E' };
+      return { nivel: 'Bajo', argbFill: 'FFD1FAE5', argbText: 'FF065F46' };
+    }
+
     function abrirNuevoRiesgoModal() {
       document.getElementById('rk-edit-id').value = '';
       document.getElementById('modal-rk-titulo').textContent = 'Registrar Riesgo en Matriz PAO (Anexo 2)';
@@ -4539,6 +4578,7 @@ function esReferenteEnEjecucion() {
         }
       }
       document.getElementById('modal-riesgo').classList.remove('hidden');
+      window.renderIconsSafe();
     }
 
     function abrirEditarRiesgoModal(riesgoId) {
@@ -4564,6 +4604,7 @@ function esReferenteEnEjecucion() {
       document.getElementById('rk-responsable').value = r.responsable_nombre || '';
 
       document.getElementById('modal-riesgo').classList.remove('hidden');
+      window.renderIconsSafe();
     }
 
     async function eliminarRiesgo(riesgoId) {
@@ -4586,6 +4627,408 @@ function esReferenteEnEjecucion() {
       } else {
         await loadRiesgos();
       }
+    }
+
+    function imprimirFormularioRiesgoActual() {
+      const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
+      const anioCiclo = cicloObj?.anio || new Date().getFullYear();
+
+      const codigo = (document.getElementById('rk-codigo')?.value || '').trim() || '—';
+      const uniSel = document.getElementById('rk-unidad');
+      const unidadTexto = uniSel && uniSel.selectedIndex >= 0 ? uniSel.options[uniSel.selectedIndex].text : '—';
+      const proceso = (document.getElementById('rk-proceso')?.value || '').trim() || '—';
+      const tipo = obtenerEtiquetaTipoRiesgo(document.getElementById('rk-tipo')?.value || 'operativo');
+      const f = parseInt(document.getElementById('rk-f')?.value || '1', 10);
+      const i = parseInt(document.getElementById('rk-i')?.value || '1', 10);
+      const fxi = f * i;
+      const expInfo = obtenerNivelExposicionRiesgo(fxi);
+      const descripcion = (document.getElementById('rk-descripcion')?.value || '').trim() || '—';
+      const controles = (document.getElementById('rk-controles')?.value || '').trim() || '—';
+      const responsable = (document.getElementById('rk-responsable')?.value || '').trim() || '—';
+      const editId = (document.getElementById('rk-edit-id')?.value || '').trim();
+      const registroExistente = editId ? riesgosCache.find(x => String(x.id) === editId) : null;
+
+      const trimChecks = [1, 2, 3, 4].map(t => {
+        const mat = Boolean(registroExistente?.['materializado_t' + t]);
+        return `<span class="trim-badge ${mat ? 'trim-yes' : ''}">${mat ? '☑' : '☐'} T${t}</span>`;
+      }).join(' ');
+      const contingencia = registroExistente?.acciones_tomadas_contingencia
+        ? escaparHtmlRiesgo(registroExistente.acciones_tomadas_contingencia)
+        : 'Pendiente / Sin materialización reportada';
+
+      const printWin = window.open('', '_blank', 'width=900,height=780');
+      if (!printWin) {
+        alert('Tu navegador bloqueó la ventana emergente de impresión. Por favor permite ventanas emergentes para este sitio.');
+        return;
+      }
+
+      const htmlDoc = [
+        '<!DOCTYPE html>',
+        '<html lang="es">',
+        '<head>',
+        '<meta charset="UTF-8" />',
+        `<title>Formulario de Riesgo - Anexo 2 PAO ${anioCiclo} - INS</title>`,
+        '<style>',
+        '  @page { size: letter portrait; margin: 16mm 14mm 14mm 14mm; }',
+        '  * { box-sizing: border-box; }',
+        '  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; background: #ffffff; font-size: 11px; }',
+        '  .doc-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 14px; }',
+        '  .doc-header h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.3px; }',
+        '  .doc-header p { margin: 3px 0 0 0; font-size: 10px; color: #334155; }',
+        '  .doc-meta { text-align: right; font-size: 9.5px; color: #334155; line-height: 1.35; }',
+        '  .ficha-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }',
+        '  .ficha-table th, .ficha-table td { border: 1px solid #475569; padding: 7px 9px; vertical-align: top; }',
+        '  .ficha-table th { background: #f1f5f9; text-align: left; font-size: 10px; text-transform: uppercase; color: #1e293b; width: 26%; }',
+        '  .ficha-table td { background: #ffffff; color: #0f172a; line-height: 1.4; }',
+        '  .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; background: #1e293b; color: #ffffff; padding: 5px 9px; border: 1px solid #1e293b; }',
+        '  .trim-badge { display: inline-block; padding: 2px 7px; border: 1px solid #94a3b8; border-radius: 4px; font-weight: 600; font-size: 10px; }',
+        '  .trim-yes { background: #fee2e2; border-color: #ef4444; color: #991b1b; }',
+        '  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; page-break-inside: avoid; }',
+        '  .firma-box { border-top: 1px solid #334155; padding-top: 5px; text-align: center; font-size: 10px; color: #334155; }',
+        '  .no-print-bar { background: #0c4a6e; color: #ffffff; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 12px; }',
+        '  .no-print-bar button { background: #ffffff; color: #0c4a6e; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }',
+        '  @media print { .no-print-bar { display: none !important; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }',
+        '</style>',
+        '</head>',
+        '<body>',
+        '  <div class="no-print-bar">',
+        '    <span>Vista previa de <b>Formulario de Valoración y Seguimiento de Riesgo (Anexo 2)</b></span>',
+        '    <button onclick="window.print()">Imprimir / Guardar PDF</button>',
+        '  </div>',
+        '  <div class="doc-header">',
+        '    <div>',
+        `      <h1>Instituto Nacional de Salud (INS) — Formulario de Riesgo PAO ${anioCiclo}</h1>`,
+        '      <p>Anexo 2: Valoración de Riesgos Operativos, de Fraude y Antisoborno (ISO 37001)</p>',
+        '    </div>',
+        '    <div class="doc-meta">',
+        '      Unidad de Planificación y Calidad INS - MINSAL<br/>',
+        `      Fecha de emisión: ${new Date().toLocaleDateString('es-SV')}`,
+        '    </div>',
+        '  </div>',
+        '  <div class="sec-title">1. Identificación y Valoración del Riesgo</div>',
+        '  <table class="ficha-table">',
+        `    <tr><th>Código de Proceso</th><td>${escaparHtmlRiesgo(codigo)}</td><th>Unidad / Oficina INS</th><td>${escaparHtmlRiesgo(unidadTexto)}</td></tr>`,
+        `    <tr><th>1. Nombre del Proceso</th><td colspan="3"><b>${escaparHtmlRiesgo(proceso)}</b></td></tr>`,
+        `    <tr><th>Tipo de Riesgo</th><td>${escaparHtmlRiesgo(tipo)}</td><th>Persona Responsable</th><td><b>${escaparHtmlRiesgo(responsable)}</b></td></tr>`,
+        `    <tr><th>3. Probabilidad (F)</th><td>${f}</td><th>4. Impacto (I)</th><td>${i}</td></tr>`,
+        `    <tr><th>5. Exposición (F x I)</th><td colspan="3"><b>${fxi}</b> — Nivel: <b>${expInfo.nivel}</b></td></tr>`,
+        `    <tr><th>2. Descripción del Riesgo</th><td colspan="3">${escaparHtmlRiesgo(descripcion)}</td></tr>`,
+        `    <tr><th>6. Acciones de Control</th><td colspan="3">${escaparHtmlRiesgo(controles)}</td></tr>`,
+        '  </table>',
+        '  <div class="sec-title">2. Seguimiento Trimestral y Contingencia</div>',
+        '  <table class="ficha-table">',
+        `    <tr><th>Materialización (T1–T4)</th><td colspan="3">${trimChecks}</td></tr>`,
+        `    <tr><th>13. Acción Tomada</th><td colspan="3">${contingencia}</td></tr>`,
+        '  </table>',
+        '  <div class="firmas">',
+        `    <div class="firma-box">Responsable del Riesgo: ${escaparHtmlRiesgo(responsable)}</div>`,
+        '    <div class="firma-box">Vo. Bo. Jefatura de Unidad / Planificación INS</div>',
+        '  </div>',
+        '</body>',
+        '</html>'
+      ].join('
+');
+
+      printWin.document.open();
+      printWin.document.write(htmlDoc);
+      printWin.document.close();
+      setTimeout(() => {
+        try { printWin.focus(); printWin.print(); } catch (e) {}
+      }, 250);
+    }
+
+    function imprimirMatrizYFormularioRiesgos() {
+      const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
+      const anioCiclo = cicloObj?.anio || new Date().getFullYear();
+      const unidadesMap = new Map(unidadesList.map(u => [String(u.id), u.nombre]));
+
+      const filasHTML = riesgosCache.length === 0
+        ? `<tr><td colspan="10" style="text-align:center;padding:12px;color:#64748b;">No hay riesgos registrados en este ciclo.</td></tr>`
+        : riesgosCache.map((r, idx) => {
+            const f = Number(r.probabilidad_f || 0);
+            const i = Number(r.impacto_i || 0);
+            const fxi = Number(r.exposicion_fxi ?? (f * i));
+            const expInfo = obtenerNivelExposicionRiesgo(fxi);
+            const unidadNom = unidadesMap.get(String(r.unidad_ins_id)) || '';
+            const mats = [1, 2, 3, 4]
+              .filter(t => Boolean(r['materializado_t' + t]))
+              .map(t => `T${t}`);
+            const matTexto = mats.length > 0 ? `Sí (${mats.join(', ')})` : 'No';
+
+            return `
+              <tr>
+                <td class="c-idx">${idx + 1}</td>
+                <td class="c-proc">
+                  <div class="fw-bold">${r.codigo_proceso ? escaparHtmlRiesgo(r.codigo_proceso) + ' — ' : ''}${escaparHtmlRiesgo(r.nombre_proceso)}</div>
+                  <div class="sub-meta">${escaparHtmlRiesgo(obtenerEtiquetaTipoRiesgo(r.tipo_riesgo))}${unidadNom ? ' • ' + escaparHtmlRiesgo(unidadNom) : ''}</div>
+                </td>
+                <td class="c-desc">${escaparHtmlRiesgo(r.descripcion_riesgo)}</td>
+                <td class="c-num">${f}</td>
+                <td class="c-num">${i}</td>
+                <td class="c-num fw-bold">${fxi} <span class="nivel-tag">(${expInfo.nivel})</span></td>
+                <td class="c-ctrl">${escaparHtmlRiesgo(r.acciones_control)}</td>
+                <td class="c-resp">${escaparHtmlRiesgo(r.responsable_nombre)}</td>
+                <td class="c-mat">${matTexto}</td>
+                <td class="c-cont">${escaparHtmlRiesgo(r.acciones_tomadas_contingencia || '—')}</td>
+              </tr>
+            `;
+          }).join('');
+
+      const printWin = window.open('', '_blank', 'width=1180,height=820');
+      if (!printWin) {
+        alert('Tu navegador bloqueó la ventana emergente de impresión. Por favor permite ventanas emergentes para este sitio.');
+        return;
+      }
+
+      const htmlMatriz = [
+        '<!DOCTYPE html>',
+        '<html lang="es">',
+        '<head>',
+        '<meta charset="UTF-8" />',
+        `<title>Matriz de Riesgos PAO ${anioCiclo} - INS</title>`,
+        '<style>',
+        '  @page { size: letter landscape; margin: 16mm 10mm 10mm 10mm; }',
+        '  * { box-sizing: border-box; }',
+        '  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; background: #ffffff; font-size: 9.5px; }',
+        '  .doc-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 9px; }',
+        '  .doc-header h1 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.2px; }',
+        '  .doc-header p { margin: 2px 0 0 0; font-size: 9px; color: #334155; }',
+        '  .doc-meta { text-align: right; font-size: 8.5px; color: #334155; line-height: 1.3; }',
+        '  table { width: 100%; border-collapse: collapse; table-layout: fixed; }',
+        '  thead th { background: #1e293b; color: #ffffff; font-size: 8px; text-transform: uppercase; padding: 5px 4px; border: 1px solid #0f172a; text-align: center; line-height: 1.15; }',
+        '  thead th.th-l { text-align: left; padding-left: 5px; }',
+        '  tbody tr { page-break-inside: avoid; }',
+        '  td { border: 1px solid #475569; padding: 4px 5px; vertical-align: top; word-wrap: break-word; line-height: 1.25; }',
+        '  .fw-bold { font-weight: 700; }',
+        '  .sub-meta { font-size: 7.8px; color: #475569; font-style: italic; margin-top: 1px; }',
+        '  .nivel-tag { font-size: 7.8px; font-weight: 600; }',
+        '  .c-idx { width: 24px; text-align: center; }',
+        '  .c-proc { width: 16%; }',
+        '  .c-desc { width: 20%; }',
+        '  .c-num { width: 4.5%; text-align: center; }',
+        '  .c-ctrl { width: 20%; }',
+        '  .c-resp { width: 10.5%; }',
+        '  .c-mat { width: 7.5%; text-align: center; }',
+        '  .c-cont { width: 14%; }',
+        '  .no-print-bar { background: #0c4a6e; color: #ffffff; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 10px; }',
+        '  .no-print-bar button { background: #ffffff; color: #0c4a6e; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }',
+        '  @media print { .no-print-bar { display: none !important; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }',
+        '</style>',
+        '</head>',
+        '<body>',
+        '  <div class="no-print-bar">',
+        '    <span>Vista previa de <b>Matriz de Valoración y Seguimiento de Riesgos (Anexo 2)</b> — Carta Horizontal</span>',
+        '    <button onclick="window.print()">Imprimir / Guardar PDF</button>',
+        '  </div>',
+        '  <div class="doc-header">',
+        '    <div>',
+        `      <h1>Instituto Nacional de Salud (INS) — Matriz de Riesgos PAO ${anioCiclo}</h1>`,
+        `      <p>Anexo 2: Riesgos Operativos, de Fraude y Antisoborno (ISO 37001) • Total registros: ${riesgosCache.length}</p>`,
+        '    </div>',
+        '    <div class="doc-meta">',
+        '      Unidad de Planificación y Calidad INS - MINSAL<br/>',
+        `      Fecha de emisión: ${new Date().toLocaleDateString('es-SV')}`,
+        '    </div>',
+        '  </div>',
+        '  <table>',
+        '    <thead>',
+        '      <tr>',
+        '        <th style="width:24px;">#</th>',
+        '        <th class="th-l" style="width:16%;">1. Proceso</th>',
+        '        <th class="th-l" style="width:20%;">2. Riesgo</th>',
+        '        <th style="width:4.5%;">3. F</th>',
+        '        <th style="width:4.5%;">4. I</th>',
+        '        <th style="width:6.5%;">5. FxI</th>',
+        '        <th class="th-l" style="width:20%;">6. Acciones de Control</th>',
+        '        <th class="th-l" style="width:10.5%;">7. Responsable</th>',
+        '        <th style="width:7.5%;">Materializó</th>',
+        '        <th class="th-l" style="width:14%;">13. Acción Tomada</th>',
+        '      </tr>',
+        '    </thead>',
+        `    <tbody>${filasHTML}</tbody>`,
+        '  </table>',
+        '</body>',
+        '</html>'
+      ].join('
+');
+
+      printWin.document.open();
+      printWin.document.write(htmlMatriz);
+      printWin.document.close();
+      setTimeout(() => {
+        try { printWin.focus(); printWin.print(); } catch (e) {}
+      }, 250);
+    }
+
+    async function exportarRiesgosExcel() {
+      if (!riesgosCache.length) {
+        return alert('No hay riesgos registrados en este ciclo para exportar a Excel.');
+      }
+      if (!window.ExcelJS) {
+        return alert('No se pudo cargar la librería ExcelJS para generar el archivo.');
+      }
+
+      const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
+      const anioCiclo = cicloObj?.anio || new Date().getFullYear();
+      const unidadesMap = new Map(unidadesList.map(u => [String(u.id), u.nombre]));
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Instituto Nacional de Salud - MINSAL';
+      wb.created = new Date();
+
+      const ws = wb.addWorksheet(`Riesgos PAO ${anioCiclo}`, {
+        pageSetup: {
+          paperSize: 1,
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          margins: { left: 0.3, right: 0.3, top: 0.35, bottom: 0.35, header: 0.2, footer: 0.2 }
+        },
+        views: [{ state: 'frozen', ySplit: 5 }]
+      });
+
+      ws.mergeCells('A1:L1');
+      ws.getCell('A1').value = `MINISTERIO DE SALUD — INSTITUTO NACIONAL DE SALUD (INS)`;
+      ws.getCell('A1').font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+      ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(1).height = 22;
+
+      ws.mergeCells('A2:L2');
+      ws.getCell('A2').value = `MATRIZ DE VALORACIÓN Y SEGUIMIENTO DE RIESGOS (ANEXO 2) — CICLO PAO ${anioCiclo}`;
+      ws.getCell('A2').font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0369A1' } };
+      ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 18;
+
+      ws.mergeCells('A3:L3');
+      ws.getCell('A3').value = `Unidad de Planificación y Calidad INS • Fecha de exportación: ${new Date().toLocaleDateString('es-SV')} • Total registros: ${riesgosCache.length}`;
+      ws.getCell('A3').font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF475569' } };
+      ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(3).height = 16;
+
+      ws.getRow(4).height = 8;
+
+      const headers = [
+        'Código Proceso',
+        'Unidad INS',
+        '1. Nombre del Proceso',
+        'Tipo de Riesgo',
+        '2. Descripción del Riesgo',
+        '3. Probabilidad (F)',
+        '4. Impacto (I)',
+        '5. Exposición (F x I)',
+        'Nivel Riesgo',
+        '6. Acciones de Control',
+        '7. Persona Responsable',
+        'Materialización (T1–T4) y 13. Acción Tomada'
+      ];
+
+      const headerRow = ws.getRow(5);
+      headerRow.height = 30;
+      headers.forEach((hText, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = hText;
+        cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FF334155' } },
+          left: { style: 'thin', color: { argb: 'FF334155' } },
+          bottom: { style: 'thin', color: { argb: 'FF334155' } },
+          right: { style: 'thin', color: { argb: 'FF334155' } }
+        };
+      });
+
+      const colWidths = [15, 24, 28, 18, 36, 13, 12, 14, 13, 36, 22, 34];
+      colWidths.forEach((w, idx) => {
+        ws.getColumn(idx + 1).width = w;
+      });
+
+      riesgosCache.forEach((r, idx) => {
+        const rowNum = 6 + idx;
+        const f = Number(r.probabilidad_f || 0);
+        const i = Number(r.impacto_i || 0);
+        const fxi = Number(r.exposicion_fxi ?? (f * i));
+        const expInfo = obtenerNivelExposicionRiesgo(fxi);
+        const unidadNom = unidadesMap.get(String(r.unidad_ins_id)) || '—';
+
+        const mats = [1, 2, 3, 4]
+          .filter(t => Boolean(r['materializado_t' + t]))
+          .map(t => `T${t}`);
+        const matResumen = mats.length > 0 ? `Materializó en: ${mats.join(', ')}` : 'No materializó';
+        const detalleSeguimiento = r.acciones_tomadas_contingencia
+          ? `${matResumen} | Acción: ${r.acciones_tomadas_contingencia}`
+          : matResumen;
+
+        const row = ws.getRow(rowNum);
+        const valores = [
+          r.codigo_proceso || '—',
+          unidadNom,
+          r.nombre_proceso || '',
+          obtenerEtiquetaTipoRiesgo(r.tipo_riesgo),
+          r.descripcion_riesgo || '',
+          f,
+          i,
+          fxi,
+          expInfo.nivel,
+          r.acciones_control || '',
+          r.responsable_nombre || '',
+          detalleSeguimiento
+        ];
+
+        const maxLineas = Math.max(
+          Math.ceil((r.nombre_proceso || '').length / 26),
+          Math.ceil((r.descripcion_riesgo || '').length / 34),
+          Math.ceil((r.acciones_control || '').length / 34),
+          Math.ceil(detalleSeguimiento.length / 32),
+          1
+        );
+        row.height = Math.max(28, maxLineas * 14 + 8);
+
+        const zebraFill = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+
+        valores.forEach((val, cIdx) => {
+          const colNum = cIdx + 1;
+          const cell = row.getCell(colNum);
+          cell.value = val;
+          cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraFill } };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          };
+
+          if ([1, 4, 6, 7, 8, 9].includes(colNum)) {
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          } else {
+            cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+          }
+
+          if ([6, 7, 8].includes(colNum)) {
+            cell.numFmt = '0';
+          }
+
+          if (colNum === 8 || colNum === 9) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: expInfo.argbFill } };
+            cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: expInfo.argbText } };
+          }
+
+          if (colNum === 3 || colNum === 11) {
+            cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF0F172A' } };
+          }
+        });
+      });
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Matriz_Riesgos_PAO_${anioCiclo}_INS.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
     }
 
     document.getElementById('btn-nuevo-riesgo').addEventListener('click', abrirNuevoRiesgoModal);

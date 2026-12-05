@@ -2747,7 +2747,7 @@ function esReferenteEnEjecucion() {
 
       const labelsMultilinea = labelsU.map(u => formatearEtiquetaMultilinea(u, 42));
 
-      // Ajustar altura dinámica del contenedor según la cantidad de unidades para evitar solapamiento
+      // Ajustar altura dinámica del contenedor según la cantidad de unidades y líneas de etiqueta para evitar solapamiento
       const contUnidades = document.getElementById('chart-unidades-container');
       if (contUnidades) {
         const alturaCalculada = Math.max(280, labelsU.length * 60 + 40);

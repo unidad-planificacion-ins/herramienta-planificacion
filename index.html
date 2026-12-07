@@ -6503,11 +6503,17 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
   const SUPABASE_ANON_KEY = "sb_publishable_yeRD5f0fDgF4D1Jxla40tg_gBGPnMnM";
 
+  const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
+    ? await sb.auth.getSession()
+    : { data: { session: null } };
+
+  const bearerToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+
   const resp = await fetch(FUNCTION_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "Authorization": `Bearer ${bearerToken}`,
       "apikey": SUPABASE_ANON_KEY
     },
     body: JSON.stringify({

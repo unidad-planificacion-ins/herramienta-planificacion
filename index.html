@@ -6501,7 +6501,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   async function llamarAsistentePoaIA(payloadTrimestre) {
   // MODIFICAR 1: Pon aquí la URL de tu Edge Function en Supabase y tu anon key
   const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
-  const SUPABASE_ANON_KEY = "sb_publishable_yeRD5f0fDgF4D1Jxla40tg_gBGPnMnM";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ
+";
 
   const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
     ? await sb.auth.getSession()

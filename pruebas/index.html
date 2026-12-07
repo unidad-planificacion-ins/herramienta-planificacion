@@ -1145,6 +1145,9 @@
             <button id="btn-generar-informe" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="file-check-2" class="w-4 h-4"></i> Redactar Borrador Ejecutivo
             </button>
+            <button id="btn-redactar-ia" type="button" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Redactar con IA (DeepSeek)
+            </button>
             <button id="btn-descargar-word" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
@@ -6494,5 +6497,92 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       window.checkSession();
     });
   </script>
+  <script>
+  async function llamarAsistentePoaIA(payloadTrimestre) {
+  // MODIFICAR 1: Pon aquí la URL de tu Edge Function en Supabase y tu anon key
+  const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
+  const SUPABASE_ANON_KEY = "sb_publishable_yeRD5f0fDgF4D1Jxla40tg_gBGPnMnM";
+
+  const resp = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "apikey": SUPABASE_ANON_KEY
+    },
+    body: JSON.stringify({
+      accion: "informe_gerencial_trimestral",
+      soloLectura: true,
+      payload: payloadTrimestre
+    })
+  });
+
+  if (!resp.ok) {
+    const detalle = await resp.text();
+    throw new Error(`Error ${resp.status}: ${detalle}`);
+  }
+
+  const data = await resp.json();
+  return data.redaccion || data.texto || data.informe || "";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnIA = document.getElementById("btn-redactar-ia");
+  const selectTrimestre = document.getElementById("inf-trimestre");
+  const editorInforme = document.getElementById("informe-editor");
+
+  if (!btnIA || !editorInforme) return;
+
+  btnIA.addEventListener("click", async () => {
+    const trimestre = selectTrimestre ? selectTrimestre.value : "1";
+    btnIA.disabled = true;
+    editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
+
+    try {
+      // MODIFICAR 2: Sustituye este objeto por las variables reales de solo lectura de tu trimestre
+      
+      const trim = parseInt(selectTrimestre?.value || trimestre, 10);
+      const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
+
+      const [{ data: evalData }, { data: evData }] = await Promise.all([
+        sb.from("vw_dashboard_operativo_anual")
+          .select("*")
+          .eq("ciclo_id", cicloActual)
+          .eq("trimestre_corte", trim),
+        sb.from("evidencias_poa")
+          .select("*, actividades_poa(actividad)")
+          .eq("ciclo_id", cicloActual)
+          .eq("trimestre", trim)
+      ]);
+
+      const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
+      let productosCiclo = [];
+      if (actIds.length > 0) {
+        const { data: prodData } = await sb.from("productos_poa")
+          .select("*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)")
+          .in("actividad_poa_id", actIds);
+        productosCiclo = prodData || [];
+      }
+
+      const payloadTrimestre = {
+        trimestre: trim,
+        ciclo_id: cicloActual,
+        institucion: "INS",
+        evaluacionOperativa: evalData || [],
+        evidenciasPOA: evData || [],
+        productosPOA: productosCiclo,
+        resumenActualEditor: editorInforme.value || ""
+      };
+      
+      const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
+      editorInforme.value = borradorIA || "La IA no devolvió texto. Revisa la respuesta de asistente-poa-ins.";
+    } catch (error) {
+      editorInforme.value = `No se pudo redactar el informe con IA: ${error.message}`;
+    } finally {
+      btnIA.disabled = false;
+    }
+  });
+});
+</script>
 </body>
 </html>

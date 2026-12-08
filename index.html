@@ -6514,8 +6514,113 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
   </script>
   <script>
+  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], enfoque = "" }) {
+    const extraerPct = (row) => {
+      const raw = row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : 0;
+    };
+  
+    const valores = evalData.map(extraerPct);
+    const acotados = valores.map((v) => Math.min(Math.max(v, 0), 100));
+    const sobrecumplimientos = evalData
+      .map((row, idx) => ({ row, pct: valores[idx] }))
+      .filter((item) => item.pct > 100);
+  
+    const promedioAcotado = acotados.length
+      ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
+      : 0;
+  
+    const promedioSinAcotar = valores.length
+      ? Number((valores.reduce((acc, n) => acc + n, 0) / valores.length).toFixed(1))
+      : 0;
+  
+    const semaforos = {
+      finalizadas_100_anual: 0,
+      en_curso: 0,
+      en_atencion: 0,
+      con_retraso: 0,
+      sin_registro_omision: 0,
+    };
+  
+    for (const row of evalData) {
+      const estadoRaw = String(row?.estado || row?.semaforo || row?.estatus || "").toLowerCase();
+      const pct = extraerPct(row);
+      if (pct >= 100 || estadoRaw.includes("finaliz") || estadoRaw.includes("complet")) {
+        semaforos.finalizadas_100_anual++;
+      } else if (estadoRaw.includes("retras") || estadoRaw.includes("atras") || estadoRaw.includes("crit")) {
+        semaforos.con_retraso++;
+      } else if (estadoRaw.includes("atenc") || estadoRaw.includes("alerta") || estadoRaw.includes("riesg")) {
+        semaforos.en_atencion++;
+      } else if (estadoRaw.includes("sin registro") || estadoRaw.includes("omisi") || estadoRaw.includes("pendiente")) {
+        semaforos.sin_registro_omision++;
+      } else {
+        semaforos.en_curso++;
+      }
+    }
+  
+    const desviaciones = (evData || []).map((ev) => ({
+      actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
+      justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
+      causa: ev?.causa || ev?.tipo_causa || "No especificada",
+      accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "Pendiente de especificar",
+      evidencia: ev?.evidencia_url || ev?.comprobante || ev?.medio_verificacion || ev?.archivo_nombre || "Registrada en sistema",
+    }));
+  
+    return {
+      institucion: "Instituto Nacional de Salud (INS) - Ministerio de Salud (MINSAL), El Salvador",
+      trimestre: trim,
+      ciclo_id: cicloId,
+      enfoque_especial: enfoque.trim(),
+      metricas_cumplimiento: {
+        total_registros_evaluados: evalData.length,
+        promedio_acotado_100: promedioAcotado,
+        promedio_sin_acotar_referencia: promedioSinAcotar,
+        cantidad_sobrecumplimiento_mayor_100: sobrecumplimientos.length,
+        detalle_sobrecumplimiento: sobrecumplimientos.slice(0, 15).map((s) => ({
+          actividad: s.row?.actividad || s.row?.nombre_actividad || s.row?.indicador || "Registro >100%",
+          avance_pct: s.pct,
+        })),
+      },
+      semaforos,
+      total_productos_ciclo: productosCiclo.length,
+      desviaciones_y_justificaciones: desviaciones,
+    };
+  }
+  
+  function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
+    const m = resumen.metricas_cumplimiento;
+    const sem = resumen.semaforos;
+    const lines = [
+      "1. DATOS GENERALES Y ALCANCE",
+      `Institución: ${resumen.institucion}`,
+      `Período evaluado: Trimestre ${resumen.trimestre} (Corte de seguimiento POA/PAO)`,
+      `Fecha de entrega: ${fechaEntregaTexto}`,
+      resumen.enfoque_especial ? `Enfoque solicitado: ${resumen.enfoque_especial}` : "",
+      "",
+      "2. OBJETIVOS DEL INFORME",
+      "Evaluar el avance y cumplimiento operativo de las actividades y productos planificados del INS en coherencia con su misión de generar conocimiento estratégico, investigación y transferencia científico-técnica en salud, y su visión como referente regional en ciencia, tecnología y vigilancia en salud pública.",
+      "",
+      "3. AVANCE DE METAS Y ACTIVIDADES",
+      `Promedio de cumplimiento acotado al 100%: ${m.promedio_acotado_100}% (sobre ${m.total_registros_evaluados} registros evaluados; referencia sin acotar: ${m.promedio_sin_acotar_referencia}%).`,
+      `Casos con sobrecumplimiento / alta demanda (>100%): ${m.cantidad_sobrecumplimiento_mayor_100}.`,
+      `Semáforos: Finalizadas (100% anual): ${sem.finalizadas_100_anual} | En curso: ${sem.en_curso} | En atención: ${sem.en_atencion} | Con retraso: ${sem.con_retraso} | Sin registro/omisión: ${sem.sin_registro_omision}.`,
+      "",
+      "4. JUSTIFICACIÓN DE DESVIACIONES Y OBSERVACIONES",
+      resumen.desviaciones_y_justificaciones.length
+        ? resumen.desviaciones_y_justificaciones
+            .slice(0, 12)
+            .map((d, i) => `${i + 1}. ${d.actividad} — Causa: ${d.causa}. Justificación: ${d.justificacion || "Sin detalle"}. Ajuste/Acción: ${d.accionCorrectiva}. Comprobante: ${d.evidencia}.`)
+            .join("\n")
+        : "No se registraron desviaciones o justificaciones detalladas para el corte seleccionado.",
+      "",
+      "5. CONCLUSIONES Y RECOMENDACIONES",
+      `El corte del Trimestre ${resumen.trimestre} registra un cumplimiento acotado del ${m.promedio_acotado_100}%, con ${sem.con_retraso} actividades en retraso y ${sem.en_atencion} en atención que requieren seguimiento gerencial y medidas correctivas focalizadas.`,
+    ];
+    return lines.filter(Boolean).join("\n");
+  }
+    
   async function llamarAsistentePoaIA(payloadTrimestre) {
-  // MODIFICAR 1: Pon aquí la URL de tu Edge Function en Supabase y tu anon key
   const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ";
 
@@ -6554,15 +6659,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const editorInforme = document.getElementById("informe-editor");
 
   if (!btnIA || !editorInforme) return;
-
+    const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
+    document.querySelectorAll(".chip-enfoque-ia").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (!inputEnfoqueIA) return;
+        const textoChip = chip.getAttribute("data-chip-enfoque") || "";
+        const actual = inputEnfoqueIA.value.trim();
+        inputEnfoqueIA.value = actual ? `${actual} ${textoChip}` : textoChip;
+        inputEnfoqueIA.focus();
+      });
+    });
   btnIA.addEventListener("click", async () => {
     const trimestre = selectTrimestre ? selectTrimestre.value : "1";
     btnIA.disabled = true;
+    const textoPrevioEditor = editorInforme.value || "";
     editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
 
     try {
-      // MODIFICAR 2: Sustituye este objeto por las variables reales de solo lectura de tu trimestre
-      
+          
       const trim = parseInt(selectTrimestre?.value || trimestre, 10);
       const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
 
@@ -6586,20 +6700,46 @@ document.addEventListener("DOMContentLoaded", () => {
         productosCiclo = prodData || [];
       }
 
+    const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+      const fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+
+      const resumenEstructurado = construirResumenGerencialEstructurado({
+        trim,
+        cicloId: cicloActual,
+        evalData,
+        evData,
+        productosCiclo,
+        enfoque: enfoqueUsuario,
+      });
+
       const payloadTrimestre = {
         trimestre: trim,
         ciclo_id: cicloActual,
         institucion: "INS",
+        fecha_entrega: fechaEntregaTexto,
+        enfoque_especial: enfoqueUsuario,
+        resumen_estructurado: resumenEstructurado,
         evaluacionOperativa: evalData || [],
         evidenciasPOA: evData || [],
         productosPOA: productosCiclo,
-        resumenActualEditor: editorInforme.value || ""
+        resumenActualEditor: textoPrevioEditor,
       };
-      
+
       const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-      editorInforme.value = borradorIA || "La IA no devolvió texto. Revisa la respuesta de asistente-poa-ins.";
+      editorInforme.value =
+        borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
     } catch (error) {
-      editorInforme.value = `No se pudo redactar el informe con IA: ${error?.message || error}`;
+      const respaldo =
+        typeof resumenEstructurado !== "undefined"
+          ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
+          : "";
+      editorInforme.value = respaldo
+        ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
+        : `No se pudo redactar el informe con IA: ${error?.message || error}`;  
     } finally {
       btnIA.disabled = false;
     }

@@ -1774,12 +1774,11 @@ function esReferenteEnEjecucion() {
       if (panelResFoda) {
         panelResFoda.classList.remove('lg:col-span-3');
         panelResFoda.classList.add('lg:col-span-2');
-      }
-
-      if (btnNuevaAct && rol !== 'gerencial_direccion' && rol !== 'auditor_minsal') {
+        if (btnNuevaAct) {
         const bloquearNuevaAct = esReferenteEnEjecucion();
         btnNuevaAct.classList.toggle('hidden', bloquearNuevaAct);
         btnNuevaAct.disabled = bloquearNuevaAct;
+      }
       }
 
       if (rol === 'admin_planificacion') {
@@ -5693,8 +5692,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
         const respuestaRaw = await llamarAsistenteIA({
           tipo: 'foda_came',
-          borrador: JSON.stringify(payloadFodaConInstruccion, null, 2),
-          aportes: agrupados
+          borrador: JSON.stringify(payloadFodaConInstruccion, null, 2)
         }, 'btn-sintetizar-foda');
 
         // Extracción robusta del bloque JSON aunque venga con texto adicional
@@ -6776,72 +6774,22 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     };
   
     for (const row of evalData) {
-    // 1. Intentamos usar el estado ya calculado si existe en la fila; si no, lo derivamos igual que el tablero
-    const estadoDerivado =
-      typeof evaluarEstadoIrreversibleAlCorte === "function"
-        ? evaluarEstadoIrreversibleAlCorte(row, trim)?.semaforo
-        : "";
-
-    const rawEstado =
-      row?.semaforo_calculado ||
-      row?.estado_semaforo ||
-      estadoDerivado ||
-      row?.estado ||
-      row?.semaforo ||
-      row?.estatus ||
-      "";
-
-    const estadoNorm = String(
-      typeof rawEstado === "object" && rawEstado !== null
-        ? (rawEstado.semaforo || rawEstado.label || "")
-        : rawEstado
-    )
-      .toLowerCase()
-      .trim();
-
-    const pct = extraerPct(row);
-
-    // 2. Clasificación alineada con los semáforos del tablero
-    if (
-      estadoNorm.includes("finaliz") ||
-      estadoNorm === "100% anual" ||
-      estadoNorm.includes("complet")
-    ) {
-      semaforos.finalizadas_100_anual++;
-    } else if (
-      estadoNorm.includes("retras") ||
-      estadoNorm.includes("atras") ||
-      estadoNorm.includes("crit") ||
-      estadoNorm.includes("alerta roja")
-    ) {
-      semaforos.con_retraso++;
-    } else if (
-      estadoNorm.includes("atenc") ||
-      estadoNorm.includes("alerta") ||
-      estadoNorm.includes("riesg")
-    ) {
-      semaforos.en_atencion++;
-    } else if (
-      estadoNorm.includes("sin registro") ||
-      estadoNorm.includes("omisi") ||
-      estadoNorm.includes("sin program") ||
-      estadoNorm.includes("pendiente")
-    ) {
-      semaforos.sin_registro_omision++;
-    } else if (estadoNorm.includes("curso")) {
-      semaforos.en_curso++;
-    } else {
-      // Respaldo si no trae etiqueta de estado: evaluar por porcentaje al corte
-      if (pct >= 100) {
+      const estadoRaw = String(row?.estado || row?.semaforo || row?.estatus || "").toLowerCase();
+      const pct = extraerPct(row);
+      if (pct >= 100 || estadoRaw.includes("finaliz") || estadoRaw.includes("complet")) {
         semaforos.finalizadas_100_anual++;
-      } else if (pct > 0) {
-        semaforos.en_curso++;
-      } else {
+      } else if (estadoRaw.includes("retras") || estadoRaw.includes("atras") || estadoRaw.includes("crit")) {
+        semaforos.con_retraso++;
+      } else if (estadoRaw.includes("atenc") || estadoRaw.includes("alerta") || estadoRaw.includes("riesg")) {
+        semaforos.en_atencion++;
+      } else if (estadoRaw.includes("sin registro") || estadoRaw.includes("omisi") || estadoRaw.includes("pendiente")) {
         semaforos.sin_registro_omision++;
+      } else {
+        semaforos.en_curso++;
+      }
     }
-  }
-
-  const desviaciones = (evData || []).map((ev) => ({
+  
+    const desviaciones = (evData || []).map((ev) => ({
       actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
       justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
       causa: ev?.causa || ev?.tipo_causa || "No especificada",
@@ -6972,37 +6920,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .eq("ciclo_id", cicloActual)
           .eq("trimestre", trim)
       ]);
-// Enriquecer evalData con el semáforo calculado al corte igual que en el tablero
-    const evalDataEnriquecido = (evalData || []).map((row) => {
-      const actObj =
-        typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
-          ? actividadesCache.find(
-              (a) =>
-                a.id === row.actividad_poa_id ||
-                a.id === row.actividad_id ||
-                a.id === row.id
-            ) || row
-          : row;
 
-      const evalRes =
-        typeof evaluarEstadoIrreversibleAlCorte === "function"
-          ? evaluarEstadoIrreversibleAlCorte(actObj, trim, row)
-          : null;
-
-      const estadoCalculado =
-        (evalRes && evalRes.semaforo) ||
-        row?.semaforo_calculado ||
-        row?.estado_semaforo ||
-        row?.estado ||
-        row?.semaforo ||
-        "";
-
-      return {
-        ...row,
-        semaforo_calculado: String(estadoCalculado)
-      };
-    });
-      
       const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
       let productosCiclo = [];
       if (actIds.length > 0) {
@@ -7012,7 +6930,7 @@ document.addEventListener("DOMContentLoaded", () => {
         productosCiclo = prodData || [];
       }
 
-      const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+    const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
       const fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
         year: "numeric",
         month: "long",
@@ -7022,10 +6940,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const resumenEstructurado = construirResumenGerencialEstructurado({
         trim,
         cicloId: cicloActual,
-        evalData: evalDataEnriquecido,
+        evalData,
         evData,
         productosCiclo,
-        enfoque: enfoqueUsuario
+        enfoque: enfoqueUsuario,
       });
 
       const payloadTrimestre = {
@@ -7035,39 +6953,28 @@ document.addEventListener("DOMContentLoaded", () => {
         fecha_entrega: fechaEntregaTexto,
         enfoque_especial: enfoqueUsuario,
         resumen_estructurado: resumenEstructurado,
-        evaluacionOperativa: evalDataEnriquecido,
+        evaluacionOperativa: evalData || [],
         evidenciasPOA: evData || [],
         productosPOA: productosCiclo,
-        resumenActualEditor: textoPrevioEditor
+        resumenActualEditor: textoPrevioEditor,
       };
 
       const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
       editorInforme.value =
         borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
     } catch (error) {
-      const fechaFallback = new Date().toLocaleDateString("es-SV", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-      const respaldo = construirBorradorRespaldoGerencial(
-        construirResumenGerencialEstructurado({
-          trim: parseInt(selectTrimestre?.value || trimestre, 10),
-          cicloId: typeof activeCicloId !== "undefined" ? activeCicloId : null,
-          evalData: typeof evalDataEnriquecido !== "undefined" ? evalDataEnriquecido : [],
-          evData: typeof evData !== "undefined" ? evData : [],
-          productosCiclo: typeof productosCiclo !== "undefined" ? productosCiclo : [],
-          enfoque: inputEnfoqueIA ? inputEnfoqueIA.value.trim() : ""
-        }),
-        fechaFallback
-      );
+      const respaldo =
+        typeof resumenEstructurado !== "undefined"
+          ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
+          : "";
       editorInforme.value = respaldo
         ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
-        : `No se pudo redactar el informe con IA: ${error?.message || error}`;
+        : `No se pudo redactar el informe con IA: ${error?.message || error}`;  
     } finally {
       btnIA.disabled = false;
     }
   });
+});
 </script>
 </body>
 </html>

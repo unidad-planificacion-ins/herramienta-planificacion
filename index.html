@@ -5948,7 +5948,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-  // Formatea **negrita**, *cursiva* y `código` de manera segura sin dejar símbolos Markdown crudos
   const formatearInline = (str) => {
     const tokens = str.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g);
     return tokens
@@ -5961,7 +5960,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           return `<em>${escaparTexto(token.slice(1, -1))}</em>`;
         }
         if (/^`[^`\n]+`$/.test(token)) {
-          return `<span style="font-family: Consolas, 'Courier New', monospace; font-size: 9.5pt; background-color: #f1f5f9; padding: 1px 4px; border-radius: 3px;">${escaparTexto(token.slice(1, -1))}</span>`;
+          return `<span>${escaparTexto(token.slice(1, -1))}</span>`;
         }
         return escaparTexto(token);
       })
@@ -5978,6 +5977,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     return /^\|[\s:-]+(\|[\s:-]+)+\|?$/.test(l);
   };
 
+  const esSeparadorHorizontal = (linea) => /^(-{3,}|\*{3,}|_{3,})\s*$/.test(linea.trim());
+
   const parsearFilaTabla = (linea) =>
     linea
       .trim()
@@ -5989,6 +5990,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const lineas = contenido.split(/\r?\n/);
   let cuerpoHtml = '';
   let enLista = false;
+  let acabaDeCerrarTabla = false;
   let i = 0;
 
   const cerrarLista = () => {
@@ -6007,7 +6009,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // 1. Tablas Markdown
+    // Ignorar líneas divisoras de Markdown (---, ***, ___)
+    if (esSeparadorHorizontal(linea)) {
+      cerrarLista();
+      i++;
+      continue;
+    }
+
+    // 1. Tablas Markdown compactas
     if (esFilaTabla(linea) && i + 1 < lineas.length && esSeparadorTabla(lineas[i + 1])) {
       cerrarLista();
       const headers = parsearFilaTabla(linea);
@@ -6022,7 +6031,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           filasHtml += `<tr${bgFila}>\n`;
           for (let c = 0; c < headers.length; c++) {
             const valCelda = celdas[c] ?? '';
-            filasHtml += `<td style="border:1px solid #cbd5e1; padding:6px 8px; vertical-align:top; font-size:9.8pt; line-height:1.35;">${formatearInline(valCelda)}</td>\n`;
+            filasHtml += `<td style="border:1px solid #cbd5e1; padding:3px 6px; margin:0; vertical-align:top; font-size:9.3pt; line-height:1.18;">${formatearInline(valCelda)}</td>\n`;
           }
           filasHtml += '</tr>\n';
           idxFila++;
@@ -6033,12 +6042,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const thHtml = headers
         .map(
           (h) =>
-            `<th style="border:1px solid #0f294a; background-color:#0f294a; color:#ffffff; padding:7px 8px; text-align:left; font-size:9.8pt; font-weight:bold;">${formatearInline(h)}</th>`
+            `<th style="border:1px solid #0f294a; background-color:#0f294a; color:#ffffff; padding:4px 6px; margin:0; text-align:left; font-size:9.3pt; line-height:1.18; font-weight:bold;">${formatearInline(h)}</th>`
         )
         .join('\n');
 
       cuerpoHtml += `
-<table style="width:100%; border-collapse:collapse; margin:12px 0 16px 0;">
+<table style="width:100%; border-collapse:collapse; margin:8px 0 0 0;">
   <thead>
     <tr>${thHtml}</tr>
   </thead>
@@ -6046,42 +6055,56 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     ${filasHtml}
   </tbody>
 </table>\n`;
+      acabaDeCerrarTabla = true;
       continue;
     }
 
-    // 2. Encabezados (#, ##, ###, ####)
+    const espacioPostTabla = acabaDeCerrarTabla ? 'margin-top:11px;' : 'margin-top:0;';
+    acabaDeCerrarTabla = false;
+
+    // 2. Citas Markdown (> ...) -> nota limpia sin ">"
+    if (/^>\s*/.test(linea)) {
+      cerrarLista();
+      const textoCita = linea.replace(/^>\s*/, '');
+      cuerpoHtml += `<p style="${espacioPostTabla} margin-right:0; margin-bottom:7px; margin-left:10px; padding-left:8px; border-left:2.5px solid #94a3b8; line-height:1.32; font-size:9.8pt; color:#334155;">${formatearInline(textoCita)}</p>\n`;
+      i++;
+      continue;
+    }
+
+    // 3. Encabezados (#, ##, ###, ####)
     const matchHash = linea.match(/^(#{1,4})\s+(.*)$/);
     if (matchHash) {
       cerrarLista();
       const nivel = matchHash[1].length;
       const tituloLimpio = matchHash[2].replace(/^\*\*|\*\*$/g, '').trim();
+      const topHeading = acabaDeCerrarTabla ? '14px' : nivel === 1 ? '14px' : nivel === 2 ? '14px' : '10px';
 
       if (nivel === 1) {
-        cuerpoHtml += `<h1 style="font-size:14pt; color:#0f294a; margin:16px 0 6px 0; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h1>\n`;
+        cuerpoHtml += `<h1 style="font-size:13.5pt; color:#0f294a; margin:${topHeading} 0 5px 0; line-height:1.25; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h1>\n`;
       } else if (nivel === 2) {
-        cuerpoHtml += `<h2 style="font-size:11.8pt; color:#0f294a; border-bottom:1.5px solid #1e4e79; padding-bottom:3px; margin:16px 0 8px 0; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h2>\n`;
+        cuerpoHtml += `<h2 style="font-size:11.5pt; color:#0f294a; border-bottom:1.5px solid #1e4e79; padding-bottom:2px; margin:${topHeading} 0 6px 0; line-height:1.25; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h2>\n`;
       } else {
-        cuerpoHtml += `<h3 style="font-size:10.6pt; color:#1e4e79; margin:12px 0 5px 0; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h3>\n`;
+        cuerpoHtml += `<h3 style="font-size:10.3pt; color:#1e4e79; margin:${topHeading} 0 4px 0; line-height:1.25; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h3>\n`;
       }
       i++;
       continue;
     }
 
-    // 3. Listas con viñetas
+    // 4. Listas con viñetas
     if (/^(•|-|\*)\s+/.test(linea)) {
       if (!enLista) {
-        cuerpoHtml += '<ul style="margin:6px 0 10px 20px; padding:0;">\n';
+        cuerpoHtml += `<ul style="${espacioPostTabla} margin-right:0; margin-bottom:8px; margin-left:18px; padding:0;">\n`;
         enLista = true;
       }
       const itemTexto = linea.replace(/^(•|-|\*)\s+/, '');
-      cuerpoHtml += `<li style="margin-bottom:5px; line-height:1.45; font-size:10.2pt;">${formatearInline(itemTexto)}</li>\n`;
+      cuerpoHtml += `<li style="margin-bottom:3px; line-height:1.3; font-size:10pt;">${formatearInline(itemTexto)}</li>\n`;
       i++;
       continue;
     }
 
-    // 4. Párrafo normal
+    // 5. Párrafo normal (con espacio superior extra si viene justo después de una tabla)
     cerrarLista();
-    cuerpoHtml += `<p style="margin:0 0 8px 0; line-height:1.45; font-size:10.2pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
+    cuerpoHtml += `<p style="${espacioPostTabla} margin-right:0; margin-bottom:7px; margin-left:0; line-height:1.32; font-size:10pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
     i++;
   }
 
@@ -6095,11 +6118,11 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   <style>
     @page {
       size: letter;
-      margin: 0.85in 0.85in 0.85in 0.85in;
+      margin: 0.75in 0.75in 0.75in 0.75in;
     }
     body {
       font-family: Calibri, Arial, sans-serif;
-      font-size: 10.2pt;
+      font-size: 10pt;
       color: #1f2937;
       margin: 0;
       padding: 0;
@@ -6107,21 +6130,21 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   </style>
 </head>
 <body>
-  <div style="border-bottom: 2.5px solid #0f294a; padding-bottom: 8px; margin-bottom: 14px;">
-    <div style="font-size: 8.8pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.5px; text-transform: uppercase;">
+  <div style="border-bottom: 2px solid #0f294a; padding-bottom: 6px; margin-bottom: 12px;">
+    <div style="font-size: 8.5pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.5px; text-transform: uppercase;">
       Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
     </div>
-    <div style="font-size: 14pt; font-weight: bold; color: #0f294a; margin: 3px 0 3px 0;">
+    <div style="font-size: 13.5pt; font-weight: bold; color: #0f294a; margin: 2px 0 2px 0; line-height: 1.2;">
       Informe Gerencial Operativo &mdash; Trimestre ${escaparTexto(trimVal)}
     </div>
-    <div style="font-size: 8.8pt; color: #4b5563;">
+    <div style="font-size: 8.5pt; color: #4b5563; line-height: 1.2;">
       Planificación Operativa Anual (POA/PAO) &nbsp;|&nbsp; Fecha de emisión: ${escaparTexto(fechaGen)}
     </div>
   </div>
 
   ${cuerpoHtml}
 
-  <div style="margin-top: 22px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
+  <div style="margin-top: 18px; padding-top: 7px; border-top: 1px solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
     Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
   </div>
 </body>

@@ -6827,10 +6827,10 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         semaforos.en_curso++;
       } else {
         semaforos.sin_registro_omision++;
-      }
     }
   }
-    }
+
+  const desviaciones = (evData || []).map((ev) => ({
   
     const desviaciones = (evData || []).map((ev) => ({
       actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",

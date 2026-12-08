@@ -6831,8 +6831,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   }
 
   const desviaciones = (evData || []).map((ev) => ({
-  
-    const desviaciones = (evData || []).map((ev) => ({
       actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
       justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
       causa: ev?.causa || ev?.tipo_causa || "No especificada",

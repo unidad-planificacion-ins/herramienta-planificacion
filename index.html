@@ -1146,30 +1146,14 @@
               <i data-lucide="file-check-2" class="w-4 h-4"></i> Redactar Borrador Ejecutivo
             </button>
             <button id="btn-redactar-ia" type="button" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4"></i> Redactar con IA
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Redactar con IA (DeepSeek)
             </button>
             <button id="btn-descargar-word" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
           </div>
-          <div class="w-full border-t border-slate-200 pt-3 mt-2">
-            <label for="inf-enfoque-ia" class="block text-xs font-semibold text-slate-700 mb-1.5">
-              Enfoque / Instrucciones especiales para la IA (opcional)
-            </label>
-            <div class="flex flex-wrap items-center gap-2 mb-2">
-              <button type="button" data-chip-enfoque="Resalta y detalla las acciones de ajuste necesarias para superar los retrasos." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Acciones ante retrasos
-              </button>
-              <button type="button" data-chip-enfoque="Enfatiza la capacidad resolutiva de laboratorios y vigilancia ante brotes o alta demanda (>100%)." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Capacidad ante brotes / >100%
-              </button>
-              <button type="button" data-chip-enfoque="Prioriza el seguimiento de entregables normativos, evidencias pendientes y metas próximas a vencer." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Entregables y próximos a vencer
-              </button>
-            </div>
-            <textarea id="inf-enfoque-ia" rows="2" placeholder="Ej.: Resalta y detalla las acciones de ajuste necesarias para superar los retrasos..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
-          </div>      
         </div>
+
         <div class="bg-white p-6 rounded-xl card-shadow border border-slate-200">
           <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Vista Previa Editable del Informe Gerencial INS</label>
           <textarea id="informe-editor" rows="22"
@@ -5931,250 +5915,20 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
 
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
-  const contenido = document.getElementById('informe-editor').value;
-  if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
-
-  const trimVal = document.getElementById('inf-trimestre')?.value || '1';
-  const anioElemento =
-    document.getElementById('inf-anio')?.value ||
-    document.getElementById('filtro-anio')?.value ||
-    document.getElementById('anio-poa')?.value ||
-    '';
-  const matchAnioTexto = contenido.match(/\b(20\d{2})\b/);
-  const anioVal = String(anioElemento || matchAnioTexto?.[1] || new Date().getFullYear()).trim();
-
-  const fechaGen = new Date().toLocaleDateString('es-SV', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
-  const escaparTexto = (str) =>
-    str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-
-  const formatearInline = (str) => {
-    const tokens = str.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g);
-    return tokens
-      .map((token) => {
-        if (!token) return '';
-        if (/^\*\*[^*]+\*\*$/.test(token)) {
-          return `<strong>${escaparTexto(token.slice(2, -2))}</strong>`;
-        }
-        if (/^\*[^*\n]+\*$/.test(token)) {
-          return `<em>${escaparTexto(token.slice(1, -1))}</em>`;
-        }
-        if (/^`[^`\n]+`$/.test(token)) {
-          return `<span>${escaparTexto(token.slice(1, -1))}</span>`;
-        }
-        return escaparTexto(token);
-      })
-      .join('');
-  };
-
-  const limpiarLinea = (raw) =>
-    raw
-      .replace(/[\u200B-\u200D\uFEFF]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-  const esFilaTabla = (linea) => {
-    const l = linea.trim();
-    return l.startsWith('|') && l.endsWith('|') && l.split('|').length >= 3;
-  };
-
-  const esSeparadorTabla = (linea) => {
-    const l = linea.trim();
-    return /^\|[\s:=-]+(\|[\s:=-]+)+\|?$/.test(l);
-  };
-
-  const esSeparadorHorizontal = (linea) => {
-    const sinEspacios = linea.replace(/\s+/g, '');
-    return /^[-–—*_=]{3,}$/.test(sinEspacios);
-  };
-
-  const parsearFilaTabla = (linea) =>
-    linea
-      .trim()
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
-      .map((celda) => celda.trim());
-
-  const lineas = contenido.split(/\r?\n/);
-  let cuerpoHtml = '';
-  let enLista = false;
-  let i = 0;
-
-  const cerrarLista = () => {
-    if (enLista) {
-      cuerpoHtml += '</ul>\n';
-      enLista = false;
-    }
-  };
-
-  while (i < lineas.length) {
-    const linea = limpiarLinea(lineas[i]);
-
-    if (!linea) {
-      cerrarLista();
-      i++;
-      continue;
-    }
-
-    if (esSeparadorHorizontal(linea)) {
-      cerrarLista();
-      i++;
-      continue;
-    }
-
-    if (esFilaTabla(linea) && i + 1 < lineas.length && esSeparadorTabla(limpiarLinea(lineas[i + 1]))) {
-      cerrarLista();
-      const headers = parsearFilaTabla(linea);
-      i += 2;
-
-      let filasHtml = '';
-      let idxFila = 0;
-      while (i < lineas.length && esFilaTabla(limpiarLinea(lineas[i]))) {
-        const filaActual = limpiarLinea(lineas[i]);
-        if (!esSeparadorTabla(filaActual)) {
-          const celdas = parsearFilaTabla(filaActual);
-          const bgFila = idxFila % 2 === 1 ? ' background-color:#f8fafc;' : '';
-          filasHtml += `<tr style="page-break-inside:avoid;${bgFila}">\n`;
-          for (let c = 0; c < headers.length; c++) {
-            const valCelda = celdas[c] ?? '';
-            filasHtml += `<td style="border:1px solid #cbd5e1; padding:3px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; vertical-align:top; font-size:9.5pt; line-height:1.15;"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; line-height:1.15; font-size:9.5pt;">${formatearInline(valCelda)}</p></td>\n`;
-          }
-          filasHtml += '</tr>\n';
-          idxFila++;
-        }
-        i++;
-      }
-
-      const thHtml = headers
-        .map(
-          (h) =>
-            `<th style="border:1px solid #0f294a; background-color:#0f294a; color:#ffffff; padding:4px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; text-align:left; font-size:9.5pt; line-height:1.15; font-weight:bold;"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; color:#ffffff; line-height:1.15; font-size:9.5pt; font-weight:bold;">${formatearInline(h)}</p></th>`
-        )
-        .join('\n');
-
-      cuerpoHtml += `
-<table style="width:100%; border-collapse:collapse; margin-top:6pt; margin-bottom:0; mso-table-lspace:0pt; mso-table-rspace:0pt;">
-  <thead>
-    <tr>${thHtml}</tr>
-  </thead>
-  <tbody>
-    ${filasHtml}
-  </tbody>
-</table>
-<p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; font-size:8pt; line-height:8pt;">&nbsp;</p>\n`;
-      continue;
-    }
-
-    if (/^>\s*/.test(linea)) {
-      cerrarLista();
-      const textoCita = linea.replace(/^>\s*/, '');
-      cuerpoHtml += `<p style="margin-top:0; margin-bottom:6pt; margin-left:10pt; padding-left:7pt; border-left:2pt solid #94a3b8; line-height:1.25; font-size:9.8pt; color:#334155;">${formatearInline(textoCita)}</p>\n`;
-      i++;
-      continue;
-    }
-
-    const matchHash = linea.match(/^(#{1,4})\s+(.*)$/);
-    if (matchHash) {
-      cerrarLista();
-      const nivel = matchHash[1].length;
-      const tituloLimpio = matchHash[2].replace(/^\*\*|\*\*$/g, '').trim();
-
-      if (nivel === 1) {
-        cuerpoHtml += `<h1 style="font-size:13.5pt; color:#0f294a; margin-top:10pt; margin-bottom:4pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h1>\n`;
-      } else if (nivel === 2) {
-        cuerpoHtml += `<h2 style="font-size:11.5pt; color:#0f294a; border-bottom:1pt solid #1e4e79; padding-bottom:2pt; margin-top:10pt; margin-bottom:5pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h2>\n`;
-      } else {
-        cuerpoHtml += `<h3 style="font-size:10.3pt; color:#1e4e79; margin-top:8pt; margin-bottom:3pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h3>\n`;
-      }
-      i++;
-      continue;
-    }
-
-    if (/^(•|-|\*)\s+/.test(linea)) {
-      if (!enLista) {
-        cuerpoHtml += '<ul style="margin-top:0; margin-bottom:6pt; margin-left:18pt; padding:0;">\n';
-        enLista = true;
-      }
-      const itemTexto = linea.replace(/^(•|-|\*)\s+/, '');
-      cuerpoHtml += `<li style="margin-top:0; margin-bottom:3pt; line-height:1.25; font-size:10pt;">${formatearInline(itemTexto)}</li>\n`;
-      i++;
-      continue;
-    }
-
-    cerrarLista();
-    cuerpoHtml += `<p style="margin-top:0; margin-bottom:6pt; margin-left:0; margin-right:0; line-height:1.25; font-size:10pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
-    i++;
-  }
-
-  cerrarLista();
-
-  const htmlDoc = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
-<head>
-  <meta charset="utf-8">
-  <title>Informe Gerencial INS - ${escaparTexto(anioVal)} T${escaparTexto(trimVal)}</title>
-  <style>
-    @page {
-      size: letter;
-      margin: 0.7in 0.7in 0.7in 0.7in;
-    }
-    body {
-      font-family: Calibri, Arial, sans-serif;
-      font-size: 10pt;
-      color: #1f2937;
-      margin: 0;
-      padding: 0;
-    }
-    p {
-      margin-top: 0;
-      margin-bottom: 6pt;
-    }
-    table p, td p, th p {
-      margin-top: 0 !important;
-      margin-bottom: 0 !important;
-      mso-margin-top-alt: 0 !important;
-      mso-margin-bottom-alt: 0 !important;
-    }
-  </style>
-</head>
-<body>
-  <div style="border-bottom: 1.5pt solid #0f294a; padding-bottom: 6pt; margin-bottom: 10pt;">
-    <div style="font-size: 8.5pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.5pt; text-transform: uppercase;">
-      Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
-    </div>
-    <div style="font-size: 13.5pt; font-weight: bold; color: #0f294a; margin-top: 2pt; margin-bottom: 2pt; line-height: 1.2;">
-      Informe Gerencial Operativo &mdash; ${escaparTexto(anioVal)} (Trimestre ${escaparTexto(trimVal)})
-    </div>
-    <div style="font-size: 8.5pt; color: #4b5563; line-height: 1.2;">
-      Planificación Operativa Anual (POA/PAO) &nbsp;|&nbsp; Fecha de emisión: ${escaparTexto(fechaGen)}
-    </div>
-  </div>
-
-  ${cuerpoHtml}
-
-  <div style="margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
-    Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
-  </div>
-</body>
-</html>`;
-
-  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Informe_Gerencial_POA_INS_${anioVal}_T${trimVal}.doc`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+      const contenido = document.getElementById('informe-editor').value;
+      if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
+      const htmlDoc = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+        <head><meta charset='utf-8'><title>Informe Gerencial INS</title></head>
+        <body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.5; white-space: pre-wrap;">${contenido}</body>
+        </html>`;
+      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Informe_Gerencial_PAO_INS_T${document.getElementById('inf-trimestre').value}.doc`;
+      a.click();
+    });
 
     function poblarFiltrosPeiCubo() {
       const ejeSel = document.getElementById('cubo-filtro-eje');
@@ -6744,168 +6498,16 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
   </script>
   <script>
-  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], enfoque = "" }) {
-    const extraerPct = (row) => {
-      const raw = row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
-      const num = Number(raw);
-      return Number.isFinite(num) ? num : 0;
-    };
-  
-    const valores = evalData.map(extraerPct);
-    const acotados = valores.map((v) => Math.min(Math.max(v, 0), 100));
-    const sobrecumplimientos = evalData
-      .map((row, idx) => ({ row, pct: valores[idx] }))
-      .filter((item) => item.pct > 100);
-  
-    const promedioAcotado = acotados.length
-      ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
-      : 0;
-  
-    const promedioSinAcotar = valores.length
-      ? Number((valores.reduce((acc, n) => acc + n, 0) / valores.length).toFixed(1))
-      : 0;
-  
-    const semaforos = {
-      finalizadas_100_anual: 0,
-      en_curso: 0,
-      en_atencion: 0,
-      con_retraso: 0,
-      sin_registro_omision: 0,
-    };
-  
-    for (const row of evalData) {
-    // 1. Intentamos usar el estado ya calculado si existe en la fila; si no, lo derivamos igual que el tablero
-    const estadoCalculado =
-      row?.semaforo_calculado ||
-      row?.estado_semaforo ||
-      (typeof evaluarEstadoIrreversibleAlCorte === "function"
-        ? evaluarEstadoIrreversibleAlCorte(row, trim)
-        : "");
-
-    const estadoNorm = String(
-      estadoCalculado || row?.estado || row?.semaforo || row?.estatus || ""
-    )
-      .toLowerCase()
-      .trim();
-
-    const pct = extraerPct(row);
-
-    // 2. Clasificación alineada con los semáforos del tablero
-    if (
-      estadoNorm.includes("finaliz") ||
-      estadoNorm === "100% anual" ||
-      estadoNorm.includes("complet")
-    ) {
-      semaforos.finalizadas_100_anual++;
-    } else if (
-      estadoNorm.includes("retras") ||
-      estadoNorm.includes("atras") ||
-      estadoNorm.includes("crit") ||
-      estadoNorm.includes("alerta roja")
-    ) {
-      semaforos.con_retraso++;
-    } else if (
-      estadoNorm.includes("atenc") ||
-      estadoNorm.includes("alerta") ||
-      estadoNorm.includes("riesg")
-    ) {
-      semaforos.en_atencion++;
-    } else if (
-      estadoNorm.includes("sin registro") ||
-      estadoNorm.includes("omisi") ||
-      estadoNorm.includes("sin program") ||
-      estadoNorm.includes("pendiente")
-    ) {
-      semaforos.sin_registro_omision++;
-    } else if (estadoNorm.includes("curso")) {
-      semaforos.en_curso++;
-    } else {
-      // Respaldo si no trae etiqueta de estado: evaluar por porcentaje al corte
-      if (pct >= 100) {
-        semaforos.finalizadas_100_anual++;
-      } else if (pct > 0) {
-        semaforos.en_curso++;
-      } else {
-        semaforos.sin_registro_omision++;
-    }
-  }
-
-  const desviaciones = (evData || []).map((ev) => ({
-      actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
-      justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
-      causa: ev?.causa || ev?.tipo_causa || "No especificada",
-      accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "Pendiente de especificar",
-      evidencia: ev?.evidencia_url || ev?.comprobante || ev?.medio_verificacion || ev?.archivo_nombre || "Registrada en sistema",
-    }));
-  
-    return {
-      institucion: "Instituto Nacional de Salud (INS) - Ministerio de Salud (MINSAL), El Salvador",
-      trimestre: trim,
-      ciclo_id: cicloId,
-      enfoque_especial: enfoque.trim(),
-      metricas_cumplimiento: {
-        total_registros_evaluados: evalData.length,
-        promedio_acotado_100: promedioAcotado,
-        promedio_sin_acotar_referencia: promedioSinAcotar,
-        cantidad_sobrecumplimiento_mayor_100: sobrecumplimientos.length,
-        detalle_sobrecumplimiento: sobrecumplimientos.slice(0, 15).map((s) => ({
-          actividad: s.row?.actividad || s.row?.nombre_actividad || s.row?.indicador || "Registro >100%",
-          avance_pct: s.pct,
-        })),
-      },
-      semaforos,
-      total_productos_ciclo: productosCiclo.length,
-      desviaciones_y_justificaciones: desviaciones,
-    };
-  }
-  
-  function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
-    const m = resumen.metricas_cumplimiento;
-    const sem = resumen.semaforos;
-    const lines = [
-      "1. DATOS GENERALES Y ALCANCE",
-      `Institución: ${resumen.institucion}`,
-      `Período evaluado: Trimestre ${resumen.trimestre} (Corte de seguimiento POA/PAO)`,
-      `Fecha de entrega: ${fechaEntregaTexto}`,
-      resumen.enfoque_especial ? `Enfoque solicitado: ${resumen.enfoque_especial}` : "",
-      "",
-      "2. OBJETIVOS DEL INFORME",
-      "Evaluar el avance y cumplimiento operativo de las actividades y productos planificados del INS en coherencia con su misión de generar conocimiento estratégico, investigación y transferencia científico-técnica en salud, y su visión como referente regional en ciencia, tecnología y vigilancia en salud pública.",
-      "",
-      "3. AVANCE DE METAS Y ACTIVIDADES",
-      `Promedio de cumplimiento acotado al 100%: ${m.promedio_acotado_100}% (sobre ${m.total_registros_evaluados} registros evaluados; referencia sin acotar: ${m.promedio_sin_acotar_referencia}%).`,
-      `Casos con sobrecumplimiento / alta demanda (>100%): ${m.cantidad_sobrecumplimiento_mayor_100}.`,
-      `Semáforos: Finalizadas (100% anual): ${sem.finalizadas_100_anual} | En curso: ${sem.en_curso} | En atención: ${sem.en_atencion} | Con retraso: ${sem.con_retraso} | Sin registro/omisión: ${sem.sin_registro_omision}.`,
-      "",
-      "4. JUSTIFICACIÓN DE DESVIACIONES Y OBSERVACIONES",
-      resumen.desviaciones_y_justificaciones.length
-        ? resumen.desviaciones_y_justificaciones
-            .slice(0, 12)
-            .map((d, i) => `${i + 1}. ${d.actividad} — Causa: ${d.causa}. Justificación: ${d.justificacion || "Sin detalle"}. Ajuste/Acción: ${d.accionCorrectiva}. Comprobante: ${d.evidencia}.`)
-            .join("\n")
-        : "No se registraron desviaciones o justificaciones detalladas para el corte seleccionado.",
-      "",
-      "5. CONCLUSIONES Y RECOMENDACIONES",
-      `El corte del Trimestre ${resumen.trimestre} registra un cumplimiento acotado del ${m.promedio_acotado_100}%, con ${sem.con_retraso} actividades en retraso y ${sem.en_atencion} en atención que requieren seguimiento gerencial y medidas correctivas focalizadas.`,
-    ];
-    return lines.filter(Boolean).join("\n");
-  }
-    
   async function llamarAsistentePoaIA(payloadTrimestre) {
+  // MODIFICAR 1: Pon aquí la URL de tu Edge Function en Supabase y tu anon key
   const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ";
-
-  const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
-    ? await sb.auth.getSession()
-    : { data: { session: null } };
-
-  const bearerToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+  const SUPABASE_ANON_KEY = "sb_publishable_yeRD5f0fDgF4D1Jxla40tg_gBGPnMnM";
 
   const resp = await fetch(FUNCTION_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${bearerToken}`,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
       "apikey": SUPABASE_ANON_KEY
     },
     body: JSON.stringify({
@@ -6921,7 +6523,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   }
 
   const data = await resp.json();
-  return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
+  return data.redaccion || data.texto || data.informe || "";
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -6930,24 +6532,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const editorInforme = document.getElementById("informe-editor");
 
   if (!btnIA || !editorInforme) return;
-    const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
-    document.querySelectorAll(".chip-enfoque-ia").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        if (!inputEnfoqueIA) return;
-        const textoChip = chip.getAttribute("data-chip-enfoque") || "";
-        const actual = inputEnfoqueIA.value.trim();
-        inputEnfoqueIA.value = actual ? `${actual} ${textoChip}` : textoChip;
-        inputEnfoqueIA.focus();
-      });
-    });
+
   btnIA.addEventListener("click", async () => {
     const trimestre = selectTrimestre ? selectTrimestre.value : "1";
     btnIA.disabled = true;
-    const textoPrevioEditor = editorInforme.value || "";
     editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
 
     try {
-          
+      // MODIFICAR 2: Sustituye este objeto por las variables reales de solo lectura de tu trimestre
+      
       const trim = parseInt(selectTrimestre?.value || trimestre, 10);
       const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
 
@@ -6961,33 +6554,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .eq("ciclo_id", cicloActual)
           .eq("trimestre", trim)
       ]);
-// Enriquecer evalData con el semáforo calculado al corte igual que en el tablero
-    const evalDataEnriquecido = (evalData || []).map((row) => {
-      const actObj =
-        typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
-          ? actividadesCache.find(
-              (a) =>
-                a.id === row.actividad_poa_id ||
-                a.id === row.actividad_id ||
-                a.id === row.id
-            ) || row
-          : row;
 
-      const estadoCalculado =
-        typeof evaluarEstadoIrreversibleAlCorte === "function"
-          ? evaluarEstadoIrreversibleAlCorte(actObj, trim, row)
-          : row?.semaforo_calculado ||
-            row?.estado_semaforo ||
-            row?.estado ||
-            row?.semaforo ||
-            "";
-
-      return {
-        ...row,
-        semaforo_calculado: estadoCalculado
-      };
-    });
-      
       const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
       let productosCiclo = [];
       if (actIds.length > 0) {
@@ -6997,46 +6564,20 @@ document.addEventListener("DOMContentLoaded", () => {
         productosCiclo = prodData || [];
       }
 
-    const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
-      const fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      const resumenEstructurado = construirResumenGerencialEstructurado({
-      trim,
-      cicloId: cicloActual,
-      evalData: evalDataEnriquecido,
-      evData,
-      productosCiclo,
-      enfoque: enfoqueUsuario
-    });
-
-    const payloadTrimestre = {
-      trimestre: trim,
-      ciclo_id: cicloActual,
-      institucion: "INS",
-      fecha_entrega: fechaEntregaTexto,
-      enfoque_especial: enfoqueUsuario,
-      resumen_estructurado: resumenEstructurado,
-      evaluacionOperativa: evalDataEnriquecido,
-      evidenciasPOA: evData || [],
-      productosPOA: productosCiclo,
-      resumenActualEditor: textoPrevioEditor
-    };
-
+      const payloadTrimestre = {
+        trimestre: trim,
+        ciclo_id: cicloActual,
+        institucion: "INS",
+        evaluacionOperativa: evalData || [],
+        evidenciasPOA: evData || [],
+        productosPOA: productosCiclo,
+        resumenActualEditor: editorInforme.value || ""
+      };
+      
       const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-      editorInforme.value =
-        borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+      editorInforme.value = borradorIA || "La IA no devolvió texto. Revisa la respuesta de asistente-poa-ins.";
     } catch (error) {
-      const respaldo =
-        typeof resumenEstructurado !== "undefined"
-          ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
-          : "";
-      editorInforme.value = respaldo
-        ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
-        : `No se pudo redactar el informe con IA: ${error?.message || error}`;  
+      editorInforme.value = `No se pudo redactar el informe con IA: ${error.message}`;
     } finally {
       btnIA.disabled = false;
     }

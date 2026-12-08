@@ -6529,7 +6529,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   }
 
   const data = await resp.json();
-  return data.redaccion || data.texto || data.informe || "";
+  return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -6583,7 +6583,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
       editorInforme.value = borradorIA || "La IA no devolvió texto. Revisa la respuesta de asistente-poa-ins.";
     } catch (error) {
-      editorInforme.value = `No se pudo redactar el informe con IA: ${error.message}`;
+      editorInforme.value = `No se pudo redactar el informe con IA: ${error?.message || error}`;
     } finally {
       btnIA.disabled = false;
     }

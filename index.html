@@ -5939,31 +5939,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           texto += `  - ${a.actividad}: Ejecución acumulada al corte de ${a.pct_cumplimiento_corte ?? 0}%${avanceAnualTxt} (${a.semaforo_calculado}).\n`;
         });
       });
-
-      const anio = rows[0]?.anio || '2026';
-      const validas = rows.filter(r => r.pct_cumplimiento_corte !== null);
-      const avgAcotado = validas.length ? (validas.reduce((a, b) => a + Number(b.pct_cumplimiento_corte_acotado), 0) / validas.length).toFixed(1) : '0.0';
-      const finalizadasAnual = rows.filter(r => r.semaforo_calculado === 'Finalizada');
-      const enCursoCorte = rows.filter(r => r.semaforo_calculado === 'En curso');
-      const retrasadas = rows.filter(r => ['Con retraso', 'En atención'].includes(r.semaforo_calculado));
-
-      let texto = `INSTITUTO NACIONAL DE SALUD (INS)\n`;
-      texto += `EVALUACIÓN DEL PLAN ANUAL OPERATIVO ${anio} — TRIMESTRE ${trim}\n`;
-      texto += `Presenta: Ing. Roberto Iván Rodas (Coordinador Unidad de Planificación y Calidad INS - MINSAL)\n`;
-      texto += `Visto Bueno: Dirección del Instituto Nacional de Salud\n`;
-      texto += `========================================================================\n\n`;
-      texto += `1. INTRODUCCIÓN Y RESUMEN EJECUTIVO\n`;
-      texto += `Durante el Trimestre ${trim} de ${anio}, el Instituto Nacional de Salud (INS) dio seguimiento a ${rows.length} actividades estratégicas y operativas alineadas al PEI MINSAL 2026–2030. El índice de ejecución promedio acotado al corte (evitando distorsiones por sobre-demanda epidemiológica) alcanzó el ${avgAcotado}%, registrando ${finalizadasAnual.length} actividades finalizadas al 100% de su meta anual, ${enCursoCorte.length} actividades en curso conforme a su programación trimestral y ${retrasadas.length} en seguimiento por ajuste o reprogramación.\n\n`;
-
-      texto += `2. PRINCIPALES AVANCES POR UNIDAD ORGANIZATIVA\n`;
-      const unidadesUnicas = [...new Set(rows.map(r => r.unidad_ins))];
-      unidadesUnicas.forEach(u => {
-        const actsU = rows.filter(r => r.unidad_ins === u);
-        texto += `• ${u} (${actsU.length} actividades):\n`;
-        actsU.forEach(a => {
-          const avanceAnualTxt = a.pct_anual_al_corte !== undefined ? `; avance anual: ${a.pct_anual_al_corte.toFixed(1)}%` : '';
-          texto += `  - ${a.actividad}: Ejecución acumulada al corte de ${a.pct_cumplimiento_corte ?? 0}%${avanceAnualTxt} (${a.semaforo_calculado}).\n`;
-        });
       });
 
       texto += `\n3. DESGLOSE TÉCNICO DE ENTREGABLES POR ÁREA Y TIPO DE PRODUCTO\n`;

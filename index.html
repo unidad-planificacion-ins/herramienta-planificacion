@@ -5935,6 +5935,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
 
   const trimVal = document.getElementById('inf-trimestre')?.value || '1';
+  const anioElemento =
+    document.getElementById('inf-anio')?.value ||
+    document.getElementById('filtro-anio')?.value ||
+    document.getElementById('anio-poa')?.value ||
+    '';
+  const matchAnioTexto = contenido.match(/\b(20\d{2})\b/);
+  const anioVal = String(anioElemento || matchAnioTexto?.[1] || new Date().getFullYear()).trim();
+
   const fechaGen = new Date().toLocaleDateString('es-SV', {
     year: 'numeric',
     month: 'long',
@@ -6017,14 +6025,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // Ignorar líneas divisoras de Markdown (---, ***, ___, etc.)
     if (esSeparadorHorizontal(linea)) {
       cerrarLista();
       i++;
       continue;
     }
 
-    // 1. Tablas Markdown compactas (espaciado anterior/posterior 0pt en celdas)
     if (esFilaTabla(linea) && i + 1 < lineas.length && esSeparadorTabla(limpiarLinea(lineas[i + 1]))) {
       cerrarLista();
       const headers = parsearFilaTabla(linea);
@@ -6068,7 +6074,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // 2. Citas Markdown (> ...) -> nota limpia sin ">"
     if (/^>\s*/.test(linea)) {
       cerrarLista();
       const textoCita = linea.replace(/^>\s*/, '');
@@ -6077,7 +6082,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // 3. Encabezados (#, ##, ###, ####)
     const matchHash = linea.match(/^(#{1,4})\s+(.*)$/);
     if (matchHash) {
       cerrarLista();
@@ -6095,7 +6099,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // 4. Listas con viñetas
     if (/^(•|-|\*)\s+/.test(linea)) {
       if (!enLista) {
         cuerpoHtml += '<ul style="margin-top:0; margin-bottom:6pt; margin-left:18pt; padding:0;">\n';
@@ -6107,7 +6110,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       continue;
     }
 
-    // 5. Párrafo normal
     cerrarLista();
     cuerpoHtml += `<p style="margin-top:0; margin-bottom:6pt; margin-left:0; margin-right:0; line-height:1.25; font-size:10pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
     i++;
@@ -6119,7 +6121,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
 <head>
   <meta charset="utf-8">
-  <title>Informe Gerencial INS - T${escaparTexto(trimVal)}</title>
+  <title>Informe Gerencial INS - ${escaparTexto(anioVal)} T${escaparTexto(trimVal)}</title>
   <style>
     @page {
       size: letter;
@@ -6150,7 +6152,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
     </div>
     <div style="font-size: 13.5pt; font-weight: bold; color: #0f294a; margin-top: 2pt; margin-bottom: 2pt; line-height: 1.2;">
-      Informe Gerencial Operativo &mdash; Trimestre ${escaparTexto(trimVal)}
+      Informe Gerencial Operativo &mdash; ${escaparTexto(anioVal)} (Trimestre ${escaparTexto(trimVal)})
     </div>
     <div style="font-size: 8.5pt; color: #4b5563; line-height: 1.2;">
       Planificación Operativa Anual (POA/PAO) &nbsp;|&nbsp; Fecha de emisión: ${escaparTexto(fechaGen)}
@@ -6169,7 +6171,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Informe_Gerencial_POA_INS_T${trimVal}.doc`;
+  a.download = `Informe_Gerencial_POA_INS_${anioVal}_T${trimVal}.doc`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });

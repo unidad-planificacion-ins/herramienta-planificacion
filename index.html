@@ -5931,20 +5931,109 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
 
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
-      const contenido = document.getElementById('informe-editor').value;
-      if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
-      const htmlDoc = `
-        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
-        <head><meta charset='utf-8'><title>Informe Gerencial INS</title></head>
-        <body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.5; white-space: pre-wrap;">${contenido}</body>
-        </html>`;
-      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Informe_Gerencial_PAO_INS_T${document.getElementById('inf-trimestre').value}.doc`;
-      a.click();
-    });
+  const contenido = document.getElementById('informe-editor').value;
+  if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
+
+  const trimVal = document.getElementById('inf-trimestre')?.value || '1';
+  const fechaGen = new Date().toLocaleDateString('es-SV', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const escaparHtml = (str) =>
+    str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const lineas = contenido.split(/\r?\n/);
+  let cuerpoHtml = '';
+  let enLista = false;
+
+  const cerrarLista = () => {
+    if (enLista) {
+      cuerpoHtml += '</ul>\n';
+      enLista = false;
+    }
+  };
+
+  for (const rawLine of lineas) {
+    const linea = rawLine.trim();
+    if (!linea) {
+      cerrarLista();
+      continue;
+    }
+
+    // Detecta títulos principales numerados (ej. "1. DATOS GENERALES...", "2. OBJETIVOS...")
+    if (/^[1-5]\.\s+[A-ZÁÉÍÓÚÑ]/.test(linea)) {
+      cerrarLista();
+      cuerpoHtml += `<h2 style="font-size:12.5pt; color:#0f294a; border-bottom:1.5px solid #1e4e79; padding-bottom:4px; margin:18px 0 8px 0; text-transform:uppercase; letter-spacing:0.4px;">${escaparHtml(linea)}</h2>\n`;
+      continue;
+    }
+
+    // Detecta subtítulos con ":" al final o en negrita tipo Markdown (**...**)
+    if (/^\*\*.*\*\*$/.test(linea)) {
+      cerrarLista();
+      const limpio = linea.replace(/^\*\*|\*\*$/g, '');
+      cuerpoHtml += `<h3 style="font-size:11pt; color:#1e4e79; margin:12px 0 4px 0;">${escaparHtml(limpio)}</h3>\n`;
+      continue;
+    }
+
+    // Detecta viñetas
+    if (/^(•|-|\*)\s+/.test(linea)) {
+      if (!enLista) {
+        cuerpoHtml += '<ul style="margin:6px 0 10px 20px; padding:0;">\n';
+        enLista = true;
+      }
+      const itemTexto = linea.replace(/^(•|-|\*)\s+/, '');
+      cuerpoHtml += `<li style="margin-bottom:5px; line-height:1.45;">${escaparHtml(itemTexto)}</li>\n`;
+      continue;
+    }
+
+    // Párrafo normal
+    cerrarLista();
+    cuerpoHtml += `<p style="margin:0 0 9px 0; line-height:1.5; text-align:justify;">${escaparHtml(linea)}</p>\n`;
+  }
+
+  cerrarLista();
+
+  const htmlDoc = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+<head>
+  <meta charset="utf-8">
+  <title>Informe Gerencial INS - T${escaparHtml(trimVal)}</title>
+</head>
+<body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1f2937; margin: 28px 34px;">
+  <div style="border-bottom: 2.5px solid #0f294a; padding-bottom: 10px; margin-bottom: 16px;">
+    <div style="font-size: 9.5pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.6px; text-transform: uppercase;">
+      Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
+    </div>
+    <h1 style="font-size: 16pt; color: #0f294a; margin: 4px 0 4px 0;">
+      Informe Gerencial Operativo &mdash; Trimestre ${escaparHtml(trimVal)}
+    </h1>
+    <div style="font-size: 9.5pt; color: #4b5563;">
+      Planificación Operativa Anual (POA/PAO) &nbsp;|&nbsp; Fecha de emisión: ${escaparHtml(fechaGen)}
+    </div>
+  </div>
+
+  ${cuerpoHtml}
+
+  <div style="margin-top: 26px; padding-top: 10px; border-top: 1px solid #cbd5e1; font-size: 9pt; color: #6b7280;">
+    Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
+  </div>
+</body>
+</html>`;
+
+  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Informe_Gerencial_POA_INS_T${trimVal}.doc`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
     function poblarFiltrosPeiCubo() {
       const ejeSel = document.getElementById('cubo-filtro-eje');

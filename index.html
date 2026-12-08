@@ -1774,11 +1774,12 @@ function esReferenteEnEjecucion() {
       if (panelResFoda) {
         panelResFoda.classList.remove('lg:col-span-3');
         panelResFoda.classList.add('lg:col-span-2');
-        if (btnNuevaAct) {
+      }
+
+      if (btnNuevaAct && rol !== 'gerencial_direccion' && rol !== 'auditor_minsal') {
         const bloquearNuevaAct = esReferenteEnEjecucion();
         btnNuevaAct.classList.toggle('hidden', bloquearNuevaAct);
         btnNuevaAct.disabled = bloquearNuevaAct;
-      }
       }
 
       if (rol === 'admin_planificacion') {
@@ -5692,7 +5693,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
         const respuestaRaw = await llamarAsistenteIA({
           tipo: 'foda_came',
-          borrador: JSON.stringify(payloadFodaConInstruccion, null, 2)
+          borrador: JSON.stringify(payloadFodaConInstruccion, null, 2),
+          aportes: agrupados
         }, 'btn-sintetizar-foda');
 
         // Extracción robusta del bloque JSON aunque venga con texto adicional
@@ -6775,15 +6777,24 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   
     for (const row of evalData) {
     // 1. Intentamos usar el estado ya calculado si existe en la fila; si no, lo derivamos igual que el tablero
-    const estadoCalculado =
+    const estadoDerivado =
+      typeof evaluarEstadoIrreversibleAlCorte === "function"
+        ? evaluarEstadoIrreversibleAlCorte(row, trim)?.semaforo
+        : "";
+
+    const rawEstado =
       row?.semaforo_calculado ||
       row?.estado_semaforo ||
-      (typeof evaluarEstadoIrreversibleAlCorte === "function"
-        ? evaluarEstadoIrreversibleAlCorte(row, trim)
-        : "");
+      estadoDerivado ||
+      row?.estado ||
+      row?.semaforo ||
+      row?.estatus ||
+      "";
 
     const estadoNorm = String(
-      estadoCalculado || row?.estado || row?.semaforo || row?.estatus || ""
+      typeof rawEstado === "object" && rawEstado !== null
+        ? (rawEstado.semaforo || rawEstado.label || "")
+        : rawEstado
     )
       .toLowerCase()
       .trim();
@@ -6973,18 +6984,22 @@ document.addEventListener("DOMContentLoaded", () => {
             ) || row
           : row;
 
-      const estadoCalculado =
+      const evalRes =
         typeof evaluarEstadoIrreversibleAlCorte === "function"
           ? evaluarEstadoIrreversibleAlCorte(actObj, trim, row)
-          : row?.semaforo_calculado ||
-            row?.estado_semaforo ||
-            row?.estado ||
-            row?.semaforo ||
-            "";
+          : null;
+
+      const estadoCalculado =
+        (evalRes && evalRes.semaforo) ||
+        row?.semaforo_calculado ||
+        row?.estado_semaforo ||
+        row?.estado ||
+        row?.semaforo ||
+        "";
 
       return {
         ...row,
-        semaforo_calculado: estadoCalculado
+        semaforo_calculado: String(estadoCalculado)
       };
     });
       
@@ -6997,7 +7012,7 @@ document.addEventListener("DOMContentLoaded", () => {
         productosCiclo = prodData || [];
       }
 
-    const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+      const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
       const fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
         year: "numeric",
         month: "long",
@@ -7005,38 +7020,50 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       const resumenEstructurado = construirResumenGerencialEstructurado({
-      trim,
-      cicloId: cicloActual,
-      evalData: evalDataEnriquecido,
-      evData,
-      productosCiclo,
-      enfoque: enfoqueUsuario
-    });
+        trim,
+        cicloId: cicloActual,
+        evalData: evalDataEnriquecido,
+        evData,
+        productosCiclo,
+        enfoque: enfoqueUsuario
+      });
 
-    const payloadTrimestre = {
-      trimestre: trim,
-      ciclo_id: cicloActual,
-      institucion: "INS",
-      fecha_entrega: fechaEntregaTexto,
-      enfoque_especial: enfoqueUsuario,
-      resumen_estructurado: resumenEstructurado,
-      evaluacionOperativa: evalDataEnriquecido,
-      evidenciasPOA: evData || [],
-      productosPOA: productosCiclo,
-      resumenActualEditor: textoPrevioEditor
-    };
+      const payloadTrimestre = {
+        trimestre: trim,
+        ciclo_id: cicloActual,
+        institucion: "INS",
+        fecha_entrega: fechaEntregaTexto,
+        enfoque_especial: enfoqueUsuario,
+        resumen_estructurado: resumenEstructurado,
+        evaluacionOperativa: evalDataEnriquecido,
+        evidenciasPOA: evData || [],
+        productosPOA: productosCiclo,
+        resumenActualEditor: textoPrevioEditor
+      };
 
       const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
       editorInforme.value =
         borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
     } catch (error) {
-      const respaldo =
-        typeof resumenEstructurado !== "undefined"
-          ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
-          : "";
+      const fechaFallback = new Date().toLocaleDateString("es-SV", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+      const respaldo = construirBorradorRespaldoGerencial(
+        construirResumenGerencialEstructurado({
+          trim: parseInt(selectTrimestre?.value || trimestre, 10),
+          cicloId: typeof activeCicloId !== "undefined" ? activeCicloId : null,
+          evalData: typeof evalDataEnriquecido !== "undefined" ? evalDataEnriquecido : [],
+          evData: typeof evData !== "undefined" ? evData : [],
+          productosCiclo: typeof productosCiclo !== "undefined" ? productosCiclo : [],
+          enfoque: inputEnfoqueIA ? inputEnfoqueIA.value.trim() : ""
+        }),
+        fechaFallback
+      );
       editorInforme.value = respaldo
         ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
-        : `No se pudo redactar el informe con IA: ${error?.message || error}`;  
+        : `No se pudo redactar el informe con IA: ${error?.message || error}`;
     } finally {
       btnIA.disabled = false;
     }

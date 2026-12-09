@@ -28,6 +28,10 @@
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     #ev-actividad-id:invalid, #ev-trimestre:invalid, #ev-categoria:invalid { color: #94a3b8; }
     #ev-actividad-id option, #ev-trimestre option, #ev-categoria option { color: #334155; }
+    #tab-riesgos table th:nth-child(1), #tab-riesgos table td:nth-child(1),
+    #tab-riesgos table th:nth-child(2), #tab-riesgos table td:nth-child(2),
+    #tab-riesgos table th:nth-child(6), #tab-riesgos table td:nth-child(6),
+    #tab-riesgos table th:nth-child(9), #tab-riesgos table td:nth-child(9) { width: 16.67%; }
   </style>
  </head>
 <body class="min-h-screen flex flex-col">
@@ -852,6 +856,28 @@
               <i data-lucide="plus" class="w-4 h-4"></i> Registrar Riesgo
             </button>
           </div>
+        </div>
+
+        <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row sm:items-end gap-3">
+          <label class="text-[11px] font-semibold text-slate-700">
+            Seguimiento
+            <select id="filtro-seguimiento-riesgos" onchange="renderizarTablaRiesgos()" class="mt-1 block w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+              <option value="todos">Todos los riesgos</option>
+              <option value="materializados">Riesgos materializados</option>
+              <option value="sin-materializar">Sin materializar</option>
+              <option value="pendiente-accion">Materializados sin acción registrada</option>
+            </select>
+          </label>
+          <label class="text-[11px] font-semibold text-slate-700">
+            Ordenar
+            <select id="orden-riesgos" onchange="renderizarTablaRiesgos()" class="mt-1 block w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+              <option value="registro">Orden de registro</option>
+              <option value="exposicion-desc">Mayor exposición (F × I)</option>
+              <option value="exposicion-asc">Menor exposición (F × I)</option>
+              <option value="proceso">Proceso (A-Z)</option>
+            </select>
+          </label>
+          <span id="conteo-riesgos-filtrados" class="text-[11px] text-slate-500 sm:ml-auto"></span>
         </div>
 
         <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
@@ -5184,38 +5210,87 @@ function esReferenteEnEjecucion() {
       if (esOperativoReferente() && currentProfile?.unidad_id) {
         queryRk = queryRk.eq('unidad_ins_id', currentProfile.unidad_id);
       }
-      const { data } = await queryRk;
+      const { data, error } = await queryRk;
+      if (error) {
+        alert('Error cargando la matriz de riesgos: ' + error.message);
+        return;
+      }
       riesgosCache = data || [];
+      renderizarTablaRiesgos();
+    }
+
+    function renderizarTablaRiesgos() {
       const tbody = document.getElementById('tabla-riesgos');
 
       if (!riesgosCache.length) {
         tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400">No hay riesgos registrados en este ciclo.</td></tr>`;
+        document.getElementById('conteo-riesgos-filtrados').textContent = '0 riesgos';
         return;
       }
 
-      tbody.innerHTML = riesgosCache.map(r => {
-        const expColor = r.exposicion_fxi >= 7 ? 'bg-rose-100 text-rose-800' : r.exposicion_fxi >= 4 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
+      const filtro = document.getElementById('filtro-seguimiento-riesgos').value;
+      const orden = document.getElementById('orden-riesgos').value;
+      let riesgosVisibles = [...riesgosCache];
+
+      if (filtro === 'materializados') {
+        riesgosVisibles = riesgosVisibles.filter(r => riesgoSeMaterializo(r));
+      } else if (filtro === 'sin-materializar') {
+        riesgosVisibles = riesgosVisibles.filter(r => !riesgoSeMaterializo(r));
+      } else if (filtro === 'pendiente-accion') {
+        riesgosVisibles = riesgosVisibles.filter(r =>
+          riesgoSeMaterializo(r) && !String(r.acciones_tomadas_contingencia || '').trim()
+        );
+      }
+
+      if (orden === 'exposicion-desc') {
+        riesgosVisibles.sort((a, b) => obtenerExposicionRiesgo(b) - obtenerExposicionRiesgo(a));
+      } else if (orden === 'exposicion-asc') {
+        riesgosVisibles.sort((a, b) => obtenerExposicionRiesgo(a) - obtenerExposicionRiesgo(b));
+      } else if (orden === 'proceso') {
+        riesgosVisibles.sort((a, b) =>
+          String(a.nombre_proceso || '').localeCompare(String(b.nombre_proceso || ''), 'es')
+        );
+      }
+
+      document.getElementById('conteo-riesgos-filtrados').textContent =
+        `${riesgosVisibles.length} de ${riesgosCache.length} riesgos`;
+
+      if (!riesgosVisibles.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400">No hay riesgos que coincidan con el filtro seleccionado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = riesgosVisibles.map(r => {
+        const exposicion = obtenerExposicionRiesgo(r);
+        const expColor = exposicion >= 7 ? 'bg-rose-100 text-rose-800' : exposicion >= 4 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
+        const materializado = riesgoSeMaterializo(r);
+        const accionRegistrada = Boolean(String(r.acciones_tomadas_contingencia || '').trim());
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${r.codigo_proceso}</b> ` : ''}${r.nombre_proceso}</td>
-            <td class="px-3 py-2.5">${r.descripcion_riesgo}</td>
+            <td class="px-3 py-2.5 break-words">${r.descripcion_riesgo}</td>
             <td class="px-3 py-2.5 text-center">${r.probabilidad_f}</td>
             <td class="px-3 py-2.5 text-center">${r.impacto_i}</td>
-            <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded font-bold ${expColor}">${r.exposicion_fxi}</span></td>
-            <td class="px-3 py-2.5">${r.acciones_control}</td>
+            <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded font-bold ${expColor}">${exposicion}</span></td>
+            <td class="px-3 py-2.5 break-words">${r.acciones_control}</td>
             <td class="px-3 py-2.5">${r.responsable_nombre}</td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
-              ${[1,2,3,4].map(t => `
+              <div class="flex flex-col items-center gap-1">
+                <div>${[1,2,3,4].map(t => `
                 <label class="inline-flex items-center mr-1.5 cursor-pointer">
                   <input type="checkbox" ${esSoloLectura() ? 'disabled' : ''} ${r['materializado_t'+t] ? 'checked' : ''} onchange="toggleRiesgoMat('${r.id}', ${t}, this.checked)" />
                   <span class="ml-0.5 text-[10px]">T${t}</span>
                 </label>
-              `).join('')}
+                `).join('')}</div>
+                ${materializado ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${accionRegistrada ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${accionRegistrada ? 'Acción registrada' : 'Pendiente de acción'}</span>` : ''}
+              </div>
             </td>
             <td class="px-3 py-2.5">
-              <input type="text" ${esSoloLectura() ? 'disabled' : ''} value="${r.acciones_tomadas_contingencia || ''}" placeholder="Si materializó, describir..."
+              <textarea rows="1" ${esSoloLectura() ? 'disabled' : ''} placeholder="Si materializó, describir..."
+                oninput="ajustarAlturaAccionTomada(this); marcarContingenciaPendiente('${r.id}')"
                 onblur="guardarContingenciaRiesgo('${r.id}', this.value)"
-                class="w-full px-2 py-1 border rounded text-xs disabled:bg-slate-50" />
+                class="riesgo-accion-tomada w-full min-w-0 px-2 py-1 border rounded text-xs leading-snug resize-none overflow-hidden disabled:bg-slate-50">${escapeHtml(r.acciones_tomadas_contingencia || '')}</textarea>
+              <span id="estado-contingencia-${r.id}" role="status" class="text-[9px] ${accionRegistrada ? 'text-emerald-700' : 'text-slate-400'}">${accionRegistrada ? 'Guardado' : ''}</span>
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
               ${esSoloLectura()
@@ -5235,16 +5310,71 @@ function esReferenteEnEjecucion() {
           </tr>
         `;
       }).join('');
+      tbody.querySelectorAll('.riesgo-accion-tomada').forEach(ajustarAlturaAccionTomada);
       window.renderIconsSafe();
     }
 
+    function riesgoSeMaterializo(riesgo) {
+      return [1, 2, 3, 4].some(trimestre => Boolean(riesgo[`materializado_t${trimestre}`]));
+    }
+
+    function obtenerExposicionRiesgo(riesgo) {
+      return Number(riesgo.exposicion_fxi ?? (Number(riesgo.probabilidad_f) * Number(riesgo.impacto_i))) || 0;
+    }
+
+    function ajustarAlturaAccionTomada(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight + 2}px`;
+    }
+
     async function toggleRiesgoMat(id, trim, val) {
-      await sb.from('matriz_riesgos').update({ [`materializado_t${trim}`]: val }).eq('id', id);
+      const { error } = await sb.from('matriz_riesgos')
+        .update({ [`materializado_t${trim}`]: val })
+        .eq('id', id);
+      if (error) {
+        alert('No se pudo actualizar la materialización del riesgo: ' + error.message);
+        renderizarTablaRiesgos();
+        return;
+      }
+      const riesgo = riesgosCache.find(r => r.id === id);
+      if (riesgo) riesgo[`materializado_t${trim}`] = val;
+      renderizarTablaRiesgos();
       if (val) alert('Has marcado que el riesgo se materializó. Por favor describe la acción tomada en la columna 13 y adjunta el atestado en Evidencias.');
     }
 
+    function marcarContingenciaPendiente(id) {
+      const estado = document.getElementById(`estado-contingencia-${id}`);
+      if (!estado) return;
+      estado.textContent = 'Pendiente de guardar';
+      estado.className = 'text-[9px] text-amber-700';
+    }
+
     async function guardarContingenciaRiesgo(id, texto) {
-      await sb.from('matriz_riesgos').update({ acciones_tomadas_contingencia: texto }).eq('id', id);
+      const estado = document.getElementById(`estado-contingencia-${id}`);
+      if (estado) {
+        estado.textContent = 'Guardando...';
+        estado.className = 'text-[9px] text-sky-700';
+      }
+
+      const { error } = await sb.from('matriz_riesgos')
+        .update({ acciones_tomadas_contingencia: texto })
+        .eq('id', id);
+
+      if (error) {
+        if (estado) {
+          estado.textContent = `Error al guardar: ${error.message}`;
+          estado.className = 'text-[9px] text-rose-700';
+        }
+        return;
+      }
+
+      const riesgo = riesgosCache.find(r => r.id === id);
+      if (riesgo) riesgo.acciones_tomadas_contingencia = texto;
+      if (estado) {
+        estado.textContent = 'Guardado';
+        estado.className = 'text-[9px] text-emerald-700';
+      }
+      renderizarTablaRiesgos();
     }
 
     // =========================================================================

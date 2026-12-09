@@ -7018,20 +7018,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
             : null;
         const anioTexto = anioCiclo || new Date().getFullYear();
 
-        const limpiarEncabezadoInformeGerencial = (textoRaw) => {
+        const limpiarTextoAntesDeSeccion1 = (textoRaw) => {
           if (!textoRaw || typeof textoRaw !== "string") return "";
           const normalizado = textoRaw.replace(/\r\n/g, "\n");
           const marcador = "1. DATOS GENERALES Y ALCANCE";
           const idx = normalizado.indexOf(marcador);
 
-          const encabezadoLimpio = [
-            "INSTITUTO NACIONAL DE SALUD (INS) • MINISTERIO DE SALUD (MINSAL) • EL SALVADOR",
-            `Evaluación Operativa POA/PAO — Año ${anioTexto} · Trimestre ${trim} | Fecha de emisión: ${fechaEntregaTexto}`,
-            ""
-          ].join("\n");
-
           if (idx === -1) {
-            const lineasFiltradas = normalizado
+            return normalizado
               .split("\n")
               .filter((ln) => {
                 const t = ln.trim();
@@ -7041,18 +7035,19 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
                 if (/^instituto nacional de salud\s*\(ins\)/i.test(t)) return false;
                 if (/^\d{4}\s*\(trimestre\s*\d+\)$/i.test(t)) return false;
                 if (/^planificaci[oó]n operativa anual/i.test(t)) return false;
+                if (/^evaluaci[oó]n operativa poa\/pao/i.test(t)) return false;
                 return true;
-              });
-            return encabezadoLimpio + lineasFiltradas.join("\n");
+              })
+              .join("\n");
           }
 
           const cuerpoIntacto = normalizado.slice(idx).replace(/^\n+/, "");
-          return encabezadoLimpio + cuerpoIntacto;
+          return cuerpoIntacto.replace(/^(1\. DATOS GENERALES Y ALCANCE)\*{2}\s*$/m, "$1");
         };
 
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
         const textoFinal = borradorIA
-          ? limpiarEncabezadoInformeGerencial(borradorIA)
+          ? limpiarTextoAntesDeSeccion1(borradorIA)
           : construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
         editorInforme.value = textoFinal;
       } catch (error) {

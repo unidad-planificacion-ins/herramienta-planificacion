@@ -865,7 +865,7 @@
               <option value="todos">Todos los riesgos</option>
               <option value="materializados">Riesgos materializados</option>
               <option value="sin-materializar">Sin materializar</option>
-              <option value="pendiente-accion">Materializados sin acción registrada</option>
+              <option value="pendiente-documentacion">Materializados pendientes de documentación</option>
             </select>
           </label>
           <label class="text-[11px] font-semibold text-slate-700">
@@ -899,6 +899,41 @@
               </thead>
               <tbody id="tabla-riesgos" class="divide-y divide-slate-100"></tbody>
             </table>
+          </div>
+        </div>
+
+        <div id="modal-evidencia-riesgo" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full">
+            <div class="flex items-start justify-between gap-3 p-5 border-b border-slate-200">
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Evidencia de materialización</h3>
+                <p id="rk-evidencia-contexto" class="text-xs text-slate-500 mt-1"></p>
+                <p class="text-[10px] text-slate-500 mt-1">El respaldo se vincula al riesgo completo, no a un trimestre específico.</p>
+              </div>
+              <button type="button" onclick="cerrarModal('modal-evidencia-riesgo')" aria-label="Cerrar"
+                class="text-slate-500 hover:text-slate-800 text-lg leading-none">×</button>
+            </div>
+            <form id="form-evidencia-riesgo" class="p-5 space-y-3 text-xs">
+              <input type="hidden" id="rk-evidencia-id" />
+              <div id="rk-evidencia-actual" class="hidden p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900"></div>
+              <div>
+                <label for="rk-evidencia-archivo" class="block font-semibold text-slate-700 mb-1">Archivo de respaldo (máx. 3 MB)</label>
+                <input type="file" id="rk-evidencia-archivo" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                  class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-50 file:text-sky-700 file:font-semibold" />
+              </div>
+              <div>
+                <label for="rk-evidencia-url" class="block font-semibold text-slate-700 mb-1">O enlace externo</label>
+                <input type="url" id="rk-evidencia-url" placeholder="https://sitio.com/..."
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                <p class="mt-1 text-[10px] text-slate-500">Se aceptan enlaces HTTP o HTTPS.</p>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="cerrarModal('modal-evidencia-riesgo')"
+                  class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancelar</button>
+                <button type="submit" id="btn-guardar-evidencia-riesgo"
+                  class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Guardar evidencia</button>
+              </div>
+            </form>
           </div>
         </div>
       </section>
@@ -4754,7 +4789,7 @@ function esReferenteEnEjecucion() {
         `"${descCorta}${r?.descripcion_riesgo && r.descripcion_riesgo.length > 90 ? '...' : ''}"
 
 ` +
-        `Esta acción no se puede deshacer.`
+        `Esta acción no se puede deshacer.${r?.evidencia_materializacion_storage_path ? ' También se eliminará el archivo de evidencia asociado.' : ''}`
       );
       if (!confirmar) return;
 
@@ -4762,6 +4797,13 @@ function esReferenteEnEjecucion() {
       if (error) {
         alert('Error al eliminar el riesgo: ' + error.message);
       } else {
+        if (r?.evidencia_materializacion_storage_path) {
+          const { error: removeError } = await sb.storage.from('evidencias-ins')
+            .remove([r.evidencia_materializacion_storage_path]);
+          if (removeError) {
+            alert('El riesgo se eliminó, pero no se pudo retirar su archivo de evidencia: ' + removeError.message);
+          }
+        }
         await loadRiesgos();
       }
     }
@@ -5236,9 +5278,9 @@ function esReferenteEnEjecucion() {
         riesgosVisibles = riesgosVisibles.filter(r => riesgoSeMaterializo(r));
       } else if (filtro === 'sin-materializar') {
         riesgosVisibles = riesgosVisibles.filter(r => !riesgoSeMaterializo(r));
-      } else if (filtro === 'pendiente-accion') {
+      } else if (filtro === 'pendiente-documentacion') {
         riesgosVisibles = riesgosVisibles.filter(r =>
-          riesgoSeMaterializo(r) && !String(r.acciones_tomadas_contingencia || '').trim()
+          riesgoSeMaterializo(r) && !riesgoTieneDocumentacion(r)
         );
       }
 
@@ -5265,6 +5307,7 @@ function esReferenteEnEjecucion() {
         const expColor = exposicion >= 7 ? 'bg-rose-100 text-rose-800' : exposicion >= 4 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
         const materializado = riesgoSeMaterializo(r);
         const accionRegistrada = Boolean(String(r.acciones_tomadas_contingencia || '').trim());
+        const documentacionCompleta = accionRegistrada && riesgoTieneEvidencia(r);
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${r.codigo_proceso}</b> ` : ''}${r.nombre_proceso}</td>
@@ -5282,7 +5325,7 @@ function esReferenteEnEjecucion() {
                   <span class="ml-0.5 text-[10px]">T${t}</span>
                 </label>
                 `).join('')}</div>
-                ${materializado ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${accionRegistrada ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${accionRegistrada ? 'Acción registrada' : 'Pendiente de acción'}</span>` : ''}
+                ${materializado ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${documentacionCompleta ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${documentacionCompleta ? 'Documentación completa' : 'Pendiente de documentación'}</span>` : ''}
               </div>
             </td>
             <td class="px-3 py-2.5">
@@ -5291,6 +5334,11 @@ function esReferenteEnEjecucion() {
                 onblur="guardarContingenciaRiesgo('${r.id}', this.value)"
                 class="riesgo-accion-tomada w-full min-w-0 px-2 py-1 border rounded text-xs leading-snug resize-none overflow-hidden disabled:bg-slate-50">${escapeHtml(r.acciones_tomadas_contingencia || '')}</textarea>
               <span id="estado-contingencia-${r.id}" role="status" class="text-[9px] ${accionRegistrada ? 'text-emerald-700' : 'text-slate-400'}">${accionRegistrada ? 'Guardado' : ''}</span>
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
+                ${r.evidencia_materializacion_storage_path ? `<button type="button" onclick="descargarEvidencia('${r.evidencia_materializacion_storage_path}')" class="text-sky-700 font-semibold hover:underline">Ver archivo</button>` : ''}
+                ${r.evidencia_materializacion_url ? crearEnlaceExternoEvidencia(r.evidencia_materializacion_url) : ''}
+                ${esSoloLectura() ? '' : `<button type="button" onclick="abrirEvidenciaRiesgo('${r.id}')" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>`}
+              </div>
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
               ${esSoloLectura()
@@ -5318,6 +5366,20 @@ function esReferenteEnEjecucion() {
       return [1, 2, 3, 4].some(trimestre => Boolean(riesgo[`materializado_t${trimestre}`]));
     }
 
+    function riesgoTieneEvidencia(riesgo) {
+      return Boolean(
+        String(riesgo.evidencia_materializacion_storage_path || '').trim()
+        || normalizarUrlEvidencia(riesgo.evidencia_materializacion_url)
+      );
+    }
+
+    function riesgoTieneDocumentacion(riesgo) {
+      return Boolean(
+        String(riesgo.acciones_tomadas_contingencia || '').trim()
+        && riesgoTieneEvidencia(riesgo)
+      );
+    }
+
     function obtenerExposicionRiesgo(riesgo) {
       return Number(riesgo.exposicion_fxi ?? (Number(riesgo.probabilidad_f) * Number(riesgo.impacto_i))) || 0;
     }
@@ -5339,7 +5401,7 @@ function esReferenteEnEjecucion() {
       const riesgo = riesgosCache.find(r => r.id === id);
       if (riesgo) riesgo[`materializado_t${trim}`] = val;
       renderizarTablaRiesgos();
-      if (val) alert('Has marcado que el riesgo se materializó. Por favor describe la acción tomada en la columna 13 y adjunta el atestado en Evidencias.');
+      if (val) alert('Riesgo materializado. Registra la acción tomada y adjunta la evidencia de respaldo para completar la documentación.');
     }
 
     function marcarContingenciaPendiente(id) {
@@ -5376,6 +5438,102 @@ function esReferenteEnEjecucion() {
       }
       renderizarTablaRiesgos();
     }
+
+    function abrirEvidenciaRiesgo(id) {
+      const riesgo = riesgosCache.find(r => r.id === id);
+      if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
+
+      document.getElementById('form-evidencia-riesgo').reset();
+      document.getElementById('rk-evidencia-id').value = riesgo.id;
+      document.getElementById('rk-evidencia-url').value = riesgo.evidencia_materializacion_url || '';
+
+      const actual = document.getElementById('rk-evidencia-actual');
+      const elementosActuales = [];
+      if (riesgo.evidencia_materializacion_storage_path) {
+        const path = riesgo.evidencia_materializacion_storage_path;
+        elementosActuales.push(
+          `Archivo registrado: ${escapeHtml(path.split('/').pop())} <button type="button" onclick="descargarEvidencia('${escapeHtml(path)}')" class="ml-1 font-semibold underline">Abrir archivo</button>`
+        );
+      }
+      if (riesgo.evidencia_materializacion_url) {
+        elementosActuales.push(crearEnlaceExternoEvidencia(riesgo.evidencia_materializacion_url));
+      }
+      actual.innerHTML = elementosActuales.join('<br/>');
+      actual.classList.toggle('hidden', elementosActuales.length === 0);
+
+      const contexto = [riesgo.codigo_proceso, riesgo.nombre_proceso].filter(Boolean).join(' — ');
+      document.getElementById('rk-evidencia-contexto').textContent = contexto;
+      document.getElementById('modal-evidencia-riesgo').classList.remove('hidden');
+    }
+
+    document.getElementById('form-evidencia-riesgo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const riesgoId = document.getElementById('rk-evidencia-id').value;
+      const riesgo = riesgosCache.find(r => r.id === riesgoId);
+      if (!riesgo) return alert('No se encontró el riesgo al que se asociará la evidencia.');
+
+      const fileInput = document.getElementById('rk-evidencia-archivo');
+      const file = fileInput.files[0] || null;
+      const url = document.getElementById('rk-evidencia-url').value.trim();
+      const urlNormalizada = normalizarUrlEvidencia(url);
+      const oldPath = riesgo.evidencia_materializacion_storage_path || null;
+
+      if (url && !urlNormalizada) {
+        return alert('El enlace debe ser una URL completa que comience con http:// o https://.');
+      }
+      if (file && file.size > MAX_BUCKET_FILE_BYTES) {
+        return alert('El archivo supera el límite de 3 MB.');
+      }
+      if (!file && !urlNormalizada && !oldPath) {
+        return alert('Pendiente cargar evidencia: adjunta un archivo o ingresa un enlace externo.');
+      }
+
+      const btn = document.getElementById('btn-guardar-evidencia-riesgo');
+      btn.disabled = true;
+      btn.textContent = 'Guardando evidencia...';
+
+      let storagePath = oldPath;
+      if (file) {
+        const fileName = `${activeCicloId}/riesgos/${riesgoId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const { error: uploadError } = await sb.storage.from('evidencias-ins').upload(fileName, file);
+        if (uploadError) {
+          btn.disabled = false;
+          btn.textContent = 'Guardar evidencia';
+          return alert('Error subiendo el archivo: ' + uploadError.message);
+        }
+        storagePath = fileName;
+      }
+
+      const { error } = await sb.from('matriz_riesgos').update({
+        evidencia_materializacion_storage_path: storagePath,
+        evidencia_materializacion_url: urlNormalizada || null
+      }).eq('id', riesgoId);
+
+      if (error) {
+        if (file && storagePath) {
+          const { error: cleanupError } = await sb.storage.from('evidencias-ins').remove([storagePath]);
+          if (cleanupError) {
+            alert('No se pudo limpiar el archivo subido tras el error: ' + cleanupError.message);
+          }
+        }
+        btn.disabled = false;
+        btn.textContent = 'Guardar evidencia';
+        return alert('Error guardando la evidencia del riesgo: ' + error.message);
+      }
+
+      riesgo.evidencia_materializacion_storage_path = storagePath;
+      riesgo.evidencia_materializacion_url = urlNormalizada || null;
+      if (file && oldPath && oldPath !== storagePath) {
+        const { error: removeError } = await sb.storage.from('evidencias-ins').remove([oldPath]);
+        if (removeError) alert('La evidencia se guardó, pero no se pudo retirar el archivo anterior: ' + removeError.message);
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar evidencia';
+      document.getElementById('form-evidencia-riesgo').reset();
+      cerrarModal('modal-evidencia-riesgo');
+      renderizarTablaRiesgos();
+    });
 
     // =========================================================================
     // ASISTENTE IA (EDGE FUNCTION: asistente-poa-ins -> DEEPSEEK)

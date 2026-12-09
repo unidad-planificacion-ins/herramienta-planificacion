@@ -6745,26 +6745,60 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   </script>
   <script>
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], enfoque = "" }) {
-    const extraerPct = (row) => {
-      const raw = row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
+    const tCorte = parseInt(trim, 10) || 4;
+    const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
+      ? new Map(actividadesCache.map((a) => [a.id, a]))
+      : new Map();
+
+    const rowsNormalizadas = (evalData || []).map((row) => {
+      const actId = row?.actividad_id ?? row?.id;
+      const actObj = actMap.get(actId);
+
+      if (typeof evaluarEstadoIrreversibleAlCorte === "function") {
+        const evalIrrev = evaluarEstadoIrreversibleAlCorte(actObj || null, tCorte, row);
+        return {
+          ...row,
+          semaforo_calculado: evalIrrev.semaforo,
+          pct_anual_al_corte: evalIrrev.pctAnualAlCorte,
+        };
+      }
+
+      const semFallback = row?.semaforo_calculado || row?.estado || row?.semaforo || row?.estatus || "Sin registro";
+      const semClean = !actObj && semFallback === "Finalizada" ? "En curso" : semFallback;
+      return {
+        ...row,
+        semaforo_calculado: semClean,
+      };
+    });
+
+    const extraerPctAcotado = (row) => {
+      const raw = row?.pct_cumplimiento_corte_acotado ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
+      const num = Number(raw);
+      return Number.isFinite(num) ? Math.min(Math.max(num, 0), 100) : 0;
+    };
+
+    const extraerPctBruto = (row) => {
+      const raw = row?.pct_cumplimiento_corte ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
       const num = Number(raw);
       return Number.isFinite(num) ? num : 0;
     };
-  
-    const valores = evalData.map(extraerPct);
-    const acotados = valores.map((v) => Math.min(Math.max(v, 0), 100));
-    const sobrecumplimientos = evalData
-      .map((row, idx) => ({ row, pct: valores[idx] }))
+
+    const validas = rowsNormalizadas.filter((r) => r?.pct_cumplimiento_corte !== null && r?.pct_cumplimiento_corte !== undefined);
+    const acotados = (validas.length ? validas : rowsNormalizadas).map(extraerPctAcotado);
+    const brutos = (validas.length ? validas : rowsNormalizadas).map(extraerPctBruto);
+
+    const sobrecumplimientos = rowsNormalizadas
+      .map((row) => ({ row, pct: extraerPctBruto(row) }))
       .filter((item) => item.pct > 100);
-  
+
     const promedioAcotado = acotados.length
       ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
       : 0;
-  
-    const promedioSinAcotar = valores.length
-      ? Number((valores.reduce((acc, n) => acc + n, 0) / valores.length).toFixed(1))
+
+    const promedioSinAcotar = brutos.length
+      ? Number((brutos.reduce((acc, n) => acc + n, 0) / brutos.length).toFixed(1))
       : 0;
-  
+
     const semaforos = {
       finalizadas_100_anual: 0,
       en_curso: 0,
@@ -6772,23 +6806,37 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       con_retraso: 0,
       sin_registro_omision: 0,
     };
-  
-    for (const row of evalData) {
-      const estadoRaw = String(row?.estado || row?.semaforo || row?.estatus || "").toLowerCase();
-      const pct = extraerPct(row);
-      if (pct >= 100 || estadoRaw.includes("finaliz") || estadoRaw.includes("complet")) {
+
+    for (const row of rowsNormalizadas) {
+      const sem = String(row?.semaforo_calculado || "").trim();
+      if (sem === "Finalizada") {
         semaforos.finalizadas_100_anual++;
-      } else if (estadoRaw.includes("retras") || estadoRaw.includes("atras") || estadoRaw.includes("crit")) {
-        semaforos.con_retraso++;
-      } else if (estadoRaw.includes("atenc") || estadoRaw.includes("alerta") || estadoRaw.includes("riesg")) {
-        semaforos.en_atencion++;
-      } else if (estadoRaw.includes("sin registro") || estadoRaw.includes("omisi") || estadoRaw.includes("pendiente")) {
-        semaforos.sin_registro_omision++;
-      } else {
+      } else if (sem === "En curso") {
         semaforos.en_curso++;
+      } else if (sem === "En atención") {
+        semaforos.en_atencion++;
+      } else if (sem === "Con retraso") {
+        semaforos.con_retraso++;
+      } else if (sem === "Sin registro") {
+        semaforos.sin_registro_omision++;
+      } else if (sem === "Sin programación al corte") {
+        // Mismo criterio que el Tablero PAO: no suma a las 5 categorías operativas activas
+      } else {
+        const estadoRaw = sem.toLowerCase();
+        if (estadoRaw.includes("finaliz")) {
+          semaforos.finalizadas_100_anual++;
+        } else if (estadoRaw.includes("retras")) {
+          semaforos.con_retraso++;
+        } else if (estadoRaw.includes("atenc")) {
+          semaforos.en_atencion++;
+        } else if (estadoRaw.includes("sin registro") || estadoRaw.includes("omisi")) {
+          semaforos.sin_registro_omision++;
+        } else {
+          semaforos.en_curso++;
+        }
       }
     }
-  
+
     const desviaciones = (evData || []).map((ev) => ({
       actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
       justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
@@ -6796,14 +6844,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "Pendiente de especificar",
       evidencia: ev?.evidencia_url || ev?.comprobante || ev?.medio_verificacion || ev?.archivo_nombre || "Registrada en sistema",
     }));
-  
+
     return {
       institucion: "Instituto Nacional de Salud (INS) - Ministerio de Salud (MINSAL), El Salvador",
-      trimestre: trim,
+      trimestre: tCorte,
       ciclo_id: cicloId,
       enfoque_especial: enfoque.trim(),
       metricas_cumplimiento: {
-        total_registros_evaluados: evalData.length,
+        total_registros_evaluados: rowsNormalizadas.length,
         promedio_acotado_100: promedioAcotado,
         promedio_sin_acotar_referencia: promedioSinAcotar,
         cantidad_sobrecumplimiento_mayor_100: sobrecumplimientos.length,
@@ -6813,11 +6861,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         })),
       },
       semaforos,
+      evaluacion_normalizada: rowsNormalizadas,
       total_productos_ciclo: productosCiclo.length,
       desviaciones_y_justificaciones: desviaciones,
     };
   }
-  
+
   function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
     const m = resumen.metricas_cumplimiento;
     const sem = resumen.semaforos;
@@ -6849,46 +6898,46 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     ];
     return lines.filter(Boolean).join("\n");
   }
-    
+
   async function llamarAsistentePoaIA(payloadTrimestre) {
-  const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ";
+    const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ";
 
-  const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
-    ? await sb.auth.getSession()
-    : { data: { session: null } };
+    const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
+      ? await sb.auth.getSession()
+      : { data: { session: null } };
 
-  const bearerToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+    const bearerToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
 
-  const resp = await fetch(FUNCTION_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${bearerToken}`,
-      "apikey": SUPABASE_ANON_KEY
-    },
-    body: JSON.stringify({
-      accion: "informe_gerencial_trimestral",
-      soloLectura: true,
-      payload: payloadTrimestre
-    })
-  });
+    const resp = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${bearerToken}`,
+        "apikey": SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({
+        accion: "informe_gerencial_trimestral",
+        soloLectura: true,
+        payload: payloadTrimestre
+      })
+    });
 
-  if (!resp.ok) {
-    const detalle = await resp.text();
-    throw new Error(`Error ${resp.status}: ${detalle}`);
+    if (!resp.ok) {
+      const detalle = await resp.text();
+      throw new Error(`Error ${resp.status}: ${detalle}`);
+    }
+
+    const data = await resp.json();
+    return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
   }
 
-  const data = await resp.json();
-  return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
-}
+  document.addEventListener("DOMContentLoaded", () => {
+    const btnIA = document.getElementById("btn-redactar-ia");
+    const selectTrimestre = document.getElementById("inf-trimestre");
+    const editorInforme = document.getElementById("informe-editor");
 
-document.addEventListener("DOMContentLoaded", () => {
-  const btnIA = document.getElementById("btn-redactar-ia");
-  const selectTrimestre = document.getElementById("inf-trimestre");
-  const editorInforme = document.getElementById("informe-editor");
-
-  if (!btnIA || !editorInforme) return;
+    if (!btnIA || !editorInforme) return;
     const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
     document.querySelectorAll(".chip-enfoque-ia").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -6899,82 +6948,85 @@ document.addEventListener("DOMContentLoaded", () => {
         inputEnfoqueIA.focus();
       });
     });
-  btnIA.addEventListener("click", async () => {
-    const trimestre = selectTrimestre ? selectTrimestre.value : "1";
-    btnIA.disabled = true;
-    const textoPrevioEditor = editorInforme.value || "";
-    editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
 
-    try {
-          
-      const trim = parseInt(selectTrimestre?.value || trimestre, 10);
-      const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
+    btnIA.addEventListener("click", async () => {
+      const trimestre = selectTrimestre ? selectTrimestre.value : "1";
+      btnIA.disabled = true;
+      const textoPrevioEditor = editorInforme.value || "";
+      editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
 
-      const [{ data: evalData }, { data: evData }] = await Promise.all([
-        sb.from("vw_dashboard_operativo_anual")
-          .select("*")
-          .eq("ciclo_id", cicloActual)
-          .eq("trimestre_corte", trim),
-        sb.from("evidencias_poa")
-          .select("*, actividades_poa(actividad)")
-          .eq("ciclo_id", cicloActual)
-          .eq("trimestre", trim)
-      ]);
-
-      const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
-      let productosCiclo = [];
-      if (actIds.length > 0) {
-        const { data: prodData } = await sb.from("productos_poa")
-          .select("*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)")
-          .in("actividad_poa_id", actIds);
-        productosCiclo = prodData || [];
-      }
-
-    const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
-      const fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
+      let resumenEstructurado = null;
+      let fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
         year: "numeric",
         month: "long",
         day: "numeric",
       });
 
-      const resumenEstructurado = construirResumenGerencialEstructurado({
-        trim,
-        cicloId: cicloActual,
-        evalData,
-        evData,
-        productosCiclo,
-        enfoque: enfoqueUsuario,
-      });
+      try {
+        const trim = parseInt(selectTrimestre?.value || trimestre, 10);
+        const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
 
-      const payloadTrimestre = {
-        trimestre: trim,
-        ciclo_id: cicloActual,
-        institucion: "INS",
-        fecha_entrega: fechaEntregaTexto,
-        enfoque_especial: enfoqueUsuario,
-        resumen_estructurado: resumenEstructurado,
-        evaluacionOperativa: evalData || [],
-        evidenciasPOA: evData || [],
-        productosPOA: productosCiclo,
-        resumenActualEditor: textoPrevioEditor,
-      };
+        const [{ data: evalData }, { data: evData }] = await Promise.all([
+          sb.from("vw_dashboard_operativo_anual")
+            .select("*")
+            .eq("ciclo_id", cicloActual)
+            .eq("trimestre_corte", trim),
+          sb.from("evidencias_poa")
+            .select("*, actividades_poa(actividad)")
+            .eq("ciclo_id", cicloActual)
+            .eq("trimestre", trim)
+        ]);
 
-      const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-      editorInforme.value =
-        borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
-    } catch (error) {
-      const respaldo =
-        typeof resumenEstructurado !== "undefined"
+        const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
+        let productosCiclo = [];
+        if (actIds.length > 0) {
+          const { data: prodData } = await sb.from("productos_poa")
+            .select("*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)")
+            .in("actividad_poa_id", actIds);
+          productosCiclo = prodData || [];
+        }
+
+        const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+
+        resumenEstructurado = construirResumenGerencialEstructurado({
+          trim,
+          cicloId: cicloActual,
+          evalData,
+          evData,
+          productosCiclo,
+          enfoque: enfoqueUsuario,
+        });
+
+        const evalParaPayload = resumenEstructurado.evaluacion_normalizada || evalData || [];
+
+        const payloadTrimestre = {
+          trimestre: trim,
+          ciclo_id: cicloActual,
+          institucion: "INS",
+          fecha_entrega: fechaEntregaTexto,
+          enfoque_especial: enfoqueUsuario,
+          resumen_estructurado: resumenEstructurado,
+          evaluacionOperativa: evalParaPayload,Informe Gerencial Operativo — 2026 (Trimestre 1) 
+          evidenciasPOA: evData || [],
+          productosPOA: productosCiclo,
+          resumenActualEditor: textoPrevioEditor,
+        };
+
+        const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
+        editorInforme.value =
+          borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+      } catch (error) {
+        const respaldo = resumenEstructurado
           ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
           : "";
-      editorInforme.value = respaldo
-        ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
-        : `No se pudo redactar el informe con IA: ${error?.message || error}`;  
-    } finally {
-      btnIA.disabled = false;
-    }
-  });
-});
+        editorInforme.value = respaldo
+          ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
+          : `No se pudo redactar el informe con IA: ${error?.message || error}`;
+      } finally {
+        btnIA.disabled = false;
+      }
+    });
+  });INSTITUTO NACIONAL DE SALUD (INS) • MINISTERIO DE SALUD (MINSAL) • EL SALVADOR 
 </script>
 </body>
 </html>

@@ -7012,9 +7012,49 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           resumenActualEditor: textoPrevioEditor,
         };
 
+        const anioCiclo =
+          typeof ciclosList !== "undefined" && Array.isArray(ciclosList)
+            ? ciclosList.find((c) => c.id === cicloActual)?.anio
+            : null;
+        const anioTexto = anioCiclo || new Date().getFullYear();
+
+        const limpiarEncabezadoInformeGerencial = (textoRaw) => {
+          if (!textoRaw || typeof textoRaw !== "string") return "";
+          const normalizado = textoRaw.replace(/\r\n/g, "\n");
+          const marcador = "1. DATOS GENERALES Y ALCANCE";
+          const idx = normalizado.indexOf(marcador);
+
+          const encabezadoLimpio = [
+            "INSTITUTO NACIONAL DE SALUD (INS) • MINISTERIO DE SALUD (MINSAL) • EL SALVADOR",
+            `Evaluación Operativa POA/PAO — Año ${anioTexto} · Trimestre ${trim} | Fecha de emisión: ${fechaEntregaTexto}`,
+            ""
+          ].join("\n");
+
+          if (idx === -1) {
+            const lineasFiltradas = normalizado
+              .split("\n")
+              .filter((ln) => {
+                const t = ln.trim();
+                if (!t) return false;
+                if (/^informe gerencial(\s+operativo|\s+de evaluaci[oó]n operativa)?$/i.test(t)) return false;
+                if (/^de salud\s*\(ins\)$/i.test(t)) return false;
+                if (/^instituto nacional de salud\s*\(ins\)/i.test(t)) return false;
+                if (/^\d{4}\s*\(trimestre\s*\d+\)$/i.test(t)) return false;
+                if (/^planificaci[oó]n operativa anual/i.test(t)) return false;
+                return true;
+              });
+            return encabezadoLimpio + lineasFiltradas.join("\n");
+          }
+
+          const cuerpoIntacto = normalizado.slice(idx).replace(/^\n+/, "");
+          return encabezadoLimpio + cuerpoIntacto;
+        };
+
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-        editorInforme.value =
-          borradorIA || construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+        const textoFinal = borradorIA
+          ? limpiarEncabezadoInformeGerencial(borradorIA)
+          : construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+        editorInforme.value = textoFinal;
       } catch (error) {
         const respaldo = resumenEstructurado
           ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)

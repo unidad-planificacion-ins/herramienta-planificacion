@@ -915,7 +915,13 @@
             </div>
             <form id="form-evidencia-riesgo" class="p-5 space-y-3 text-xs">
               <input type="hidden" id="rk-evidencia-id" />
-              <div id="rk-evidencia-actual" class="hidden p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900"></div>
+              <div class="flex items-start justify-between gap-2">
+                <div id="rk-evidencia-actual" class="hidden flex-1 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900"></div>
+                <button type="button" id="btn-eliminar-evidencia-riesgo" onclick="eliminarArchivoEvidenciaRiesgo()"
+                  class="hidden shrink-0 px-2.5 py-2 rounded-lg border border-rose-300 text-rose-700 font-semibold hover:bg-rose-50 disabled:opacity-50">
+                  Eliminar archivo
+                </button>
+              </div>
               <div>
                 <label for="rk-evidencia-archivo" class="block font-semibold text-slate-700 mb-1">Archivo de respaldo (máx. 3 MB)</label>
                 <input type="file" id="rk-evidencia-archivo" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
@@ -5308,6 +5314,7 @@ function esReferenteEnEjecucion() {
         const materializado = riesgoSeMaterializo(r);
         const accionRegistrada = Boolean(String(r.acciones_tomadas_contingencia || '').trim());
         const documentacionCompleta = accionRegistrada && riesgoTieneEvidencia(r);
+        const puedeEditarSeguimiento = materializado && !esSoloLectura();
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${r.codigo_proceso}</b> ` : ''}${r.nombre_proceso}</td>
@@ -5329,7 +5336,7 @@ function esReferenteEnEjecucion() {
               </div>
             </td>
             <td class="px-3 py-2.5">
-              <textarea rows="1" ${esSoloLectura() ? 'disabled' : ''} placeholder="Si materializó, describir..."
+              <textarea rows="1" ${puedeEditarSeguimiento ? '' : 'disabled'} placeholder="${materializado ? 'Describa la acción tomada...' : 'Marque un trimestre para habilitar...'}"
                 oninput="ajustarAlturaAccionTomada(this); marcarContingenciaPendiente('${r.id}')"
                 onblur="guardarContingenciaRiesgo('${r.id}', this.value)"
                 class="riesgo-accion-tomada w-full min-w-0 px-2 py-1 border rounded text-xs leading-snug resize-none overflow-hidden disabled:bg-slate-50">${escapeHtml(r.acciones_tomadas_contingencia || '')}</textarea>
@@ -5337,7 +5344,8 @@ function esReferenteEnEjecucion() {
               <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
                 ${r.evidencia_materializacion_storage_path ? `<button type="button" onclick="descargarEvidencia('${r.evidencia_materializacion_storage_path}')" class="text-sky-700 font-semibold hover:underline">Ver archivo</button>` : ''}
                 ${r.evidencia_materializacion_url ? crearEnlaceExternoEvidencia(r.evidencia_materializacion_url) : ''}
-                ${esSoloLectura() ? '' : `<button type="button" onclick="abrirEvidenciaRiesgo('${r.id}')" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>`}
+                ${puedeEditarSeguimiento ? `<button type="button" onclick="abrirEvidenciaRiesgo('${r.id}')" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>` : ''}
+                ${!materializado && !esSoloLectura() ? '<span class="text-slate-400">Marque un trimestre para habilitar la acción y las evidencias.</span>' : ''}
               </div>
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
@@ -5412,6 +5420,21 @@ function esReferenteEnEjecucion() {
     }
 
     async function guardarContingenciaRiesgo(id, texto) {
+      const riesgo = riesgosCache.find(r => r.id === id);
+      if (!riesgo) {
+        alert('No se encontró el riesgo seleccionado.');
+        return;
+      }
+      if (esSoloLectura()) {
+        alert('No tienes permiso para registrar acciones de riesgos.');
+        return;
+      }
+      if (!riesgoSeMaterializo(riesgo)) {
+        alert('Marca al menos un trimestre como materializado antes de registrar la acción tomada.');
+        renderizarTablaRiesgos();
+        return;
+      }
+
       const estado = document.getElementById(`estado-contingencia-${id}`);
       if (estado) {
         estado.textContent = 'Guardando...';
@@ -5430,7 +5453,6 @@ function esReferenteEnEjecucion() {
         return;
       }
 
-      const riesgo = riesgosCache.find(r => r.id === id);
       if (riesgo) riesgo.acciones_tomadas_contingencia = texto;
       if (estado) {
         estado.textContent = 'Guardado';
@@ -5442,6 +5464,10 @@ function esReferenteEnEjecucion() {
     function abrirEvidenciaRiesgo(id) {
       const riesgo = riesgosCache.find(r => r.id === id);
       if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
+      if (esSoloLectura()) return alert('No tienes permiso para gestionar evidencias de riesgos.');
+      if (!riesgoSeMaterializo(riesgo)) {
+        return alert('Marca al menos un trimestre como materializado antes de gestionar evidencias.');
+      }
 
       document.getElementById('form-evidencia-riesgo').reset();
       document.getElementById('rk-evidencia-id').value = riesgo.id;
@@ -5460,10 +5486,62 @@ function esReferenteEnEjecucion() {
       }
       actual.innerHTML = elementosActuales.join('<br/>');
       actual.classList.toggle('hidden', elementosActuales.length === 0);
+      const btnEliminar = document.getElementById('btn-eliminar-evidencia-riesgo');
+      btnEliminar.classList.toggle('hidden', !riesgo.evidencia_materializacion_storage_path);
+      btnEliminar.disabled = false;
+      btnEliminar.textContent = 'Eliminar archivo';
 
       const contexto = [riesgo.codigo_proceso, riesgo.nombre_proceso].filter(Boolean).join(' — ');
       document.getElementById('rk-evidencia-contexto').textContent = contexto;
       document.getElementById('modal-evidencia-riesgo').classList.remove('hidden');
+    }
+
+    async function eliminarArchivoEvidenciaRiesgo() {
+      const riesgoId = document.getElementById('rk-evidencia-id').value;
+      const riesgo = riesgosCache.find(r => r.id === riesgoId);
+      if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
+      if (!riesgoSeMaterializo(riesgo)) {
+        return alert('Marca al menos un trimestre como materializado antes de eliminar evidencias.');
+      }
+      if (esSoloLectura()) return alert('No tienes permiso para eliminar evidencias de riesgos.');
+
+      const storagePath = riesgo.evidencia_materializacion_storage_path;
+      if (!storagePath) return;
+      if (!confirm('¿Eliminar el archivo de evidencia asociado a este riesgo?')) return;
+
+      const btnEliminar = document.getElementById('btn-eliminar-evidencia-riesgo');
+      const btnGuardar = document.getElementById('btn-guardar-evidencia-riesgo');
+      btnEliminar.disabled = true;
+      btnGuardar.disabled = true;
+      btnEliminar.textContent = 'Eliminando...';
+
+      const { error } = await sb.from('matriz_riesgos')
+        .update({ evidencia_materializacion_storage_path: null })
+        .eq('id', riesgoId);
+      if (error) {
+        btnEliminar.disabled = false;
+        btnGuardar.disabled = false;
+        btnEliminar.textContent = 'Eliminar archivo';
+        return alert('No se pudo desvincular el archivo de evidencia: ' + error.message);
+      }
+
+      riesgo.evidencia_materializacion_storage_path = null;
+      const { error: removeError } = await sb.storage.from('evidencias-ins').remove([storagePath]);
+
+      const actual = document.getElementById('rk-evidencia-actual');
+      actual.innerHTML = riesgo.evidencia_materializacion_url
+        ? crearEnlaceExternoEvidencia(riesgo.evidencia_materializacion_url)
+        : '';
+      actual.classList.toggle('hidden', !riesgo.evidencia_materializacion_url);
+      btnEliminar.classList.add('hidden');
+      btnEliminar.disabled = false;
+      btnEliminar.textContent = 'Eliminar archivo';
+      btnGuardar.disabled = false;
+      renderizarTablaRiesgos();
+
+      if (removeError) {
+        alert('Se quitó la referencia al archivo, pero no se pudo borrar del almacenamiento: ' + removeError.message);
+      }
     }
 
     document.getElementById('form-evidencia-riesgo').addEventListener('submit', async (e) => {
@@ -5471,6 +5549,15 @@ function esReferenteEnEjecucion() {
       const riesgoId = document.getElementById('rk-evidencia-id').value;
       const riesgo = riesgosCache.find(r => r.id === riesgoId);
       if (!riesgo) return alert('No se encontró el riesgo al que se asociará la evidencia.');
+      if (esSoloLectura()) {
+        cerrarModal('modal-evidencia-riesgo');
+        return alert('No tienes permiso para gestionar evidencias de riesgos.');
+      }
+      if (!riesgoSeMaterializo(riesgo)) {
+        cerrarModal('modal-evidencia-riesgo');
+        renderizarTablaRiesgos();
+        return alert('Marca al menos un trimestre como materializado antes de guardar evidencias.');
+      }
 
       const fileInput = document.getElementById('rk-evidencia-archivo');
       const file = fileInput.files[0] || null;
@@ -5489,7 +5576,9 @@ function esReferenteEnEjecucion() {
       }
 
       const btn = document.getElementById('btn-guardar-evidencia-riesgo');
+      const btnEliminar = document.getElementById('btn-eliminar-evidencia-riesgo');
       btn.disabled = true;
+      btnEliminar.disabled = true;
       btn.textContent = 'Guardando evidencia...';
 
       let storagePath = oldPath;
@@ -5498,6 +5587,7 @@ function esReferenteEnEjecucion() {
         const { error: uploadError } = await sb.storage.from('evidencias-ins').upload(fileName, file);
         if (uploadError) {
           btn.disabled = false;
+          btnEliminar.disabled = false;
           btn.textContent = 'Guardar evidencia';
           return alert('Error subiendo el archivo: ' + uploadError.message);
         }
@@ -5517,6 +5607,7 @@ function esReferenteEnEjecucion() {
           }
         }
         btn.disabled = false;
+        btnEliminar.disabled = false;
         btn.textContent = 'Guardar evidencia';
         return alert('Error guardando la evidencia del riesgo: ' + error.message);
       }
@@ -5529,6 +5620,7 @@ function esReferenteEnEjecucion() {
       }
 
       btn.disabled = false;
+      btnEliminar.disabled = false;
       btn.textContent = 'Guardar evidencia';
       document.getElementById('form-evidencia-riesgo').reset();
       cerrarModal('modal-evidencia-riesgo');

@@ -1980,64 +1980,6 @@ function esReferenteEnEjecucion() {
         pctCorteAcotado = 100;
       }
 
-      if (metaAnual > 0 && pctAnualAlCorte >= 99.95) {
-        return { semaforo: 'Finalizada', pctAnualAlCorte, pctCorteAcotado };
-      }
-
-      if (progCorte > 0) {
-        if (!tieneAlgunReal) {
-          return { semaforo: 'Sin registro', pctAnualAlCorte, pctCorteAcotado };
-        }
-        const pctCorteBruto = (realCorte / progCorte) * 100;
-        if (pctCorteBruto >= 90) {
-          return { semaforo: 'En curso', pctAnualAlCorte, pctCorteAcotado };
-        }
-        if (pctCorteBruto >= 75) {
-          return { semaforo: 'En atención', pctAnualAlCorte, pctCorteAcotado };
-        }
-        return { semaforo: 'Con retraso', pctAnualAlCorte, pctCorteAcotado };
-      }
-
-      if (realCorte > 0) {
-        return { semaforo: 'En curso', pctAnualAlCorte, pctCorteAcotado };
-      }
-
-      return { semaforo: 'Sin programación al corte', pctAnualAlCorte, pctCorteAcotado };
-    }
-
-    function evaluarEstadoIrreversibleAlCorte(act, corte, fallbackRow = null) {
-      const tCorte = parseInt(corte) || 4;
-      if (!act) {
-        const semFallback = fallbackRow?.semaforo_calculado || 'Sin registro';
-        return {
-          semaforo: semFallback === 'Finalizada' ? 'En curso' : semFallback,
-          pctAnualAlCorte: 0,
-          pctCorteAcotado: fallbackRow?.pct_cumplimiento_corte_acotado ?? null
-        };
-      }
-
-      const metaAnual = calcularSumaProgramada(act);
-      let progCorte = 0;
-      let realCorte = 0;
-      let tieneAlgunReal = false;
-
-      for (let t = 1; t <= tCorte; t++) {
-        progCorte += Number(act['prog_t' + t] || 0);
-        const rVal = act['real_t' + t];
-        if (rVal !== null && rVal !== undefined && rVal !== '') {
-          realCorte += Number(rVal);
-          tieneAlgunReal = true;
-        }
-      }
-
-      const pctAnualAlCorte = metaAnual > 0 ? (realCorte / metaAnual) * 100 : 0;
-      let pctCorteAcotado = null;
-      if (progCorte > 0) {
-        pctCorteAcotado = Math.min(100, (realCorte / progCorte) * 100);
-      } else if (realCorte > 0) {
-        pctCorteAcotado = 100;
-      }
-
       // Regla de irreversibilidad: solo es Finalizada si liquidó >= 100% de su Meta Anual al corte
       if (metaAnual > 0 && pctAnualAlCorte >= 99.95) {
         return { semaforo: 'Finalizada', pctAnualAlCorte, pctCorteAcotado };
@@ -2302,17 +2244,17 @@ function esReferenteEnEjecucion() {
     }
 
     async function reloadAllCycleData() {
-  await Promise.all([
-    loadEvidencias(),
-    loadActividadesPOA()
-  ]);
-  await Promise.all([
-    loadDashboardAnual(),
-    loadDashboardPlurianual(),
-    loadRiesgos(),
-    loadFoda()
-  ]);
-}
+      await Promise.all([
+        loadEvidencias(),
+        loadActividadesPOA()
+      ]);
+      await Promise.all([
+        loadDashboardAnual(),
+        loadDashboardPlurianual(),
+        loadRiesgos(),
+        loadFoda()
+      ]);
+    }
 
     function refreshActiveTab(tab) {
       if (tab === 'dash-anual') loadDashboardAnual();
@@ -5939,7 +5881,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           texto += `  - ${a.actividad}: Ejecución acumulada al corte de ${a.pct_cumplimiento_corte ?? 0}%${avanceAnualTxt} (${a.semaforo_calculado}).\n`;
         });
       });
-      });
 
       texto += `\n3. DESGLOSE TÉCNICO DE ENTREGABLES POR ÁREA Y TIPO DE PRODUCTO\n`;
       if (productosCiclo.length > 0) {
@@ -5987,7 +5928,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       texto += `• Documentar en la bóveda institucional toda reprogramación derivada de disposiciones ministeriales o emergencias sanitarias.\n`;
 
       document.getElementById('informe-editor').value = texto;
-
+    });
 
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
   const contenido = document.getElementById('informe-editor').value;

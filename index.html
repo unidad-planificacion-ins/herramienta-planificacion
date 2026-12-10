@@ -841,7 +841,7 @@
         <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Matriz de Valoración y Seguimiento de Riesgos (13 Columnas)</h2>
-            <p class="text-xs text-slate-500">Incluye riesgos operativos, de fraude y antisoborno (ISO 37001) con control trimestral de materialización.</p>
+            <p class="text-xs text-slate-500">Incluye riesgos operativos y de soborno (ISO 37001) con control trimestral de materialización.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btn-imprimir-riesgos" onclick="imprimirMatrizYFormularioRiesgos()" title="Imprimir o guardar en PDF la matriz y ficha de riesgos"
@@ -859,6 +859,14 @@
         </div>
 
         <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row sm:items-end gap-3">
+          <label class="text-[11px] font-semibold text-slate-700">
+            Tipo de riesgo
+            <select id="filtro-tipo-riesgo" onchange="renderizarTablaRiesgos()" class="mt-1 block w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+              <option value="todos">Todos los riesgos</option>
+              <option value="operativo">Riesgos operativos</option>
+              <option value="soborno_iso37001">Riesgos de soborno</option>
+            </select>
+          </label>
           <label class="text-[11px] font-semibold text-slate-700">
             Seguimiento
             <select id="filtro-seguimiento-riesgos" onchange="renderizarTablaRiesgos()" class="mt-1 block w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
@@ -1700,7 +1708,6 @@
             <label class="block font-semibold mb-1">Tipo de Riesgo</label>
             <select id="rk-tipo" class="w-full px-3 py-2 rounded-lg border">
               <option value="operativo">Operativo</option>
-              <option value="fraude">Fraude</option>
               <option value="soborno_iso37001">Soborno (ISO 37001)</option>
             </select>
           </div>
@@ -4745,6 +4752,8 @@ function esReferenteEnEjecucion() {
       document.getElementById('rk-edit-id').value = '';
       document.getElementById('modal-rk-titulo').textContent = 'Registrar Riesgo en Matriz PAO (Anexo 2)';
       document.getElementById('btn-submit-riesgo').textContent = 'Guardar Riesgo';
+      const rkTipo = document.getElementById('rk-tipo');
+      rkTipo.querySelectorAll('[data-tipo-legado]').forEach(option => option.remove());
       document.getElementById('form-riesgo').reset();
       const rkUnidad = document.getElementById('rk-unidad');
       if (rkUnidad) {
@@ -4763,6 +4772,8 @@ function esReferenteEnEjecucion() {
       const r = riesgosCache.find(x => String(x.id) === String(riesgoId));
       if (!r) return;
 
+      const rkTipo = document.getElementById('rk-tipo');
+      rkTipo.querySelectorAll('[data-tipo-legado]').forEach(option => option.remove());
       document.getElementById('rk-edit-id').value = r.id;
       document.getElementById('modal-rk-titulo').textContent = 'Editar Riesgo en Matriz PAO (Anexo 2)';
       document.getElementById('btn-submit-riesgo').textContent = 'Guardar Cambios';
@@ -4774,7 +4785,16 @@ function esReferenteEnEjecucion() {
         rkUnidad.disabled = Boolean(esOperativoReferente() && currentProfile?.unidad_id);
       }
       document.getElementById('rk-proceso').value = r.nombre_proceso || '';
-      document.getElementById('rk-tipo').value = r.tipo_riesgo || 'operativo';
+      const tipoRiesgo = r.tipo_riesgo || 'operativo';
+      if (![...rkTipo.options].some(option => option.value === tipoRiesgo)) {
+        const opcionLegada = new Option(
+          `${obtenerEtiquetaTipoRiesgo(tipoRiesgo)} (registro existente)`,
+          tipoRiesgo
+        );
+        opcionLegada.dataset.tipoLegado = 'true';
+        rkTipo.add(opcionLegada);
+      }
+      rkTipo.value = tipoRiesgo;
       document.getElementById('rk-f').value = String(r.probabilidad_f ?? 1);
       document.getElementById('rk-i').value = String(r.impacto_i ?? 1);
       document.getElementById('rk-descripcion').value = r.descripcion_riesgo || '';
@@ -4883,7 +4903,7 @@ function esReferenteEnEjecucion() {
         '  <div class="doc-header">',
         '    <div>',
         `      <h1>Instituto Nacional de Salud (INS) — Formulario de Riesgo PAO ${anioCiclo}</h1>`,
-        '      <p>Anexo 2: Valoración de Riesgos Operativos, de Fraude y Antisoborno (ISO 37001)</p>',
+        '      <p>Anexo 2: Valoración de Riesgos Operativos y de Soborno (ISO 37001)</p>',
         '    </div>',
         '    <div class="doc-meta">',
         '      Unidad de Planificación y Calidad INS - MINSAL<br/>',
@@ -5007,7 +5027,7 @@ function esReferenteEnEjecucion() {
         '  <div class="doc-header">',
         '    <div>',
         `      <h1>Instituto Nacional de Salud (INS) — Matriz de Riesgos PAO ${anioCiclo}</h1>`,
-        `      <p>Anexo 2: Riesgos Operativos, de Fraude y Antisoborno (ISO 37001) • Total registros: ${riesgosCache.length}</p>`,
+        `      <p>Anexo 2: Riesgos Operativos y de Soborno (ISO 37001) • Total registros: ${riesgosCache.length}</p>`,
         '    </div>',
         '    <div class="doc-meta">',
         '      Unidad de Planificación y Calidad INS - MINSAL<br/>',
@@ -5277,8 +5297,13 @@ function esReferenteEnEjecucion() {
       }
 
       const filtro = document.getElementById('filtro-seguimiento-riesgos').value;
+      const filtroTipo = document.getElementById('filtro-tipo-riesgo').value;
       const orden = document.getElementById('orden-riesgos').value;
       let riesgosVisibles = [...riesgosCache];
+
+      if (filtroTipo !== 'todos') {
+        riesgosVisibles = riesgosVisibles.filter(r => (r.tipo_riesgo || 'operativo') === filtroTipo);
+      }
 
       if (filtro === 'materializados') {
         riesgosVisibles = riesgosVisibles.filter(r => riesgoSeMaterializo(r));

@@ -1538,7 +1538,61 @@
             </div>
           </div>
         </div>
+        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Firmantes predeterminados para impresiones</h3>
+            <p class="text-[11px] text-slate-500">Selecciona perfiles para proponerlos al imprimir cualquier formulario. El nombre y cargo se toman del perfil, salvo los valores opcionales que definas aquí. La Dirección aparecerá como «APROBADO»; los demás, «VISTO BUENO».</p>
+          </div>
+          <form id="form-firmante-predeterminado" class="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <select id="firmante-config-perfil" required class="md:col-span-4 px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="">Selecciona un perfil</option>
+            </select>
+            <input id="firmante-config-nombre" type="text" placeholder="Nombre para imprimir (opcional)" class="md:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input id="firmante-config-cargo" type="text" placeholder="Cargo para imprimir (opcional)" class="md:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <button type="submit" class="md:col-span-2 px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-semibold">Agregar predeterminado</button>
+          </form>
+          <div id="lista-firmantes-predeterminados" class="divide-y divide-slate-100 text-xs">
+            <p class="py-2 text-slate-500">Cargando firmantes...</p>
+          </div>
+        </div>
       </section>
+
+      <div id="modal-firmantes-impresion" class="hidden fixed inset-0 z-[140] bg-slate-950/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Firmantes del documento</h3>
+              <p class="mt-1 text-xs text-slate-600">Revisa los firmantes sugeridos. Puedes quitar, agregar o ajustar el nombre y cargo para esta impresión; esos cambios no modifican el perfil ni la configuración predeterminada.</p>
+            </div>
+            <button type="button" onclick="cerrarSelectorFirmantesImpresion()" aria-label="Cerrar selección de firmantes" class="text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+            <select id="firmante-perfil-impresion" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
+              <option value="">Agregar persona desde perfiles</option>
+            </select>
+            <button type="button" onclick="agregarFirmanteImpresion()" class="px-3 py-2 rounded-lg border border-sky-300 bg-sky-50 text-sky-800 text-xs font-semibold">Agregar firmante</button>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <p class="mb-2 text-[11px] font-semibold text-slate-600">O agrega una excepción manual solo para este documento:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="firmante-manual-nombre" type="text" placeholder="Nombre completo" class="sm:col-span-1 px-2.5 py-2 rounded border border-slate-300 text-xs">
+              <input id="firmante-manual-cargo" type="text" placeholder="Cargo" class="sm:col-span-1 px-2.5 py-2 rounded border border-slate-300 text-xs">
+              <select id="firmante-manual-rol" class="sm:col-span-1 px-2.5 py-2 rounded border border-slate-300 bg-white text-xs">
+                <option value="operativo_referente">Visto bueno</option>
+                <option value="gerencial_direccion">Aprobado (Dirección)</option>
+              </select>
+              <button type="button" onclick="agregarFirmanteManualImpresion()" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Agregar manual</button>
+            </div>
+          </div>
+          <div id="lista-firmantes-impresion" class="space-y-2 max-h-[45vh] overflow-y-auto"></div>
+          <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+            <button type="button" onclick="cerrarSelectorFirmantesImpresion()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Cancelar</button>
+            <button type="button" onclick="confirmarFirmantesImpresion()" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">Continuar</button>
+          </div>
+        </div>
+      </div>
 
     </main>
   </div>
@@ -2555,7 +2609,10 @@ function esReferenteEnEjecucion() {
       if (tab === 'evidencias') loadEvidencias();
       if (tab === 'riesgos') loadRiesgos();
       if (tab === 'foda') loadFoda();
-      if (tab === 'configuracion') renderConfigTables();
+      if (tab === 'configuracion') {
+        renderConfigTables();
+        if (esAdminPlanificacion()) cargarPanelFirmantesConfiguracion();
+      }
     }
 
     // =========================================================================
@@ -4189,7 +4246,300 @@ function esReferenteEnEjecucion() {
       URL.revokeObjectURL(url);
     });
 
-    function generarVersionImprimibleAnexo() {
+    let perfilesFirmantesCache = [];
+    let firmantesPredeterminadosCache = [];
+    let firmantesSeleccionadosImpresion = [];
+    let callbackImpresionFirmantes = null;
+
+    function obtenerCargoPerfilFirmante(perfil) {
+      const cargo = Object.entries(perfil || {}).find(([campo, valor]) =>
+        /cargo|puesto/i.test(campo) && typeof valor === 'string' && valor.trim()
+      )?.[1];
+      if (cargo) return String(cargo).trim();
+      const cargosPorRol = {
+        admin_planificacion: 'Unidad de Planificación',
+        gerencial_direccion: 'Dirección del INS',
+        operativo_referente: 'Referente técnico',
+        auditor_minsal: 'Auditor MINSAL'
+      };
+      return cargosPorRol[perfil?.rol] || String(perfil?.rol || 'Firmante').replace(/_/g, ' ');
+    }
+
+    function obtenerEnunciadoFirmante(rol) {
+      return rol === 'gerencial_direccion' ? 'APROBADO' : 'VISTO BUENO';
+    }
+
+    async function cargarDatosFirmantesImpresion(forzar = false) {
+      if (!forzar && perfilesFirmantesCache.length) {
+        return { perfiles: perfilesFirmantesCache, predeterminados: firmantesPredeterminadosCache };
+      }
+
+      const [perfilesRes, predeterminadosRes] = await Promise.all([
+        sb.from('perfiles_usuarios').select('*').order('nombre_completo'),
+        sb.from('firmantes_impresion_config').select('*').order('orden')
+      ]);
+      if (perfilesRes.error || predeterminadosRes.error) {
+        throw new Error(perfilesRes.error?.message || predeterminadosRes.error?.message
+          || 'No se pudieron cargar los perfiles y firmantes predeterminados.');
+      }
+
+      perfilesFirmantesCache = perfilesRes.data || [];
+      firmantesPredeterminadosCache = predeterminadosRes.data || [];
+      return { perfiles: perfilesFirmantesCache, predeterminados: firmantesPredeterminadosCache };
+    }
+
+    function obtenerPerfilFirmante(perfilId) {
+      return perfilesFirmantesCache.find(perfil => String(perfil.id) === String(perfilId));
+    }
+
+    function obtenerNombreFirmante(perfil, nombreOverride) {
+      return String(nombreOverride || perfil?.nombre_completo || '').trim();
+    }
+
+    function obtenerCargoFirmante(perfil, cargoOverride) {
+      return String(cargoOverride || obtenerCargoPerfilFirmante(perfil)).trim();
+    }
+
+    function renderizarConfiguracionFirmantes() {
+      const perfilSelect = document.getElementById('firmante-config-perfil');
+      const lista = document.getElementById('lista-firmantes-predeterminados');
+      if (!perfilSelect || !lista) return;
+
+      const perfilActual = perfilSelect.value;
+      const perfilesConfigurados = new Set(
+        firmantesPredeterminadosCache.map(firmante => String(firmante.perfil_usuario_id))
+      );
+      perfilSelect.innerHTML = '<option value="">Selecciona un perfil</option>' +
+        perfilesFirmantesCache.filter(perfil =>
+          !perfilesConfigurados.has(String(perfil.id)) || String(perfil.id) === perfilActual
+        ).map(perfil => `
+          <option value="${escapeHtml(perfil.id)}" ${String(perfil.id) === perfilActual ? 'selected' : ''}>
+            ${escapeHtml(perfil.nombre_completo || 'Sin nombre')} · ${escapeHtml(obtenerCargoPerfilFirmante(perfil))}
+          </option>
+        `).join('');
+
+      if (!firmantesPredeterminadosCache.length) {
+        lista.innerHTML = '<p class="py-2 text-slate-500">Aún no hay firmantes predeterminados. Podrás agregarlos al imprimir.</p>';
+        return;
+      }
+
+      lista.innerHTML = firmantesPredeterminadosCache.map(firmante => {
+        const perfil = obtenerPerfilFirmante(firmante.perfil_usuario_id);
+        if (!perfil) return '';
+        const nombre = obtenerNombreFirmante(perfil, firmante.nombre_override);
+        const cargo = obtenerCargoFirmante(perfil, firmante.cargo_override);
+        const enunciado = obtenerEnunciadoFirmante(perfil.rol);
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHtml(nombre)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(cargo)} · ${enunciado}</div>
+            </div>
+            <button type="button" onclick="eliminarFirmantePredeterminado('${escapeHtml(firmante.id)}')"
+              class="text-rose-700 hover:underline text-[11px] font-semibold">Quitar predeterminado</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cargarPanelFirmantesConfiguracion() {
+      cargarDatosFirmantesImpresion(false)
+        .then(renderizarConfiguracionFirmantes)
+        .catch(error => {
+          const lista = document.getElementById('lista-firmantes-predeterminados');
+          if (lista) lista.textContent = 'No se pudieron cargar los firmantes: ' + error.message;
+          alert('No se pudo cargar la configuración de firmantes. Confirma que la migración de firmantes esté aplicada: '
+            + error.message);
+        });
+    }
+
+    document.getElementById('form-firmante-predeterminado').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!esAdminPlanificacion()) return alert('Solo Planificación puede configurar firmantes predeterminados.');
+
+      const perfilId = document.getElementById('firmante-config-perfil').value;
+      const perfil = obtenerPerfilFirmante(perfilId);
+      if (!perfil) return alert('Selecciona un perfil válido.');
+
+      const orden = Math.max(0, ...firmantesPredeterminadosCache.map(item => Number(item.orden) || 0)) + 1;
+      const { error } = await sb.from('firmantes_impresion_config').insert({
+        perfil_usuario_id: perfilId,
+        nombre_override: document.getElementById('firmante-config-nombre').value.trim() || null,
+        cargo_override: document.getElementById('firmante-config-cargo').value.trim() || null,
+        orden,
+        creado_por: currentUser?.id || null
+      });
+      if (error) return alert('No se pudo agregar el firmante predeterminado: ' + error.message);
+
+      event.target.reset();
+      try {
+        await cargarDatosFirmantesImpresion(true);
+        renderizarConfiguracionFirmantes();
+      } catch (errorCarga) {
+        alert('El firmante se guardó, pero no se pudo actualizar la lista: ' + errorCarga.message);
+      }
+    });
+
+    window.eliminarFirmantePredeterminado = async function(id) {
+      if (!esAdminPlanificacion()) return alert('Solo Planificación puede quitar firmantes predeterminados.');
+      if (!confirm('¿Quitar este firmante de la configuración predeterminada? Podrás volver a agregarlo después.')) return;
+      const { error } = await sb.from('firmantes_impresion_config').delete().eq('id', id);
+      if (error) return alert('No se pudo quitar el firmante: ' + error.message);
+      try {
+        await cargarDatosFirmantesImpresion(true);
+        renderizarConfiguracionFirmantes();
+      } catch (errorCarga) {
+        alert('El firmante se quitó, pero no se pudo actualizar la lista: ' + errorCarga.message);
+      }
+    };
+
+    function renderizarSelectorFirmantesImpresion() {
+      const lista = document.getElementById('lista-firmantes-impresion');
+      const perfilSelect = document.getElementById('firmante-perfil-impresion');
+      if (!lista || !perfilSelect) return;
+
+      lista.innerHTML = firmantesSeleccionadosImpresion.map((firmante, indice) => `
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3" data-firmante-item="${indice}">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <span class="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+              ${obtenerEnunciadoFirmante(firmante.perfil.rol)}
+            </span>
+            <button type="button" data-firmante-quitar="${indice}" class="text-[11px] font-semibold text-rose-700 hover:underline">Quitar</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-[11px] font-semibold text-slate-600">Nombre
+              <input data-firmante-campo="nombre" data-firmante-indice="${indice}" value="${escapeHtml(firmante.nombre)}"
+                class="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-normal text-slate-800">
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">Cargo
+              <input data-firmante-campo="cargo" data-firmante-indice="${indice}" value="${escapeHtml(firmante.cargo)}"
+                class="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-normal text-slate-800">
+            </label>
+          </div>
+        </div>
+      `).join('');
+
+      perfilSelect.innerHTML = '<option value="">Agregar persona desde perfiles</option>' +
+        perfilesFirmantesCache
+          .filter(perfil => !firmantesSeleccionadosImpresion.some(item => String(item.perfil.id) === String(perfil.id)))
+          .map(perfil => `
+            <option value="${escapeHtml(perfil.id)}">
+              ${escapeHtml(perfil.nombre_completo || 'Sin nombre')} · ${escapeHtml(obtenerCargoPerfilFirmante(perfil))}
+            </option>
+          `).join('');
+
+      lista.querySelectorAll('[data-firmante-campo]').forEach(input => {
+        input.addEventListener('input', () => {
+          const indice = Number(input.dataset.firmanteIndice);
+          firmantesSeleccionadosImpresion[indice][input.dataset.firmanteCampo] = input.value;
+        });
+      });
+      lista.querySelectorAll('[data-firmante-quitar]').forEach(button => {
+        button.addEventListener('click', () => {
+          firmantesSeleccionadosImpresion.splice(Number(button.dataset.firmanteQuitar), 1);
+          renderizarSelectorFirmantesImpresion();
+        });
+      });
+    }
+
+    window.abrirSelectorFirmantesImpresion = async function(callback) {
+      try {
+        const { perfiles, predeterminados } = await cargarDatosFirmantesImpresion(true);
+        if (!perfiles.length) return alert('No hay perfiles de usuario disponibles para seleccionar firmantes.');
+        callbackImpresionFirmantes = callback;
+        firmantesSeleccionadosImpresion = predeterminados
+          .map(firmante => {
+            const perfil = perfiles.find(item => String(item.id) === String(firmante.perfil_usuario_id));
+            if (!perfil) return null;
+            return {
+              perfil,
+              nombre: obtenerNombreFirmante(perfil, firmante.nombre_override),
+              cargo: obtenerCargoFirmante(perfil, firmante.cargo_override)
+            };
+          })
+          .filter(Boolean);
+        renderizarSelectorFirmantesImpresion();
+        document.getElementById('modal-firmantes-impresion').classList.remove('hidden');
+        window.renderIconsSafe();
+      } catch (error) {
+        alert('No se pudo preparar la selección de firmantes. Confirma que la migración de firmantes esté aplicada: '
+          + error.message);
+      }
+    };
+
+    window.agregarFirmanteImpresion = function() {
+      const perfilId = document.getElementById('firmante-perfil-impresion').value;
+      const perfil = obtenerPerfilFirmante(perfilId);
+      if (!perfil) return alert('Selecciona un perfil antes de agregarlo.');
+      firmantesSeleccionadosImpresion.push({
+        perfil,
+        nombre: obtenerNombreFirmante(perfil),
+        cargo: obtenerCargoPerfilFirmante(perfil)
+      });
+      renderizarSelectorFirmantesImpresion();
+    };
+
+    window.agregarFirmanteManualImpresion = function() {
+      const nombre = document.getElementById('firmante-manual-nombre').value.trim();
+      const cargo = document.getElementById('firmante-manual-cargo').value.trim();
+      const rol = document.getElementById('firmante-manual-rol').value;
+      if (!nombre || !cargo) return alert('Completa el nombre y cargo del firmante manual.');
+      firmantesSeleccionadosImpresion.push({
+        perfil: { rol },
+        nombre,
+        cargo
+      });
+      document.getElementById('firmante-manual-nombre').value = '';
+      document.getElementById('firmante-manual-cargo').value = '';
+      renderizarSelectorFirmantesImpresion();
+    };
+
+    window.cerrarSelectorFirmantesImpresion = function() {
+      document.getElementById('modal-firmantes-impresion').classList.add('hidden');
+      callbackImpresionFirmantes = null;
+      firmantesSeleccionadosImpresion = [];
+    };
+
+    window.confirmarFirmantesImpresion = function() {
+      if (!firmantesSeleccionadosImpresion.length) {
+        return alert('Selecciona al menos un firmante para el documento.');
+      }
+      const firmantes = firmantesSeleccionadosImpresion.map(item => ({
+        nombre: String(item.nombre || '').trim(),
+        cargo: String(item.cargo || '').trim(),
+        rol: item.perfil.rol
+      }));
+      if (firmantes.some(item => !item.nombre || !item.cargo)) {
+        return alert('Completa el nombre y cargo de cada firmante antes de continuar.');
+      }
+
+      const callback = callbackImpresionFirmantes;
+      window.cerrarSelectorFirmantesImpresion();
+      if (typeof callback === 'function') callback(firmantes);
+    };
+
+    function generarBloqueFirmantesImpresion(firmantes) {
+      const filas = [];
+      for (let indice = 0; indice < firmantes.length; indice += 3) {
+        const celdas = firmantes.slice(indice, indice + 3).map(firmante => `
+          <td style="width:33.33%;padding:0 10px 0;text-align:center;vertical-align:top;font-size:10px;line-height:1.45;page-break-inside:avoid;">
+            <div style="font-size:9px;font-weight:700;letter-spacing:.3px;">${obtenerEnunciadoFirmante(firmante.rol)}</div>
+            <div style="margin-top:38px;border-top:1px solid #334155;padding-top:5px;font-weight:600;">${escapeHtml(firmante.nombre)}</div>
+            <div>${escapeHtml(firmante.cargo)}</div>
+            <div>Firma</div>
+          </td>
+        `);
+        while (celdas.length < 3) celdas.push('<td style="width:33.33%;"></td>');
+        filas.push(`<tr style="page-break-inside:avoid;">${celdas.join('')}</tr>`);
+      }
+      return `<table style="width:100%;margin-top:30px;border-collapse:collapse;page-break-inside:avoid;"><tbody>${filas.join('')}</tbody></table>`;
+    }
+
+    function generarVersionImprimibleAnexo(firmantes) {
+      if (!Array.isArray(firmantes)) {
+        window.abrirSelectorFirmantesImpresion(generarVersionImprimibleAnexo);
+        return;
+      }
       const listaExport = obtenerActividadesProcesadas();
       if (!listaExport.length) {
         alert('No hay actividades visibles para generar la versión imprimible.');
@@ -4302,6 +4652,7 @@ function esReferenteEnEjecucion() {
         '    </thead>',
         `    <tbody>${filasHTML}</tbody>`,
         '  </table>',
+        generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'
       ].join('\n');
@@ -4774,7 +5125,11 @@ function esReferenteEnEjecucion() {
       if (bitacoraActIdActual) irARegistrarEvidenciaDirecto(bitacoraActIdActual);
     }
 
-    function generarReporteImprimibleJustificaciones() {
+    function generarReporteImprimibleJustificaciones(firmantes) {
+      if (!Array.isArray(firmantes)) {
+        window.abrirSelectorFirmantesImpresion(generarReporteImprimibleJustificaciones);
+        return;
+      }
       const listaEv = obtenerEvidenciasFiltradas().slice().sort((a, b) => Number(a.trimestre) - Number(b.trimestre));
       const cicloObj = ciclosList.find(c => c.id === activeCicloId);
       const anioCiclo = cicloObj?.anio || new Date().getFullYear();
@@ -4909,6 +5264,7 @@ function esReferenteEnEjecucion() {
         '    </thead>',
         `    <tbody>${filasHTML}</tbody>`,
         '  </table>',
+        generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'
       ].join('\n');
@@ -5034,7 +5390,11 @@ function esReferenteEnEjecucion() {
       }
     }
 
-    function imprimirFormularioRiesgoActual() {
+    function imprimirFormularioRiesgoActual(firmantes) {
+      if (!Array.isArray(firmantes)) {
+        window.abrirSelectorFirmantesImpresion(imprimirFormularioRiesgoActual);
+        return;
+      }
       const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
       const anioCiclo = cicloObj?.anio || new Date().getFullYear();
 
@@ -5127,8 +5487,8 @@ function esReferenteEnEjecucion() {
         '  </table>',
         '  <div class="firmas">',
         `    <div class="firma-box">Responsable del Riesgo: ${escaparHtmlRiesgo(responsable)}</div>`,
-        '    <div class="firma-box">Vo. Bo. Jefatura de Unidad / Planificación INS</div>',
         '  </div>',
+        generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'
       ].join('');
@@ -5141,7 +5501,11 @@ function esReferenteEnEjecucion() {
       }, 250);
     }
 
-    function imprimirMatrizYFormularioRiesgos() {
+    function imprimirMatrizYFormularioRiesgos(firmantes) {
+      if (!Array.isArray(firmantes)) {
+        window.abrirSelectorFirmantesImpresion(imprimirMatrizYFormularioRiesgos);
+        return;
+      }
       const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
       const anioCiclo = cicloObj?.anio || new Date().getFullYear();
       const unidadesMap = new Map(unidadesList.map(u => [String(u.id), u.nombre]));
@@ -5251,6 +5615,7 @@ function esReferenteEnEjecucion() {
         '    </thead>',
         `    <tbody>${filasHTML}</tbody>`,
         '  </table>',
+        generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'
       ].join('');
@@ -6747,7 +7112,11 @@ function esReferenteEnEjecucion() {
       actualizarFormularioMantenimientoFoda();
     });
 
-   window.imprimirExportarFoda = async function() {
+    window.imprimirExportarFoda = async function(firmantes) {
+      if (!Array.isArray(firmantes)) {
+        window.abrirSelectorFirmantesImpresion(window.imprimirExportarFoda);
+        return;
+      }
       const ventana = window.open('', '_blank', 'width=960,height=800');
       if (!ventana) return alert('Permite las ventanas emergentes para imprimir o exportar el FODA-CAME.');
 
@@ -6762,30 +7131,6 @@ function esReferenteEnEjecucion() {
       const dHtml = document.getElementById('foda-list-debilidad').innerHTML;
       const aHtml = document.getElementById('foda-list-amenaza').innerHTML;
       const cameTexto = document.getElementById('foda-resumen-ejecutivo').textContent;
-      let perfiles = [];
-      try {
-        const { data, error } = await sb
-          .from('perfiles_usuarios')
-          .select('nombre_completo, rol')
-          .in('rol', ['admin_planificacion', 'gerencial_direccion']);
-        if (error) {
-          alert('No se pudieron consultar los nombres de los firmantes. Se imprimirán espacios para completarlos: '
-            + error.message);
-        } else {
-          perfiles = data || [];
-        }
-      } catch (error) {
-        alert('No se pudieron consultar los nombres de los firmantes. Se imprimirán espacios para completarlos: '
-          + error.message);
-      }
-      const nombreUnicoPorRol = rol => {
-        const perfilesDelRol = perfiles.filter(perfil => perfil.rol === rol);
-        return perfilesDelRol.length === 1
-          ? String(perfilesDelRol[0].nombre_completo || '').trim()
-          : '';
-      };
-      const nombrePlanificacion = nombreUnicoPorRol('admin_planificacion');
-      const nombreDireccion = nombreUnicoPorRol('gerencial_direccion');
       const avisoNoOficial = estaOficial
         ? ''
         : '<p class="disclaimer">NO OFICIAL HASTA CONTAR CON EL VISTO BUENO Y FIRMA DE LA UNIDAD DE PLANIFICACIÓN Y LA DIRECCIÓN DEL INS</p>';
@@ -6961,18 +7306,7 @@ function esReferenteEnEjecucion() {
           </div>
           <div class="came-title salto-pagina">Síntesis Analítica y Estrategias Cruzadas (CAME)</div>
           <div class="came">${escapeHtml(cameTexto)}</div>
-          <div class="firmas">
-            <div class="firma">
-              <div class="firma-linea"></div>
-              <div class="firma-nombre">${nombrePlanificacion ? escapeHtml(nombrePlanificacion) : 'Nombre: _____________________'}</div>
-              JEFE DE PLANIFICACIÓN<br>Visto bueno
-            </div>
-            <div class="firma">
-              <div class="firma-linea"></div>
-              <div class="firma-nombre">${nombreDireccion ? escapeHtml(nombreDireccion) : 'Nombre: _____________________'}</div>
-              DIRECCIÓN DEL INS<br>Visto bueno
-            </div>
-          </div>
+          ${generarBloqueFirmantesImpresion(firmantes)}
           <script>window.onload = function() { window.print(); };<\/script>
         </body>
         </html>
@@ -7614,8 +7948,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
       let texto = `INSTITUTO NACIONAL DE SALUD (INS)\n`;
       texto += `EVALUACIÓN DEL PLAN ANUAL OPERATIVO ${anio} — TRIMESTRE ${trim}\n`;
-      texto += `Presenta: Ing. Roberto Iván Rodas (Coordinador Unidad de Planificación y Calidad INS - MINSAL)\n`;
-      texto += `Visto Bueno: Dirección del Instituto Nacional de Salud\n`;
+      texto += `Elaborado por: Unidad de Planificación y Calidad INS - MINSAL\n`;
+      texto += `Aprobación: Dirección del Instituto Nacional de Salud\n`;
       texto += `========================================================================\n\n`;
       texto += `1. INTRODUCCIÓN Y RESUMEN EJECUTIVO\n`;
       texto += `Durante el Trimestre ${trim} de ${anio}, el Instituto Nacional de Salud (INS) dio seguimiento a ${rows.length} actividades estratégicas y operativas alineadas al PEI MINSAL 2026–2030. El índice de ejecución promedio acotado al corte (evitando distorsiones por sobre-demanda epidemiológica) alcanzó el ${avgAcotado}%, registrando ${finalizadasAnual.length} actividades finalizadas al 100% de su meta anual, ${enCursoCorte.length} actividades en curso conforme a su programación trimestral y ${retrasadas.length} en seguimiento por ajuste o reprogramación.\n\n`;
@@ -7680,6 +8014,13 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
 
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
+      if (!document.getElementById('informe-editor').value.trim()) {
+        return alert('Primero redacta el borrador ejecutivo del informe.');
+      }
+      window.abrirSelectorFirmantesImpresion(descargarInformeGerencialWord);
+    });
+
+    function descargarInformeGerencialWord(firmantes) {
   const contenido = document.getElementById('informe-editor').value;
   if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
 
@@ -7910,6 +8251,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
   ${cuerpoHtml}
 
+  ${generarBloqueFirmantesImpresion(firmantes)}
+
   <div style="margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
     Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
   </div>
@@ -7923,7 +8266,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   a.download = `Informe_Gerencial_POA_INS_${anioVal}_T${trimVal}.doc`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+    }
 
     function poblarFiltrosPeiCubo() {
       const ejeSel = document.getElementById('cubo-filtro-eje');

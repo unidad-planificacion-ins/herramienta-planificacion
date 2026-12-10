@@ -2208,8 +2208,8 @@ function esReferenteEnEjecucion() {
 
       return `<option value="">-- Seleccione el tipo de producto INS --</option>` +
         Object.keys(grupos).map(cat => `
-          <optgroup label="${cat}">
-            ${grupos[cat].map(t => `<option value="${t.id}">${t.nombre}</option>`).join('')}
+          <optgroup label="${escapeHtml(cat)}">
+            ${grupos[cat].map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)}</option>`).join('')}
           </optgroup>
         `).join('');
     }
@@ -2467,7 +2467,7 @@ function esReferenteEnEjecucion() {
       referentesList = [...perfilesDb, ...locales];
 
       const cicloSel = document.getElementById('global-ciclo-select');
-      cicloSel.innerHTML = ciclosList.map(c => `<option value="${c.id}">PAO ${c.anio} (${c.estado})</option>`).join('');
+      cicloSel.innerHTML = ciclosList.map(c => `<option value="${escapeHtml(c.id)}">PAO ${escapeHtml(c.anio)} (${escapeHtml(c.estado)})</option>`).join('');
       if (ciclosList.length > 0) {
         activeCicloId = ciclosList[0].id;
         actualizarEstadoCicloActivo();
@@ -2485,7 +2485,7 @@ function esReferenteEnEjecucion() {
         reloadAllCycleData();
       });
 
-      const unitOpts = unidadesList.map(u => `<option value="${u.id}">${u.nombre}</option>`).join('');
+      const unitOpts = unidadesList.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
       document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">Todas las Unidades INS</option>` + unitOpts;
       document.getElementById('cubo-filtro-unidad').innerHTML = `<option value="ALL">Todas las Unidades (Consolidado)</option>` + unitOpts;
       document.getElementById('act-unidad').innerHTML = unitOpts;
@@ -2514,7 +2514,7 @@ function esReferenteEnEjecucion() {
 
       poblarFiltrosPeiCubo();
 
-      const planOpts = planesList.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+      const planOpts = planesList.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}</option>`).join('');
       document.getElementById('dash-plan-select').innerHTML = planOpts;
       document.getElementById('ciclo-plan-id').innerHTML = planOpts;
 
@@ -2536,7 +2536,7 @@ function esReferenteEnEjecucion() {
       dl.innerHTML = ordenados.map(r => {
         const u = unidadesList.find(x => x.id === r.unidad_id);
         const uLabel = u ? u.nombre : 'INS';
-        return `<option value="${r.nombre}">${uLabel} • ${r.cargo || 'Referente'}</option>`;
+        return `<option value="${escapeHtml(r.nombre)}">${escapeHtml(uLabel)} • ${escapeHtml(r.cargo || 'Referente')}</option>`;
       }).join('');
     }
 
@@ -2559,7 +2559,7 @@ function esReferenteEnEjecucion() {
       const linSel = document.getElementById('act-linea');
 
       ejeSel.innerHTML = `<option value="">-- Seleccione Eje Estratégico --</option>` +
-        ejesList.map(e => `<option value="${e.id}">Eje ${e.numero_orden}. ${e.nombre}</option>`).join('');
+        ejesList.map(e => `<option value="${escapeHtml(e.id)}">Eje ${escapeHtml(e.numero_orden)}. ${escapeHtml(e.nombre)}</option>`).join('');
 
       const updateEst = () => {
         if (!ejeSel.value) {
@@ -2569,7 +2569,7 @@ function esReferenteEnEjecucion() {
         }
         const filteredEst = estrategiasList.filter(s => s.eje_id === ejeSel.value);
         estSel.innerHTML = `<option value="">-- Seleccione Estrategia --</option>` +
-          filteredEst.map(s => `<option value="${s.id}">${s.numero_orden}. ${s.nombre}</option>`).join('');
+          filteredEst.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.numero_orden)}. ${escapeHtml(s.nombre)}</option>`).join('');
         updateLin();
       };
 
@@ -2580,7 +2580,7 @@ function esReferenteEnEjecucion() {
         }
         const filteredLin = lineasList.filter(l => l.estrategia_id === estSel.value);
         linSel.innerHTML = `<option value="">-- Seleccione Línea de Acción --</option>` +
-          filteredLin.map(l => `<option value="${l.id}">${l.numero_orden}. ${l.nombre}</option>`).join('');
+          filteredLin.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.numero_orden)}. ${escapeHtml(l.nombre)}</option>`).join('');
       };
 
       ejeSel.addEventListener('change', updateEst);
@@ -2853,7 +2853,7 @@ function esReferenteEnEjecucion() {
                 ${hijas.length > 0 ? `<span class="text-[10px] text-slate-400 font-medium">(${hijas.length} oficina${hijas.length > 1 ? 's' : ''})</span>` : ''}
               </div>
               ${hijas.length > 0 ? `
-                <button type="button" onclick="toggleBloqueCompletoDash('${p.id}')"
+                <button type="button" onclick="${escapeHtml(`toggleBloqueCompletoDash(${JSON.stringify(p.id)})`)}"
                   class="text-[10px] font-bold px-2 py-0.5 rounded border transition shrink-0 ${todoBloqueSeleccionado ? 'bg-sky-700 text-white border-sky-700' : (algunoBloqueSeleccionado ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-200')}">
                   ${todoBloqueSeleccionado ? '✓ Bloque completo' : 'Seleccionar todo el bloque'}
                 </button>
@@ -2862,11 +2862,11 @@ function esReferenteEnEjecucion() {
 
             <!-- Fila 1: Actividades propias de la Unidad Padre -->
             <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer ${padreChecked ? 'bg-sky-50/80 border border-sky-200/80' : 'hover:bg-slate-100/80 border border-transparent'} transition">
-              <input type="checkbox" value="${p.id}" ${padreChecked ? 'checked' : ''}
-                onchange="toggleUnidadIndividualDash('${p.id}', this.checked)"
+              <input type="checkbox" value="${escapeHtml(p.id)}" ${padreChecked ? 'checked' : ''}
+                onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(p.id)}, this.checked)`)}"
                 class="mt-0.5 rounded border-slate-300 text-sky-700 focus:ring-sky-600 cursor-pointer" />
               <div class="leading-snug flex-1">
-                <div class="font-bold text-slate-900">${p.nombre}</div>
+                <div class="font-bold text-slate-900">${escapeHtml(p.nombre)}</div>
                 <div class="text-[10px] text-sky-700 font-medium">Actividades propias de la Unidad Padre</div>
               </div>
             </label>
@@ -2878,13 +2878,13 @@ function esReferenteEnEjecucion() {
                   const hChecked = selectedDashUnitIds.has(h.id);
                   return `
                     <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer ${hChecked ? 'bg-indigo-50/70 border border-indigo-200/70' : 'hover:bg-slate-100/80 border border-transparent'} transition">
-                      <input type="checkbox" value="${h.id}" ${hChecked ? 'checked' : ''}
-                        onchange="toggleUnidadIndividualDash('${h.id}', this.checked)"
+                      <input type="checkbox" value="${escapeHtml(h.id)}" ${hChecked ? 'checked' : ''}
+                        onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(h.id)}, this.checked)`)}"
                         class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
                       <div class="leading-snug flex-1">
                         <div class="font-medium text-slate-800 flex items-center gap-1">
                           <span class="text-slate-400">↳</span>
-                          <span>${h.nombre}</span>
+                          <span>${escapeHtml(h.nombre)}</span>
                         </div>
                         <div class="text-[10px] text-slate-500 pl-3">Oficina subordinada</div>
                       </div>
@@ -3486,7 +3486,7 @@ function esReferenteEnEjecucion() {
   }
 
   valSel.innerHTML = `<option value="ALL">Todos (${opciones.length})</option>` +
-    opciones.map(o => `<option value="${o.val.replace(/"/g, '&quot;')}">${o.label}</option>`).join('');
+    opciones.map(o => `<option value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
 
   if (valorPrevio && Array.from(valSel.options).some(opt => opt.value === valorPrevio)) {
     valSel.value = valorPrevio;
@@ -3558,8 +3558,8 @@ function esReferenteEnEjecucion() {
       const unidadNombre = a.unidades_ins?.nombre || '-';
       const tpIdDirecto = a.tipo_producto_id || localTpMap[a.id];
       const tpObjDirecto = tpIdDirecto ? tiposProductoList.find(t => t.id === tpIdDirecto) : null;
-      const prodTexto = (tpObjDirecto && !a.consolida_desde_productos) ? ` • Prod: ${tpObjDirecto.nombre}` : '';
-      return `Unidad: ${unidadNombre} • Resp: ${a.responsable_nombre}${prodTexto} • Pond: ${a.ponderacion}`;
+      const prodTexto = (tpObjDirecto && !a.consolida_desde_productos) ? ` • Prod: ${escapeHtml(tpObjDirecto.nombre)}` : '';
+      return `Unidad: ${escapeHtml(unidadNombre)} • Resp: ${escapeHtml(a.responsable_nombre)}${prodTexto} • Pond: ${escapeHtml(a.ponderacion)}`;
     }
 
     function escaparAtributoHtml(texto) {
@@ -3732,7 +3732,7 @@ function esReferenteEnEjecucion() {
 
           const badgeModo = a.consolida_desde_productos
             ? `<span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[10px] leading-tight">Productos<br/>(${a.meta_numerica_anual || 0})</span>`
-            : `<span title="${tpObjDirecto ? 'Producto: ' + tpObjDirecto.nombre : 'Actividad directa'}" class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">Directo</span>`;
+            : `<span title="${escaparAtributoHtml(tpObjDirecto ? 'Producto: ' + tpObjDirecto.nombre : 'Actividad directa')}" class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">Directo</span>`;
 
           const acum = calcularAcumuladoReal(a);
           const sem = calcularSemaforoYEstado(a);
@@ -3783,10 +3783,10 @@ function esReferenteEnEjecucion() {
                 </button>
               </td>
               <td class="px-2.5 py-2 align-middle">
-                <div class="font-medium text-slate-900 leading-snug break-words">${a.actividad}</div>
+                <div class="font-medium text-slate-900 leading-snug break-words">${escapeHtml(a.actividad)}</div>
                 <div class="text-[11px] text-slate-400 mt-0.5 leading-snug break-words">${metadatosGris}${badgeTrazabilidad}${badgeSupuestos}</div>
               </td>
-              <td class="px-2.5 py-2 text-slate-700 align-middle text-[11px] leading-snug break-words">${a.indicador || '-'}</td>
+              <td class="px-2.5 py-2 text-slate-700 align-middle text-[11px] leading-snug break-words">${escapeHtml(a.indicador || '-')}</td>
               <td class="px-1.5 py-2 text-center align-middle">${badgeModo}</td>
               ${renderCeldaTrimestre(a.prog_t1, a.real_t1, evsAct.filter(e => Number(e.trimestre) === 1))}
               ${renderCeldaTrimestre(a.prog_t2, a.real_t2, evsAct.filter(e => Number(e.trimestre) === 2))}
@@ -3895,8 +3895,8 @@ function esReferenteEnEjecucion() {
         });
 
         document.getElementById('prod-tipo-id').innerHTML = Object.keys(grupos).map(cat => `
-          <optgroup label="${cat}">
-            ${grupos[cat].map(t => `<option value="${t.id}">${t.nombre}</option>`).join('')}
+          <optgroup label="${escapeHtml(cat)}">
+            ${grupos[cat].map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)}</option>`).join('')}
           </optgroup>
         `).join('');
 
@@ -3955,33 +3955,33 @@ function esReferenteEnEjecucion() {
       tbody.innerHTML = items.map(p => `
         <tr class="hover:bg-slate-50">
           <td class="p-2">
-            <input type="text" id="pnom-${p.id}" value="${p.nombre_producto.replace(/"/g, '&quot;')}" class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white" />
-            <div class="text-[10px] text-slate-400 px-1.5">${p.catalogo_tipos_producto?.nombre || ''}</div>
+            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white" />
+            <div class="text-[10px] text-slate-400 px-1.5">${escapeHtml(p.catalogo_tipos_producto?.nombre || '')}</div>
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp1-${p.id}" value="${p.prog_num_t1 ?? 0}" title="Programado T1" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp1-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t1 ?? 0)}" title="Programado T1" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
             /
-            <input type="number" min="0" id="pr1-${p.id}" value="${p.real_num_t1 ?? ''}" title="Realizado T1" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr1-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t1 ?? '')}" title="Realizado T1" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp2-${p.id}" value="${p.prog_num_t2 ?? 0}" title="Programado T2" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp2-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t2 ?? 0)}" title="Programado T2" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
             /
-            <input type="number" min="0" id="pr2-${p.id}" value="${p.real_num_t2 ?? ''}" title="Realizado T2" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr2-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t2 ?? '')}" title="Realizado T2" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp3-${p.id}" value="${p.prog_num_t3 ?? 0}" title="Programado T3" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp3-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t3 ?? 0)}" title="Programado T3" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
             /
-            <input type="number" min="0" id="pr3-${p.id}" value="${p.real_num_t3 ?? ''}" title="Realizado T3" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr3-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t3 ?? '')}" title="Realizado T3" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp4-${p.id}" value="${p.prog_num_t4 ?? 0}" title="Programado T4" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp4-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t4 ?? 0)}" title="Programado T4" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
             /
-            <input type="number" min="0" id="pr4-${p.id}" value="${p.real_num_t4 ?? ''}" title="Realizado T4" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr4-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t4 ?? '')}" title="Realizado T4" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
           </td>
-          <td class="p-2"><input type="text" id="pcom-${p.id}" value="${p.comentario_t1 || ''}" placeholder="Comentario..." class="w-full px-2 py-1 border rounded" /></td>
+          <td class="p-2"><input type="text" id="pcom-${escapeHtml(p.id)}" value="${escapeHtml(p.comentario_t1 || '')}" placeholder="Comentario..." class="w-full px-2 py-1 border rounded" /></td>
           <td class="p-2 text-center whitespace-nowrap">
-            <button onclick="guardarProductoHijo('${p.id}')" title="Guardar cambios" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
-            <button onclick="eliminarProductoHijo('${p.id}')" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>
+            <button onclick="${escapeHtml(`guardarProductoHijo(${JSON.stringify(p.id)})`)}" title="Guardar cambios" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
+            <button onclick="${escapeHtml(`eliminarProductoHijo(${JSON.stringify(p.id)})`)}" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>
           </td>
         </tr>
       `).join('');
@@ -4575,10 +4575,10 @@ function esReferenteEnEjecucion() {
           <tr>
             <td class="idx-cell">${idx + 1}</td>
             <td class="act-cell">
-              <div class="act-title">${a.actividad}</div>
+              <div class="act-title">${escapeHtml(a.actividad)}</div>
               <div class="act-meta">${metadatos}</div>
             </td>
-            <td class="ind-cell">${a.indicador || '-'}</td>
+            <td class="ind-cell">${escapeHtml(a.indicador || '-')}</td>
             ${fmtTrim(a.prog_t1, a.real_t1)}
             ${fmtTrim(a.prog_t2, a.real_t2)}
             ${fmtTrim(a.prog_t3, a.real_t3)}
@@ -4635,7 +4635,7 @@ function esReferenteEnEjecucion() {
         '  <div class="header-box">',
         '    <div class="header-left">',
         `      <h1>Instituto Nacional de Salud (INS) — Seguimiento Plan Anual Operativo ${anioCiclo}</h1>`,
-        `      <p>${subtituloFiltro} • Total actividades mostradas: ${listaExport.length}</p>`,
+        `      <p>${escapeHtml(subtituloFiltro)} • Total actividades mostradas: ${listaExport.length}</p>`,
         '    </div>',
         '    <div class="header-right">',
         '      Unidad de Planificación y Calidad INS - MINSAL<br/>',
@@ -4720,7 +4720,7 @@ function esReferenteEnEjecucion() {
       }
 
       valSel.innerHTML = `<option value="ALL">-- Todos (${opciones.length}) --</option>` +
-        opciones.map(o => `<option value="${o.val.replace(/"/g, '&quot;')}">${o.label}</option>`).join('');
+        opciones.map(o => `<option value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
       filtrarSelectorActividadesEvidencia();
     }
 
@@ -4759,7 +4759,7 @@ function esReferenteEnEjecucion() {
 
       sel.innerHTML = `<option value="" selected disabled>Selecciona una actividad PAO...</option>` + filtradas.map(a => {
         const uSigla = a.unidades_ins?.siglas || a.unidades_ins?.nombre || 'INS';
-        return `<option value="${a.id}">[${uSigla}] ${a.actividad}</option>`;
+        return `<option value="${escapeHtml(a.id)}">[${escapeHtml(uSigla)}] ${escapeHtml(a.actividad)}</option>`;
       }).join('');
 
       const idSeleccionado = preseleccionarId || seleccionActual;
@@ -5040,27 +5040,27 @@ function esReferenteEnEjecucion() {
         return `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs space-y-1.5">
             <div class="flex justify-between items-start gap-2">
-              <div class="font-bold text-slate-800">${ev.titulo} <span class="text-slate-500 font-semibold">(T${ev.trimestre})</span></div>
+              <div class="font-bold text-slate-800">${escapeHtml(ev.titulo)} <span class="text-slate-500 font-semibold">(T${escapeHtml(ev.trimestre)})</span></div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${badge}
                 ${esSoloLectura() ? '' : `
-                  <button type="button" onclick="prepararEdicionEvidencia('${ev.id}')" title="Editar registro"
+                  <button type="button" onclick="${escapeHtml(`prepararEdicionEvidencia(${JSON.stringify(ev.id)})`)}" title="Editar registro"
                     class="p-1 bg-white hover:bg-amber-100 text-slate-600 hover:text-amber-900 rounded border border-slate-200 transition">
                     <i data-lucide="pencil" class="w-3 h-3"></i>
                   </button>
-                  <button type="button" onclick="eliminarEvidencia('${ev.id}')" title="Eliminar registro y archivo"
+                  <button type="button" onclick="${escapeHtml(`eliminarEvidencia(${JSON.stringify(ev.id)})`)}" title="Eliminar registro y archivo"
                     class="p-1 bg-white hover:bg-rose-100 text-rose-600 rounded border border-slate-200 transition">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                   </button>
                 `}
               </div>
             </div>
-            <div class="text-[11px] text-sky-800 font-medium">${unidadNom ? `[${unidadNom}] ` : ''}${actObj?.actividad || ''}</div>
-            ${ev.snapshot_contexto ? `<div class="text-[10px] text-slate-600 bg-white border border-slate-200 px-2 py-1 rounded"><b>Contexto al registrar:</b> ${ev.snapshot_contexto}</div>` : ''}
-            ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa tipificada: ${ev.causa_retraso_tipificada}</div>` : ''}
-            <p class="text-slate-600">${ev.descripcion_narrativa}</p>
+            <div class="text-[11px] text-sky-800 font-medium">${unidadNom ? `[${escapeHtml(unidadNom)}] ` : ''}${escapeHtml(actObj?.actividad || '')}</div>
+            ${ev.snapshot_contexto ? `<div class="text-[10px] text-slate-600 bg-white border border-slate-200 px-2 py-1 rounded"><b>Contexto al registrar:</b> ${escapeHtml(ev.snapshot_contexto)}</div>` : ''}
+            ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa tipificada: ${escapeHtml(ev.causa_retraso_tipificada)}</div>` : ''}
+            <p class="text-slate-600">${escapeHtml(ev.descripcion_narrativa)}</p>
             <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
-              ${ev.archivo_storage_path ? `<button onclick="descargarEvidencia('${ev.archivo_storage_path}')" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
+              ${ev.archivo_storage_path ? `<button onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(ev.archivo_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
               ${crearEnlaceExternoEvidencia(ev.url_externa_drive)}
             </div>
           </div>
@@ -5104,12 +5104,12 @@ function esReferenteEnEjecucion() {
               </div>
               <span class="text-[10px] text-slate-400">${ev.created_at ? new Date(ev.created_at).toLocaleDateString('es-SV') : ''}</span>
             </div>
-            ${ev.snapshot_contexto ? `<div class="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded"><b>Estado al momento del registro:</b> ${ev.snapshot_contexto}</div>` : ''}
-            <div class="font-bold text-slate-900">${ev.titulo}</div>
-            ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa: ${ev.causa_retraso_tipificada}</div>` : ''}
-            <p class="text-slate-600 leading-relaxed">${ev.descripcion_narrativa}</p>
+            ${ev.snapshot_contexto ? `<div class="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded"><b>Estado al momento del registro:</b> ${escapeHtml(ev.snapshot_contexto)}</div>` : ''}
+            <div class="font-bold text-slate-900">${escapeHtml(ev.titulo)}</div>
+            ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa: ${escapeHtml(ev.causa_retraso_tipificada)}</div>` : ''}
+            <p class="text-slate-600 leading-relaxed">${escapeHtml(ev.descripcion_narrativa)}</p>
             <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
-              ${ev.archivo_storage_path ? `<button onclick="descargarEvidencia('${ev.archivo_storage_path}')" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
+              ${ev.archivo_storage_path ? `<button onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(ev.archivo_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
               ${crearEnlaceExternoEvidencia(ev.url_externa_drive)}
             </div>
           </div>
@@ -5173,7 +5173,7 @@ function esReferenteEnEjecucion() {
                 : 'Evidencia de Cumplimiento';
 
             const respaldo = ev.archivo_storage_path
-              ? `Archivo adjunto: ${ev.archivo_storage_path.split('/').pop()}`
+              ? `Archivo adjunto: ${escapeHtml(ev.archivo_storage_path.split('/').pop())}`
               : (ev.url_externa_drive ? `Enlace externo: ${escapeHtml(ev.url_externa_drive)}` : 'Registro técnico en sistema');
 
             return `
@@ -5181,17 +5181,17 @@ function esReferenteEnEjecucion() {
                 <td class="idx-cell">${idx + 1}</td>
                 <td class="trim-cell">T${ev.trimestre}</td>
                 <td class="act-cell">
-                  <div class="act-unit">${unidadNom}</div>
-                  <div class="act-title">${actObj?.actividad || 'Actividad vinculada'}</div>
+                  <div class="act-unit">${escapeHtml(unidadNom)}</div>
+                  <div class="act-title">${escapeHtml(actObj?.actividad || 'Actividad vinculada')}</div>
                 </td>
                 <td class="tipo-cell">
-                  <div class="tipo-title">${tipoLabel}</div>
-                  ${ev.causa_retraso_tipificada ? `<div class="causa-txt">Causa: ${ev.causa_retraso_tipificada}</div>` : ''}
-                  ${ev.snapshot_contexto ? `<div class="snap-txt">${ev.snapshot_contexto}</div>` : ''}
+                  <div class="tipo-title">${escapeHtml(tipoLabel)}</div>
+                  ${ev.causa_retraso_tipificada ? `<div class="causa-txt">Causa: ${escapeHtml(ev.causa_retraso_tipificada)}</div>` : ''}
+                  ${ev.snapshot_contexto ? `<div class="snap-txt">${escapeHtml(ev.snapshot_contexto)}</div>` : ''}
                 </td>
                 <td class="desc-cell">
-                  <div class="doc-title">${ev.titulo}</div>
-                  <div class="doc-desc">${ev.descripcion_narrativa || ''}</div>
+                  <div class="doc-title">${escapeHtml(ev.titulo)}</div>
+                  <div class="doc-desc">${escapeHtml(ev.descripcion_narrativa || '')}</div>
                 </td>
                 <td class="ref-cell">${respaldo}</td>
               </tr>
@@ -5249,7 +5249,7 @@ function esReferenteEnEjecucion() {
         '  <div class="header-box">',
         '    <div class="header-left">',
         `      <h1>Historial de Justificaciones del Período — Ciclo PAO ${anioCiclo}</h1>`,
-        `      <p>${etiquetasCorte[corteVal]} • Criterio: ${etiquetasCat[catVal]} • Unidad: ${etiquetaUnidad}</p>`,
+        `      <p>${escapeHtml(etiquetasCorte[corteVal])} • Criterio: ${escapeHtml(etiquetasCat[catVal])} • Unidad: ${escapeHtml(etiquetaUnidad)}</p>`,
         '    </div>',
         '    <div class="header-right">',
         '      Instituto Nacional de Salud (INS) - MINSAL<br/>',
@@ -5910,18 +5910,18 @@ function esReferenteEnEjecucion() {
         const puedeEditarSeguimiento = materializado && !esSoloLectura();
         return `
           <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${r.codigo_proceso}</b> ` : ''}${r.nombre_proceso}</td>
-            <td class="px-3 py-2.5 break-words">${r.descripcion_riesgo}</td>
-            <td class="px-3 py-2.5 text-center">${r.probabilidad_f}</td>
-            <td class="px-3 py-2.5 text-center">${r.impacto_i}</td>
-            <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded font-bold ${expColor}">${exposicion}</span></td>
-            <td class="px-3 py-2.5 break-words">${r.acciones_control}</td>
-            <td class="px-3 py-2.5">${r.responsable_nombre}</td>
+            <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${escapeHtml(r.codigo_proceso)}</b> ` : ''}${escapeHtml(r.nombre_proceso)}</td>
+            <td class="px-3 py-2.5 break-words">${escapeHtml(r.descripcion_riesgo)}</td>
+            <td class="px-3 py-2.5 text-center">${escapeHtml(r.probabilidad_f)}</td>
+            <td class="px-3 py-2.5 text-center">${escapeHtml(r.impacto_i)}</td>
+            <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded font-bold ${expColor}">${escapeHtml(exposicion)}</span></td>
+            <td class="px-3 py-2.5 break-words">${escapeHtml(r.acciones_control)}</td>
+            <td class="px-3 py-2.5">${escapeHtml(r.responsable_nombre)}</td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
               <div class="flex flex-col items-center gap-1">
                 <div>${[1,2,3,4].map(t => `
                 <label class="inline-flex items-center mr-1.5 cursor-pointer">
-                  <input type="checkbox" ${esSoloLectura() ? 'disabled' : ''} ${r['materializado_t'+t] ? 'checked' : ''} onchange="toggleRiesgoMat('${r.id}', ${t}, this.checked)" />
+                  <input type="checkbox" ${esSoloLectura() ? 'disabled' : ''} ${r['materializado_t'+t] ? 'checked' : ''} onchange="${escapeHtml(`toggleRiesgoMat(${JSON.stringify(r.id)}, ${t}, this.checked)`)}" />
                   <span class="ml-0.5 text-[10px]">T${t}</span>
                 </label>
                 `).join('')}</div>
@@ -5930,14 +5930,14 @@ function esReferenteEnEjecucion() {
             </td>
             <td class="px-3 py-2.5">
               <textarea rows="1" ${puedeEditarSeguimiento ? '' : 'disabled'} placeholder="${materializado ? 'Describa la acción tomada...' : 'Marque un trimestre para habilitar...'}"
-                oninput="ajustarAlturaAccionTomada(this); marcarContingenciaPendiente('${r.id}')"
-                onblur="guardarContingenciaRiesgo('${r.id}', this.value)"
+                oninput="${escapeHtml(`ajustarAlturaAccionTomada(this); marcarContingenciaPendiente(${JSON.stringify(r.id)})`)}"
+                onblur="${escapeHtml(`guardarContingenciaRiesgo(${JSON.stringify(r.id)}, this.value)`)}"
                 class="riesgo-accion-tomada w-full min-w-0 px-2 py-1 border rounded text-xs leading-snug resize-none overflow-hidden disabled:bg-slate-50">${escapeHtml(r.acciones_tomadas_contingencia || '')}</textarea>
-              <span id="estado-contingencia-${r.id}" role="status" class="text-[9px] ${accionRegistrada ? 'text-emerald-700' : 'text-slate-400'}">${accionRegistrada ? 'Guardado' : ''}</span>
+              <span id="estado-contingencia-${escapeHtml(r.id)}" role="status" class="text-[9px] ${accionRegistrada ? 'text-emerald-700' : 'text-slate-400'}">${accionRegistrada ? 'Guardado' : ''}</span>
               <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
-                ${r.evidencia_materializacion_storage_path ? `<button type="button" onclick="descargarEvidencia('${r.evidencia_materializacion_storage_path}')" class="text-sky-700 font-semibold hover:underline">Ver archivo</button>` : ''}
+                ${r.evidencia_materializacion_storage_path ? `<button type="button" onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(r.evidencia_materializacion_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Ver archivo</button>` : ''}
                 ${r.evidencia_materializacion_url ? crearEnlaceExternoEvidencia(r.evidencia_materializacion_url) : ''}
-                ${puedeEditarSeguimiento ? `<button type="button" onclick="abrirEvidenciaRiesgo('${r.id}')" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>` : ''}
+                ${puedeEditarSeguimiento ? `<button type="button" onclick="${escapeHtml(`abrirEvidenciaRiesgo(${JSON.stringify(r.id)})`)}" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>` : ''}
                 ${!materializado && !esSoloLectura() ? '<span class="text-slate-400">Marque un trimestre para habilitar la acción y las evidencias.</span>' : ''}
               </div>
             </td>
@@ -5945,11 +5945,11 @@ function esReferenteEnEjecucion() {
               ${esSoloLectura()
                 ? `<span class="text-[10px] text-slate-400 italic">Solo lectura</span>`
                 : `<div class="inline-flex items-center justify-center gap-1">
-                     <button type="button" onclick="abrirEditarRiesgoModal('${r.id}')" title="Editar riesgo"
+                     <button type="button" onclick="${escapeHtml(`abrirEditarRiesgoModal(${JSON.stringify(r.id)})`)}" title="Editar riesgo"
                        class="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-lg border border-slate-200 transition">
                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                      </button>
-                     <button type="button" onclick="eliminarRiesgo('${r.id}')" title="Eliminar riesgo"
+                     <button type="button" onclick="${escapeHtml(`eliminarRiesgo(${JSON.stringify(r.id)})`)}" title="Eliminar riesgo"
                        class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 rounded-lg border border-rose-200 transition">
                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                      </button>
@@ -6071,7 +6071,7 @@ function esReferenteEnEjecucion() {
       if (riesgo.evidencia_materializacion_storage_path) {
         const path = riesgo.evidencia_materializacion_storage_path;
         elementosActuales.push(
-          `Archivo registrado: ${escapeHtml(path.split('/').pop())} <button type="button" onclick="descargarEvidencia('${escapeHtml(path)}')" class="ml-1 font-semibold underline">Abrir archivo</button>`
+          `Archivo registrado: ${escapeHtml(path.split('/').pop())} <button type="button" onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(path)})`)}" class="ml-1 font-semibold underline">Abrir archivo</button>`
         );
       }
       if (riesgo.evidencia_materializacion_url) {
@@ -7396,15 +7396,15 @@ function esReferenteEnEjecucion() {
         return `
         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-start justify-between gap-2">
           <div class="leading-snug">
-            <span class="font-bold uppercase text-[10px] text-sky-700">[${a.cuadrante}${a.unidades_ins?.siglas ? ' · ' + a.unidades_ins.siglas : ''}]</span>
-            <span class="text-slate-700">${a.idea_bruta}</span>
+            <span class="font-bold uppercase text-[10px] text-sky-700">[${escapeHtml(a.cuadrante)}${a.unidades_ins?.siglas ? ' · ' + escapeHtml(a.unidades_ins.siglas) : ''}]</span>
+            <span class="text-slate-700">${escapeHtml(a.idea_bruta)}</span>
           </div>
           ${puedeGestionar ? `<div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="prepararEdicionAporteFoda('${a.id}')" title="Editar aporte"
+            <button type="button" onclick="${escapeHtml(`prepararEdicionAporteFoda(${JSON.stringify(a.id)})`)}" title="Editar aporte"
               class="p-1 rounded hover:bg-sky-100 text-slate-500 hover:text-sky-700 transition">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" onclick="eliminarAporteFoda('${a.id}')" title="Eliminar aporte"
+            <button type="button" onclick="${escapeHtml(`eliminarAporteFoda(${JSON.stringify(a.id)})`)}" title="Eliminar aporte"
               class="p-1 rounded hover:bg-rose-100 text-slate-500 hover:text-rose-700 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
@@ -7418,7 +7418,7 @@ function esReferenteEnEjecucion() {
       ['fortaleza', 'oportunidad', 'debilidad', 'amenaza'].forEach(c => {
         const items = factores.filter(f => f.cuadrante === c);
         document.getElementById('foda-list-' + c).innerHTML = items.length
-          ? items.map(i => `<li><b>${i.codigo_factor}:</b> ${i.descripcion_consolidada}</li>`).join('')
+          ? items.map(i => `<li><b>${escapeHtml(i.codigo_factor)}:</b> ${escapeHtml(i.descripcion_consolidada)}</li>`).join('')
           : `<li class="text-slate-400 italic">Sin factores consolidados</li>`;
       });
 
@@ -8257,11 +8257,11 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       if (!ejeSel) return;
 
       ejeSel.innerHTML = `<option value="ALL">Todos los Ejes Estratégicos</option>` +
-        ejesList.map(e => `<option value="${e.id}">Eje ${e.numero_orden}. ${e.nombre}</option>`).join('');
+        ejesList.map(e => `<option value="${escapeHtml(e.id)}">Eje ${escapeHtml(e.numero_orden)}. ${escapeHtml(e.nombre)}</option>`).join('');
       estSel.innerHTML = `<option value="ALL">Todas las Estrategias</option>` +
-        estrategiasList.map(s => `<option value="${s.id}">${s.numero_orden}. ${s.nombre}</option>`).join('');
+        estrategiasList.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.numero_orden)}. ${escapeHtml(s.nombre)}</option>`).join('');
       linSel.innerHTML = `<option value="ALL">Todas las Líneas de Acción</option>` +
-        lineasList.map(l => `<option value="${l.id}">${l.numero_orden}. ${l.nombre}</option>`).join('');
+        lineasList.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.numero_orden)}. ${escapeHtml(l.nombre)}</option>`).join('');
     }
 
     function onCuboEjeChange() {
@@ -8271,12 +8271,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
       const estFiltradas = ejeId === 'ALL' ? estrategiasList : estrategiasList.filter(s => s.eje_id === ejeId);
       estSel.innerHTML = `<option value="ALL">Todas las Estrategias</option>` +
-        estFiltradas.map(s => `<option value="${s.id}">${s.numero_orden}. ${s.nombre}</option>`).join('');
+        estFiltradas.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.numero_orden)}. ${escapeHtml(s.nombre)}</option>`).join('');
 
       const estIds = new Set(estFiltradas.map(s => s.id));
       const linFiltradas = ejeId === 'ALL' ? lineasList : lineasList.filter(l => estIds.has(l.estrategia_id));
       linSel.innerHTML = `<option value="ALL">Todas las Líneas de Acción</option>` +
-        linFiltradas.map(l => `<option value="${l.id}">${l.numero_orden}. ${l.nombre}</option>`).join('');
+        linFiltradas.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.numero_orden)}. ${escapeHtml(l.nombre)}</option>`).join('');
 
       ejecutarCuboAnalitico();
     }
@@ -8295,7 +8295,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       }
 
       linSel.innerHTML = `<option value="ALL">Todas las Líneas de Acción</option>` +
-        linFiltradas.map(l => `<option value="${l.id}">${l.numero_orden}. ${l.nombre}</option>`).join('');
+        linFiltradas.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.numero_orden)}. ${escapeHtml(l.nombre)}</option>`).join('');
 
       ejecutarCuboAnalitico();
     }
@@ -8630,24 +8630,24 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const categoriasUnicas = [...new Set(enriquecidos.map(t => t._cat))].sort();
       if (catSelect) {
         catSelect.innerHTML = `<option value="ALL">Todas las Categorías (${enriquecidos.length})</option>` +
-          categoriasUnicas.map(c => `<option value="${c}" ${c === catActual ? 'selected' : ''}>${c}</option>`).join('');
+          categoriasUnicas.map(c => `<option value="${escaparAtributoHtml(c)}" ${c === catActual ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
       }
 
       const filtrados = catActual === 'ALL' ? enriquecidos : enriquecidos.filter(t => t._cat === catActual);
 
       document.getElementById('tabla-tipos-producto').innerHTML = filtrados.map(t => `
         <tr class="hover:bg-slate-50">
-          <td class="py-2 px-2"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 font-semibold text-[10px] border border-sky-100">${t._cat}</span></td>
-          <td class="py-2 px-2 font-mono text-[11px] font-bold text-slate-700">${t.codigo}</td>
-          <td class="py-2 px-2 font-medium text-slate-800">${t.nombre}</td>
-          <td class="py-2 px-2 text-slate-500">${t.unidad_medida_default}</td>
+          <td class="py-2 px-2"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 font-semibold text-[10px] border border-sky-100">${escapeHtml(t._cat)}</span></td>
+          <td class="py-2 px-2 font-mono text-[11px] font-bold text-slate-700">${escapeHtml(t.codigo)}</td>
+          <td class="py-2 px-2 font-medium text-slate-800">${escapeHtml(t.nombre)}</td>
+          <td class="py-2 px-2 text-slate-500">${escapeHtml(t.unidad_medida_default)}</td>
           <td class="py-2 px-2 text-center">
-            <button onclick="toggleTipoProducto('${t.id}', ${!t.activo})" class="px-2 py-0.5 rounded text-[10px] font-semibold ${t.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+            <button onclick="${escapeHtml(`toggleTipoProducto(${JSON.stringify(t.id)}, ${!t.activo})`)}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${t.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
               ${t.activo ? 'Activo' : 'Inactivo'}
             </button>
           </td>
           <td class="py-2 px-2 text-center">
-            <button onclick="abrirEditarTipoProducto('${t.id}')" title="Editar nombre, código, unidad o categoría"
+            <button onclick="${escapeHtml(`abrirEditarTipoProducto(${JSON.stringify(t.id)})`)}" title="Editar nombre, código, unidad o categoría"
               class="p-1 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded border border-slate-200 transition">
               <i data-lucide="pencil" class="w-3 h-3"></i>
             </button>
@@ -8658,10 +8658,10 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       document.getElementById('lista-ciclos-admin').innerHTML = ciclosList.map(c => `
         <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
           <div>
-            <span class="font-bold">Ciclo PAO ${c.anio}</span>
-            <span class="ml-2 px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] uppercase">${c.estado}</span>
+            <span class="font-bold">Ciclo PAO ${escapeHtml(c.anio)}</span>
+            <span class="ml-2 px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] uppercase">${escapeHtml(c.estado)}</span>
           </div>
-          ${c.estado !== 'cerrado' ? `<button onclick="cambiarEstadoCiclo('${c.id}', 'cerrado')" class="text-rose-600 hover:underline font-semibold">Cerrar Año</button>` : '<span class="text-slate-400">Archivado</span>'}
+          ${c.estado !== 'cerrado' ? `<button onclick="${escapeHtml(`cambiarEstadoCiclo(${JSON.stringify(c.id)}, 'cerrado')`)}" class="text-rose-600 hover:underline font-semibold">Cerrar Año</button>` : '<span class="text-slate-400">Archivado</span>'}
         </div>
       `).join('');
 
@@ -8672,11 +8672,11 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           return `
             <div class="py-2 flex items-center justify-between gap-2">
               <div>
-                <div class="font-semibold text-slate-800">${r.nombre}</div>
-                <div class="text-[10px] text-slate-500">${u ? u.nombre : 'INS'} • ${r.cargo || 'Referente'}</div>
+                <div class="font-semibold text-slate-800">${escapeHtml(r.nombre)}</div>
+                <div class="text-[10px] text-slate-500">${escapeHtml(u ? u.nombre : 'INS')} • ${escapeHtml(r.cargo || 'Referente')}</div>
               </div>
               ${r.origen === 'local'
-                ? `<button onclick="eliminarReferenteLocal('${r.id}')" title="Quitar del directorio" class="text-rose-600 hover:underline text-[11px] font-semibold">Quitar</button>`
+                ? `<button onclick="${escapeHtml(`eliminarReferenteLocal(${JSON.stringify(r.id)})`)}" title="Quitar del directorio" class="text-rose-600 hover:underline text-[11px] font-semibold">Quitar</button>`
                 : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Usuario Activo</span>`
               }
             </div>

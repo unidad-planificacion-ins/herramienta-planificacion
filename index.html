@@ -1562,7 +1562,7 @@
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
               <h3 class="text-base font-bold text-slate-800">Firmantes del documento</h3>
-              <p class="mt-1 text-xs text-slate-600">Revisa los firmantes sugeridos. Puedes quitar, agregar o ajustar el nombre y cargo para esta impresión; esos cambios no modifican el perfil ni la configuración predeterminada.</p>
+              <p class="mt-1 text-xs text-slate-600">Revisa los firmantes sugeridos. Puedes quitar, agregar o ajustar el nombre y cargo para esta impresión; esos cambios no modifican el perfil ni la configuración predeterminada. También puedes quitar a todos y continuar sin incluir firmas.</p>
             </div>
             <button type="button" onclick="cerrarSelectorFirmantesImpresion()" aria-label="Cerrar selección de firmantes" class="text-slate-400 hover:text-slate-700">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -1589,7 +1589,7 @@
           <div id="lista-firmantes-impresion" class="space-y-2 max-h-[45vh] overflow-y-auto"></div>
           <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
             <button type="button" onclick="cerrarSelectorFirmantesImpresion()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Cancelar</button>
-            <button type="button" onclick="confirmarFirmantesImpresion()" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">Continuar</button>
+            <button id="btn-continuar-firmantes-impresion" type="button" onclick="confirmarFirmantesImpresion()" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">Continuar</button>
           </div>
         </div>
       </div>
@@ -4397,6 +4397,12 @@ function esReferenteEnEjecucion() {
       const lista = document.getElementById('lista-firmantes-impresion');
       const perfilSelect = document.getElementById('firmante-perfil-impresion');
       if (!lista || !perfilSelect) return;
+      const botonContinuar = document.getElementById('btn-continuar-firmantes-impresion');
+      if (botonContinuar) {
+        botonContinuar.textContent = firmantesSeleccionadosImpresion.length
+          ? 'Continuar'
+          : 'Continuar sin firmantes';
+      }
 
       lista.innerHTML = firmantesSeleccionadosImpresion.map((firmante, indice) => `
         <div class="rounded-lg border border-slate-200 bg-slate-50 p-3" data-firmante-item="${indice}">
@@ -4445,7 +4451,6 @@ function esReferenteEnEjecucion() {
     window.abrirSelectorFirmantesImpresion = async function(callback) {
       try {
         const { perfiles, predeterminados } = await cargarDatosFirmantesImpresion(true);
-        if (!perfiles.length) return alert('No hay perfiles de usuario disponibles para seleccionar firmantes.');
         callbackImpresionFirmantes = callback;
         firmantesSeleccionadosImpresion = predeterminados
           .map(firmante => {
@@ -4501,9 +4506,6 @@ function esReferenteEnEjecucion() {
     };
 
     window.confirmarFirmantesImpresion = function() {
-      if (!firmantesSeleccionadosImpresion.length) {
-        return alert('Selecciona al menos un firmante para el documento.');
-      }
       const firmantes = firmantesSeleccionadosImpresion.map(item => ({
         nombre: String(item.nombre || '').trim(),
         cargo: String(item.cargo || '').trim(),
@@ -4519,6 +4521,7 @@ function esReferenteEnEjecucion() {
     };
 
     function generarBloqueFirmantesImpresion(firmantes) {
+      if (!firmantes.length) return '';
       const filas = [];
       for (let indice = 0; indice < firmantes.length; indice += 3) {
         const grupo = firmantes.slice(indice, indice + 3);
@@ -5485,7 +5488,9 @@ function esReferenteEnEjecucion() {
         `    <tr><th>Materialización (T1–T4)</th><td colspan="3">${trimChecks}</td></tr>`,
         `    <tr><th>13. Acción Tomada</th><td colspan="3">${contingencia}</td></tr>`,
         '  </table>',
-        `  <div style="margin-top:18pt;text-align:center;font-size:9pt;line-height:1.35;page-break-inside:avoid;"><div style="font-weight:700;">RESPONSABLE DEL RIESGO</div><div style="width:30%;margin:36pt auto 0;border-top:0.75pt solid #334155;padding-top:3pt;font-size:8.5pt;"><strong>Firma:</strong> ${escaparHtmlRiesgo(responsable)}</div></div>`,
+        firmantes.length
+          ? `  <div style="margin-top:18pt;text-align:center;font-size:9pt;line-height:1.35;page-break-inside:avoid;"><div style="font-weight:700;">RESPONSABLE DEL RIESGO</div><div style="width:30%;margin:36pt auto 0;border-top:0.75pt solid #334155;padding-top:3pt;font-size:8.5pt;"><strong>Firma:</strong> ${escaparHtmlRiesgo(responsable)}</div></div>`
+          : '',
         generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'
@@ -7927,7 +7932,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       let texto = `INSTITUTO NACIONAL DE SALUD (INS)\n`;
       texto += `EVALUACIÓN DEL PLAN ANUAL OPERATIVO ${anio} — TRIMESTRE ${trim}\n`;
       texto += `Elaborado por: Unidad de Planificación y Calidad INS - MINSAL\n`;
-      texto += `Aprobación: Dirección del Instituto Nacional de Salud\n`;
       texto += `========================================================================\n\n`;
       texto += `1. INTRODUCCIÓN Y RESUMEN EJECUTIVO\n`;
       texto += `Durante el Trimestre ${trim} de ${anio}, el Instituto Nacional de Salud (INS) dio seguimiento a ${rows.length} actividades estratégicas y operativas alineadas al PEI MINSAL 2026–2030. El índice de ejecución promedio acotado al corte (evitando distorsiones por sobre-demanda epidemiológica) alcanzó el ${avgAcotado}%, registrando ${finalizadasAnual.length} actividades finalizadas al 100% de su meta anual, ${enCursoCorte.length} actividades en curso conforme a su programación trimestral y ${retrasadas.length} en seguimiento por ajuste o reprogramación.\n\n`;

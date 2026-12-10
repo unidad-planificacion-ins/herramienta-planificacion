@@ -4521,17 +4521,20 @@ function esReferenteEnEjecucion() {
     function generarBloqueFirmantesImpresion(firmantes) {
       const filas = [];
       for (let indice = 0; indice < firmantes.length; indice += 3) {
-        const celdas = firmantes.slice(indice, indice + 3).map(firmante => `
-          <td style="width:33.33%;border:0;padding:0 10px 14px;text-align:center;vertical-align:top;font-size:11pt;line-height:1.4;page-break-inside:avoid;">
+        const grupo = firmantes.slice(indice, indice + 3);
+        const anchoCelda = (100 / grupo.length).toFixed(2);
+        const celdas = grupo.map(firmante => `
+          <td style="width:${anchoCelda}%;border:0;padding:0 10px 14px;text-align:center;vertical-align:top;font-size:9pt;line-height:1.35;page-break-inside:avoid;">
             <div style="font-weight:700;">${obtenerEnunciadoFirmante(firmante.rol)}</div>
             <div>${escapeHtml(firmante.cargo)}</div>
-            <div style="margin-top:3px;"><strong>Firma:</strong> ${escapeHtml(firmante.nombre)}</div>
+            <div style="width:90%;margin:36pt auto 0;border-top:0.75pt solid #334155;padding-top:3pt;font-size:8.5pt;">
+              <strong>Firma:</strong> ${escapeHtml(firmante.nombre)}
+            </div>
           </td>
         `);
-        while (celdas.length < 3) celdas.push('<td style="width:33.33%;border:0;"></td>');
         filas.push(`<tr style="page-break-inside:avoid;">${celdas.join('')}</tr>`);
       }
-      return `<table border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-top:24px;border:0;border-collapse:collapse;page-break-inside:avoid;"><tbody>${filas.join('')}</tbody></table>`;
+      return `<table border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-top:18pt;border:0;border-collapse:collapse;page-break-inside:avoid;"><tbody>${filas.join('')}</tbody></table>`;
     }
 
     function generarVersionImprimibleAnexo(firmantes) {
@@ -5482,7 +5485,7 @@ function esReferenteEnEjecucion() {
         `    <tr><th>Materialización (T1–T4)</th><td colspan="3">${trimChecks}</td></tr>`,
         `    <tr><th>13. Acción Tomada</th><td colspan="3">${contingencia}</td></tr>`,
         '  </table>',
-        `  <div style="margin-top:20px;text-align:center;font-size:11pt;line-height:1.4;page-break-inside:avoid;"><div style="font-weight:700;">RESPONSABLE DEL RIESGO</div><div style="margin-top:3px;"><strong>Firma:</strong> ${escaparHtmlRiesgo(responsable)}</div></div>`,
+        `  <div style="margin-top:18pt;text-align:center;font-size:9pt;line-height:1.35;page-break-inside:avoid;"><div style="font-weight:700;">RESPONSABLE DEL RIESGO</div><div style="width:30%;margin:36pt auto 0;border-top:0.75pt solid #334155;padding-top:3pt;font-size:8.5pt;"><strong>Firma:</strong> ${escaparHtmlRiesgo(responsable)}</div></div>`,
         generarBloqueFirmantesImpresion(firmantes),
         '</body>',
         '</html>'

@@ -960,7 +960,7 @@
             <h2 class="text-lg font-bold text-slate-800">Diagnóstico Situacional FODA Consolidado</h2>
             <p class="text-xs text-slate-500">Recolecta aportes de todas las unidades del INS, consolídalos con IA y genera estrategias cruzadas CAME.</p>
             <p id="estado-aportes-foda" role="status" class="mt-1 text-xs font-semibold text-slate-600">Consultando estado de recepción...</p>
-            <p id="estado-analisis-foda" role="status" class="mt-1 text-xs font-semibold text-indigo-800">Consultando etapa del análisis...</p>
+            <p id="estado-analisis-foda" role="status" aria-live="polite" class="mt-1 text-xs font-semibold text-indigo-800">Consultando etapa del análisis...</p>
             <p id="historial-versiones-foda" class="mt-1 text-[11px] text-slate-500"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -969,6 +969,7 @@
               Cerrar recepción
             </button>
             <button type="button" id="btn-limpiar-foda" onclick="limpiarModuloFoda()"
+              title="Elimina los aportes y datos del análisis aún no oficial para iniciar de nuevo. Acción irreversible, exclusiva de Planificación."
               class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="trash-2" class="w-4 h-4"></i> Limpiar Módulo
             </button>
@@ -981,6 +982,7 @@
               Oficializar versión anual
             </button>
             <button type="button" id="btn-descartar-borrador-foda" onclick="descartarBorradorFoda()"
+              title="Descarta el borrador guardado; si parte de una versión oficial, restaura esa versión. Los aportes se conservan."
               class="hidden px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition">
               Descartar borrador
             </button>
@@ -989,6 +991,7 @@
               Iniciar nueva revisión
             </button>
             <button type="button" id="btn-mantenimiento-foda" onclick="abrirMantenimientoFoda()"
+              title="Abre acciones de mantenimiento para versiones oficializadas. Acceso restringido a la cuenta autorizada con rol admin_planificacion."
               class="hidden px-3.5 py-2 bg-rose-900 hover:bg-rose-950 text-white rounded-lg text-xs font-semibold transition">
               Mantenimiento de pruebas
             </button>
@@ -1076,7 +1079,7 @@
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 mb-4">
             <div>
               <h3 class="text-base font-bold text-slate-800">Revisión de factores FODA y análisis CAME</h3>
-              <p class="text-xs text-slate-500 mt-1">Edita 3–6 factores por cuadrante, de mayor a menor impacto; usa los códigos F1, F2… en ese orden. En el CAME conserva sus cuatro encabezados y exactamente 3 estrategias numeradas por cruce.</p>
+              <p class="text-xs text-slate-500 mt-1">Edita 3–6 factores por cuadrante. Coloca el cursor en un factor y usa los controles para ordenarlo de mayor a menor impacto; los códigos F1, F2… no cambian. En el CAME conserva sus cuatro encabezados y exactamente 3 estrategias numeradas por cruce.</p>
             </div>
             <button type="button" onclick="cerrarEditorAnalisisFoda()" aria-label="Cerrar editor" class="text-slate-400 hover:text-slate-700">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -1085,31 +1088,58 @@
           <p id="origen-propuesta-foda" role="status" class="hidden mb-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-900"></p>
           <form id="form-editor-foda" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <label class="text-xs font-semibold text-emerald-900">Fortalezas (F)
-                <textarea id="editor-foda-fortaleza" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
-              </label>
-              <label class="text-xs font-semibold text-sky-900">Oportunidades (O)
-                <textarea id="editor-foda-oportunidad" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
-              </label>
-              <label class="text-xs font-semibold text-amber-900">Debilidades (D)
-                <textarea id="editor-foda-debilidad" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
-              </label>
-              <label class="text-xs font-semibold text-rose-900">Amenazas (A)
-                <textarea id="editor-foda-amenaza" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
-              </label>
+              <div>
+                <label class="text-xs font-semibold text-emerald-900">Fortalezas (F)
+                  <textarea id="editor-foda-fortaleza" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
+                </label>
+                <div class="mt-1 flex gap-2">
+                  <button type="button" onclick="moverFactorEditorFoda('fortaleza', -1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Subir prioridad</button>
+                  <button type="button" onclick="moverFactorEditorFoda('fortaleza', 1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Bajar prioridad</button>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-sky-900">Oportunidades (O)
+                  <textarea id="editor-foda-oportunidad" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
+                </label>
+                <div class="mt-1 flex gap-2">
+                  <button type="button" onclick="moverFactorEditorFoda('oportunidad', -1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Subir prioridad</button>
+                  <button type="button" onclick="moverFactorEditorFoda('oportunidad', 1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Bajar prioridad</button>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-amber-900">Debilidades (D)
+                  <textarea id="editor-foda-debilidad" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
+                </label>
+                <div class="mt-1 flex gap-2">
+                  <button type="button" onclick="moverFactorEditorFoda('debilidad', -1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Subir prioridad</button>
+                  <button type="button" onclick="moverFactorEditorFoda('debilidad', 1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Bajar prioridad</button>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-rose-900">Amenazas (A)
+                  <textarea id="editor-foda-amenaza" rows="5" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
+                </label>
+                <div class="mt-1 flex gap-2">
+                  <button type="button" onclick="moverFactorEditorFoda('amenaza', -1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Subir prioridad</button>
+                  <button type="button" onclick="moverFactorEditorFoda('amenaza', 1)" class="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700">Bajar prioridad</button>
+                </div>
+              </div>
             </div>
             <label class="block text-xs font-semibold text-slate-700">Análisis CAME
               <textarea id="editor-foda-came" rows="10" class="mt-1 block w-full px-3 py-2 rounded-lg border border-slate-300 font-normal text-slate-800"></textarea>
             </label>
             <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
-              <button type="button" onclick="cerrarEditorAnalisisFoda()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">
-                Cancelar
+              <button type="button" id="btn-editar-propuesta-foda" onclick="continuarEditandoPropuestaFoda()" class="hidden px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 text-xs font-semibold">
+                Editar esta propuesta
               </button>
-              <button type="button" id="btn-reprocesar-foda" onclick="reprocesarFodaEditadoConIA()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+              <button type="button" id="btn-reprocesar-foda" onclick="reprocesarFodaEditadoConIA()" title="Genera una nueva propuesta usando los factores y el CAME que has editado." class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50">
                 Proponer con IA desde mis ajustes
               </button>
-              <button type="submit" id="btn-guardar-ajustes-foda" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
+              <button type="submit" id="btn-guardar-ajustes-foda" title="Guarda los cambios escritos como borrador persistente; no oficializa el análisis." class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50">
                 Guardar borrador manual
+              </button>
+              <button type="button" onclick="cerrarEditorAnalisisFoda()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">
+                Cancelar
               </button>
             </div>
             <div id="panel-propuesta-foda" class="hidden border-t-2 border-indigo-200 pt-4 space-y-3">
@@ -1140,9 +1170,6 @@
                 <div id="preview-foda-came" class="whitespace-pre-line text-xs text-slate-700"></div>
               </div>
               <div class="flex justify-end gap-2">
-                <button type="button" onclick="continuarEditandoPropuestaFoda()" class="px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 text-xs font-semibold">
-                  Editar esta propuesta
-                </button>
                 <button type="button" onclick="descartarPropuestaFoda()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">
                   Descartar y volver a valores previos
                 </button>
@@ -5982,6 +6009,7 @@ function esReferenteEnEjecucion() {
     let fodaEstadoRecepcionCargado = false;
     let fodaEstadoAnalisisCargado = false;
     let fodaEstadoAnalisis = 'sin_borrador';
+    let fodaBorradorActualizadoEn = null;
     let fodaVersionesOficiales = [];
     let fodaVersionOficialActual = null;
     let fodaPuedeMantenimiento = false;
@@ -6002,6 +6030,7 @@ function esReferenteEnEjecucion() {
       const formulario = document.getElementById('formulario-aportes-foda');
       const btnToggle = document.getElementById('btn-toggle-recepcion-foda');
       const btnSintetizar = document.getElementById('btn-sintetizar-foda');
+      const btnEditarPropuesta = document.getElementById('btn-editar-propuesta-foda');
       const btnLimpiar = document.getElementById('btn-limpiar-foda');
       const btnEditar = document.getElementById('btn-editar-analisis-foda');
       const btnOficializar = document.getElementById('btn-oficializar-foda');
@@ -6044,6 +6073,9 @@ function esReferenteEnEjecucion() {
               ? 'Parte de los aportes originales, no del borrador guardado. El borrador actual se conserva hasta que aceptes una nueva propuesta.'
               : 'Genera la primera propuesta a partir de los aportes recibidos.';
       }
+      if (btnEditarPropuesta) {
+        btnEditarPropuesta.classList.toggle('hidden', !fodaPropuestaPendiente);
+      }
       if (btnLimpiar) {
         btnLimpiar.disabled = !fodaEstadoRecepcionCargado || !fodaEstadoAnalisisCargado || !esAbierto || esOficial || tieneBorrador;
         btnLimpiar.title = !fodaEstadoRecepcionCargado
@@ -6081,7 +6113,13 @@ function esReferenteEnEjecucion() {
         btnNuevaRevision.disabled = !fodaEstadoAnalisisCargado;
       }
       if (btnMantenimiento) {
-        btnMantenimiento.classList.toggle('hidden', !fodaPuedeMantenimiento || !esAdminPlanificacion() || !fodaEstadoAnalisisCargado);
+        const hayVersionesOficiales = fodaVersionesOficiales.length > 0;
+        btnMantenimiento.classList.toggle('hidden', !fodaPuedeMantenimiento || !esAdminPlanificacion()
+          || !fodaEstadoAnalisisCargado);
+        btnMantenimiento.disabled = !hayVersionesOficiales;
+        btnMantenimiento.title = hayVersionesOficiales
+          ? 'Acciones de mantenimiento sobre versiones oficializadas; algunas eliminaciones son permanentes.'
+          : 'No hay registros oficializados para mantener.';
       }
       if (estadoAnalisis) {
         if (!fodaEstadoAnalisisCargado) {
@@ -6102,7 +6140,10 @@ function esReferenteEnEjecucion() {
           estadoAnalisis.textContent = 'ETAPA 1 · Recepción abierta. Se están recopilando aportes; el análisis aún no se puede generar.';
         } else if (tieneBorrador) {
           const avisoValidacion = erroresOficializacion.length ? ` ${erroresOficializacion[0]}` : ' Puede oficializarse tras la aprobación de Dirección.';
-          estadoAnalisis.textContent = `ETAPA 3 · Borrador${fodaVersionOficialActual ? ` (parte de la versión oficial ${fodaVersionOficialActual})` : ''}. Revisa o edita; solicita una propuesta de IA desde tus ajustes si lo necesitas. Aún no es oficial.${avisoValidacion}`;
+          const fechaGuardado = fodaBorradorActualizadoEn
+            ? new Date(fodaBorradorActualizadoEn).toLocaleString('es-SV')
+            : '';
+          estadoAnalisis.textContent = `ETAPA 3 · BORRADOR GUARDADO${fechaGuardado ? ` · Último guardado: ${fechaGuardado}` : ''}${fodaVersionOficialActual ? ` (parte de la versión oficial ${fodaVersionOficialActual})` : ''}. Persistente y aún no oficial. Puedes continuar la revisión.${avisoValidacion}`;
         } else {
           estadoAnalisis.textContent = 'ETAPA 2 · Recepción cerrada. Genera la propuesta inicial de FODA-CAME desde los aportes.';
         }
@@ -6150,6 +6191,30 @@ function esReferenteEnEjecucion() {
       return errores;
     }
 
+    window.moverFactorEditorFoda = function(cuadrante, direccion) {
+      const textarea = document.getElementById(`editor-foda-${cuadrante}`);
+      if (!textarea || ![-1, 1].includes(direccion)) return;
+
+      const lineas = textarea.value.split(/\r?\n/);
+      const inicio = textarea.value.lastIndexOf('\n', Math.max(0, textarea.selectionStart - 1)) + 1;
+      const indice = textarea.value.slice(0, inicio).split(/\r?\n/).length - 1;
+      if (!lineas[indice]?.trim()) {
+        return alert('Coloca el cursor dentro del factor que deseas reordenar.');
+      }
+
+      let destino = indice + direccion;
+      while (destino >= 0 && destino < lineas.length && !lineas[destino].trim()) {
+        destino += direccion;
+      }
+      if (destino < 0 || destino >= lineas.length) return;
+
+      [lineas[indice], lineas[destino]] = [lineas[destino], lineas[indice]];
+      textarea.value = lineas.join('\n');
+      const nuevoInicio = lineas.slice(0, destino).reduce((total, linea) => total + linea.length + 1, 0);
+      textarea.focus();
+      textarea.setSelectionRange(nuevoInicio, nuevoInicio + lineas[destino].length);
+    };
+
     function leerFactoresEditorFoda(cicloId) {
       const cuadrantes = [
         { nombre: 'fortaleza', prefijo: 'F' },
@@ -6163,6 +6228,7 @@ function esReferenteEnEjecucion() {
         const lineas = document.getElementById(`editor-foda-${nombre}`).value.split(/\r?\n/);
         const codigos = new Set();
         let siguienteCodigo = 1;
+        let prioridad = 0;
 
         lineas.forEach((linea, indice) => {
           const texto = linea.trim();
@@ -6190,11 +6256,13 @@ function esReferenteEnEjecucion() {
             throw new Error(`El código ${codigo} está repetido en el cuadrante ${nombre}.`);
           }
           codigos.add(codigo);
+          prioridad++;
           factores.push({
             ciclo_id: cicloId,
             cuadrante: nombre,
             codigo_factor: codigo,
-            descripcion_consolidada: descripcion.charAt(0).toUpperCase() + descripcion.slice(1)
+            descripcion_consolidada: descripcion.charAt(0).toUpperCase() + descripcion.slice(1),
+            prioridad
           });
         });
       });
@@ -6679,19 +6747,49 @@ function esReferenteEnEjecucion() {
       actualizarFormularioMantenimientoFoda();
     });
 
-   window.imprimirExportarFoda = function() {
+   window.imprimirExportarFoda = async function() {
+      const ventana = window.open('', '_blank', 'width=960,height=800');
+      if (!ventana) return alert('Permite las ventanas emergentes para imprimir o exportar el FODA-CAME.');
+
       const cicloObj = ciclosList.find(c => c.id === activeCicloId);
       const anio = cicloObj?.anio || new Date().getFullYear();
-     const estadoDocumento = fodaEstadoAnalisis === 'oficial'
-       ? `VERSIÓN OFICIAL ${fodaVersionOficialActual || ''}`
-       : 'BORRADOR — NO OFICIAL';
+      const estaOficial = fodaEstadoAnalisis === 'oficial';
+      const estadoDocumento = estaOficial
+        ? `VERSIÓN OFICIAL ${fodaVersionOficialActual || ''}`
+        : 'BORRADOR — NO OFICIAL';
       const fHtml = document.getElementById('foda-list-fortaleza').innerHTML;
       const oHtml = document.getElementById('foda-list-oportunidad').innerHTML;
       const dHtml = document.getElementById('foda-list-debilidad').innerHTML;
       const aHtml = document.getElementById('foda-list-amenaza').innerHTML;
       const cameTexto = document.getElementById('foda-resumen-ejecutivo').textContent;
+      let perfiles = [];
+      try {
+        const { data, error } = await sb
+          .from('perfiles_usuarios')
+          .select('nombre_completo, rol')
+          .in('rol', ['admin_planificacion', 'gerencial_direccion']);
+        if (error) {
+          alert('No se pudieron consultar los nombres de los firmantes. Se imprimirán espacios para completarlos: '
+            + error.message);
+        } else {
+          perfiles = data || [];
+        }
+      } catch (error) {
+        alert('No se pudieron consultar los nombres de los firmantes. Se imprimirán espacios para completarlos: '
+          + error.message);
+      }
+      const nombreUnicoPorRol = rol => {
+        const perfilesDelRol = perfiles.filter(perfil => perfil.rol === rol);
+        return perfilesDelRol.length === 1
+          ? String(perfilesDelRol[0].nombre_completo || '').trim()
+          : '';
+      };
+      const nombrePlanificacion = nombreUnicoPorRol('admin_planificacion');
+      const nombreDireccion = nombreUnicoPorRol('gerencial_direccion');
+      const avisoNoOficial = estaOficial
+        ? ''
+        : '<p class="disclaimer">NO OFICIAL HASTA CONTAR CON EL VISTO BUENO Y FIRMA DE LA UNIDAD DE PLANIFICACIÓN Y LA DIRECCIÓN DEL INS</p>';
 
-      const ventana = window.open('', '_blank', 'width=960,height=800');
       ventana.document.write(`
         <!DOCTYPE html>
         <html lang="es">
@@ -6699,6 +6797,7 @@ function esReferenteEnEjecucion() {
           <meta charset="UTF-8" />
           <title>Análisis FODA y Estrategias CAME - INS ${anio}</title>
           <style>
+            @page { size: letter portrait; margin: 25.4mm 19.1mm; }
             * {
               box-sizing: border-box;
               color: #000000 !important;
@@ -6708,7 +6807,7 @@ function esReferenteEnEjecucion() {
               font-family: 'Segoe UI', Arial, sans-serif;
               color: #000000;
               background: #ffffff;
-              margin: 24px;
+              margin: 0;
               font-size: 12px;
             }
             .header {
@@ -6794,9 +6893,36 @@ function esReferenteEnEjecucion() {
               line-height: 1.55;
               color: #000000;
             }
+            .disclaimer {
+              margin: 8px 0 0;
+              font-size: 9px;
+              line-height: 1.3;
+              font-weight: 700;
+              text-transform: uppercase;
+            }
+            .firmas {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 36px;
+              margin-top: 56px;
+              page-break-inside: avoid;
+            }
+            .firma {
+              text-align: center;
+              font-size: 10px;
+              line-height: 1.5;
+            }
+            .firma-linea {
+              margin-top: 40px;
+              margin-bottom: 5px;
+              border-top: 1px solid #000000;
+            }
+            .firma-nombre {
+              font-weight: 600;
+            }
             @media print {
               body {
-                margin: 12mm;
+                margin: 0;
                 background: #ffffff !important;
               }
               .grid {
@@ -6823,6 +6949,7 @@ function esReferenteEnEjecucion() {
               <h1>INSTITUTO NACIONAL DE SALUD (INS) - MINSAL EL SALVADOR</h1>
               <p class="meta">Diagnóstico Situacional FODA Consolidado y Matriz Estratégica CAME — Ciclo ${anio}</p>
               <p class="meta"><strong>${estadoDocumento}</strong></p>
+              ${avisoNoOficial}
             </div>
             <div class="meta">Generado: ${new Date().toLocaleDateString('es-SV')}</div>
           </div>
@@ -6833,7 +6960,19 @@ function esReferenteEnEjecucion() {
             <div class="box a"><h3>Amenazas Consolidadas (A)</h3><ul>${aHtml}</ul></div>
           </div>
           <div class="came-title salto-pagina">Síntesis Analítica y Estrategias Cruzadas (CAME)</div>
-          <div class="came">${cameTexto.replace(/</g, '&lt;')}</div>
+          <div class="came">${escapeHtml(cameTexto)}</div>
+          <div class="firmas">
+            <div class="firma">
+              <div class="firma-linea"></div>
+              <div class="firma-nombre">${nombrePlanificacion ? escapeHtml(nombrePlanificacion) : 'Nombre: _____________________'}</div>
+              JEFE DE PLANIFICACIÓN<br>Visto bueno
+            </div>
+            <div class="firma">
+              <div class="firma-linea"></div>
+              <div class="firma-nombre">${nombreDireccion ? escapeHtml(nombreDireccion) : 'Nombre: _____________________'}</div>
+              DIRECCIÓN DEL INS<br>Visto bueno
+            </div>
+          </div>
           <script>window.onload = function() { window.print(); };<\/script>
         </body>
         </html>
@@ -6892,10 +7031,11 @@ function esReferenteEnEjecucion() {
       renderizarEstadoRecepcionFoda();
       const [apRes, matRes, ejRes, estadoRes, estadoAnalisisRes, versionesRes, mantenimientoRes] = await Promise.all([
         sb.from('foda_aportes_participantes').select('*, unidades_ins(siglas)').eq('ciclo_id', activeCicloId).order('created_at', { ascending: false }),
-        sb.from('matriz_foda').select('*').eq('ciclo_id', activeCicloId).order('codigo_factor'),
+        sb.from('matriz_foda').select('*').eq('ciclo_id', activeCicloId)
+          .order('cuadrante').order('prioridad').order('codigo_factor'),
         sb.from('foda_analisis_ejecutivo').select('*').eq('ciclo_id', activeCicloId).maybeSingle(),
         sb.from('foda_estado_aportes').select('aportes_abiertos').eq('ciclo_id', activeCicloId).maybeSingle(),
-        sb.from('foda_estado_analisis').select('estado, version_oficial_actual').eq('ciclo_id', activeCicloId).maybeSingle(),
+        sb.from('foda_estado_analisis').select('estado, version_oficial_actual, actualizado_en').eq('ciclo_id', activeCicloId).maybeSingle(),
         sb.from('foda_versiones_oficiales').select('numero_version, oficializado_en').eq('ciclo_id', activeCicloId).order('numero_version', { ascending: false }),
         sb.rpc('puede_mantener_foda_pruebas')
       ]);
@@ -6920,6 +7060,7 @@ function esReferenteEnEjecucion() {
       fodaEstadoRecepcionCargado = true;
       fodaEstadoAnalisis = estadoAnalisisRes.data.estado;
       fodaVersionOficialActual = estadoAnalisisRes.data.version_oficial_actual;
+      fodaBorradorActualizadoEn = estadoAnalisisRes.data.actualizado_en;
       fodaVersionesOficiales = versionesRes.data || [];
       fodaEstadoAnalisisCargado = true;
 
@@ -7101,7 +7242,8 @@ function parsearRespuestaFodaIA(respuestaRaw, cicloId) {
         ciclo_id: cicloId,
         cuadrante,
         codigo_factor: codigo,
-        descripcion_consolidada: descripcion
+        descripcion_consolidada: descripcion,
+        prioridad: cantidadAgregados + 1
       });
       cantidadAgregados++;
     });
@@ -7173,7 +7315,13 @@ function cambiarControlesEditorFoda(deshabilitar) {
     control.disabled = deshabilitar;
   });
   ['btn-guardar-ajustes-foda', 'btn-reprocesar-foda'].forEach(id => {
-    document.getElementById(id).disabled = deshabilitar;
+    const boton = document.getElementById(id);
+    boton.disabled = deshabilitar;
+    boton.title = deshabilitar
+      ? 'La propuesta de IA está pendiente. Usa “Guardar propuesta como borrador” debajo de la vista previa.'
+      : id === 'btn-guardar-ajustes-foda'
+        ? 'Guarda los cambios escritos como borrador persistente; no oficializa el análisis.'
+        : 'Genera una nueva propuesta usando los factores y el CAME que has editado.';
   });
 }
 

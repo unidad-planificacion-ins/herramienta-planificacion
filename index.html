@@ -1626,39 +1626,41 @@
             </div>
           </div>
         </div>
-        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-4">
-          <div>
-            <h3 class="text-sm font-bold text-slate-800">Firmantes predeterminados para impresiones</h3>
-            <p class="text-[11px] text-slate-500">Selecciona perfiles para proponerlos al imprimir cualquier formulario. El nombre y cargo se toman del perfil, salvo los valores opcionales que definas aquí. La Dirección aparecerá como «APROBADO»; los demás, «VISTO BUENO».</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Firmantes predeterminados para impresiones</h3>
+              <p class="text-[11px] text-slate-500">Selecciona perfiles para proponerlos al imprimir cualquier formulario. El nombre y cargo se toman del perfil, salvo los valores opcionales que definas aquí. La Dirección aparecerá como «APROBADO»; los demás, «VISTO BUENO».</p>
+            </div>
+            <form id="form-firmante-predeterminado" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <select id="firmante-config-perfil" required class="px-3 py-2 rounded-lg border border-slate-300 bg-white">
+                <option value="">Selecciona un perfil</option>
+              </select>
+              <input id="firmante-config-nombre" type="text" placeholder="Nombre para imprimir (opcional)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+              <input id="firmante-config-cargo" type="text" placeholder="Cargo para imprimir (opcional)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+              <button type="submit" class="px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-semibold">Agregar predeterminado</button>
+            </form>
+            <div id="lista-firmantes-predeterminados" class="divide-y divide-slate-100 text-xs">
+              <p class="py-2 text-slate-500">Cargando firmantes...</p>
+            </div>
           </div>
-          <form id="form-firmante-predeterminado" class="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <select id="firmante-config-perfil" required class="md:col-span-4 px-3 py-2 rounded-lg border border-slate-300 bg-white">
-              <option value="">Selecciona un perfil</option>
-            </select>
-            <input id="firmante-config-nombre" type="text" placeholder="Nombre para imprimir (opcional)" class="md:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <input id="firmante-config-cargo" type="text" placeholder="Cargo para imprimir (opcional)" class="md:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <button type="submit" class="md:col-span-2 px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-semibold">Agregar predeterminado</button>
-          </form>
-          <div id="lista-firmantes-predeterminados" class="divide-y divide-slate-100 text-xs">
-            <p class="py-2 text-slate-500">Cargando firmantes...</p>
-          </div>
-        </div>
-        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-3">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h3>
-            <span class="help-tip">
-              <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la guía base editorial">i</button>
-              <span role="tooltip" class="help-tip-content">La guía se incorpora en cada solicitud de informe. Solo Planificación puede editar la versión institucional; si no está disponible la tabla de configuración, se usará una copia local o la guía predeterminada con un aviso.</span>
-            </span>
-          </div>
-          <textarea id="inf-guia-base-editorial" rows="8" maxlength="5000" readonly
-            class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800"
-            aria-describedby="inf-guia-base-estado"></textarea>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p id="inf-guia-base-estado" role="status" aria-live="polite" class="text-[11px] text-slate-500">Cargando guía institucional...</p>
-            <button type="button" id="btn-guardar-guia-base-editorial" class="hidden rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-800">
-              Guardar guía base
-            </button>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-3">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h3>
+              <span class="help-tip">
+                <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la guía base editorial">i</button>
+                <span role="tooltip" class="help-tip-content">La guía se incorpora en cada solicitud de informe. Solo Planificación puede editar la versión institucional; si no está disponible la tabla de configuración, se usará una copia local o la guía predeterminada con un aviso.</span>
+              </span>
+            </div>
+            <textarea id="inf-guia-base-editorial" rows="8" maxlength="5000" readonly
+              class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800"
+              aria-describedby="inf-guia-base-estado"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="inf-guia-base-estado" role="status" aria-live="polite" class="text-[11px] text-slate-500">Cargando guía institucional...</p>
+              <button type="button" id="btn-guardar-guia-base-editorial" class="hidden rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-800">
+                Guardar guía base
+              </button>
+            </div>
           </div>
         </div>
       </section>

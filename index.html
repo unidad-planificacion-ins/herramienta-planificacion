@@ -410,35 +410,31 @@
           </div>
         </div>
 
-        <div id="dashboard-contexto" class="grid grid-cols-2 lg:grid-cols-5 gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">
+        <div id="dashboard-contexto" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-900">
           <div><span class="font-semibold text-sky-700">Ciclo:</span> <span id="dashboard-contexto-ciclo">-</span></div>
           <div><span class="font-semibold text-sky-700">Corte:</span> <span id="dashboard-contexto-corte">-</span></div>
           <div><span class="font-semibold text-sky-700">Unidades:</span> <span id="dashboard-contexto-unidades">-</span></div>
-          <div><span class="font-semibold text-sky-700">Cobertura:</span> <span id="dashboard-contexto-cobertura">-</span></div>
-          <div><span class="font-semibold text-sky-700">Actualización:</span> <span id="dashboard-contexto-actualizacion">-</span></div>
-        </div>
-        <div id="dashboard-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"></div>
-
-        <div id="dashboard-contexto" class="grid grid-cols-2 lg:grid-cols-5 gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900">
-          <div><span class="font-semibold text-sky-700">Ciclo:</span> <span id="dashboard-contexto-ciclo">-</span></div>
-          <div><span class="font-semibold text-sky-700">Corte:</span> <span id="dashboard-contexto-corte">-</span></div>
-          <div><span class="font-semibold text-sky-700">Unidades:</span> <span id="dashboard-contexto-unidades">-</span></div>
-          <div><span class="font-semibold text-sky-700">Cobertura:</span> <span id="dashboard-contexto-cobertura">-</span></div>
-          <div><span class="font-semibold text-sky-700">Actualización:</span> <span id="dashboard-contexto-actualizacion">-</span></div>
+          <div><span class="font-semibold text-sky-700">Actividades:</span> <span id="dashboard-contexto-actividades">-</span></div>
+          <div title="Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado." aria-label="Cobertura de datos de ejecución al corte">
+            <span class="font-semibold text-sky-700">Cobertura:</span> <span id="dashboard-contexto-cobertura">-</span>
+          </div>
+          <div title="Fecha de la modificación más reciente entre las actividades consideradas." aria-label="Fecha de última actualización">
+            <span class="font-semibold text-sky-700">Actualización:</span> <span id="dashboard-contexto-actualizacion">-</span>
+          </div>
         </div>
         <div id="dashboard-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"></div>
 
         <!-- KPIs Ejecutivos -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Avance real anual</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase" title="Ejecución acumulada al corte dividida entre la meta anual completa.">Avance real acumulado</div>
             <div id="kpi-avance-anual" class="text-3xl font-bold text-sky-700 mt-1">0.0%</div>
-            <div id="kpi-avance-anual-detalle" class="text-xs text-slate-500 mt-2">Ejecución acumulada / meta anual</div>
+            <div id="kpi-avance-anual-detalle" class="text-xs text-slate-500 mt-2">Ejecución al corte / meta anual</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Cumplimiento al corte</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase" title="Promedio de ejecución ÷ plan acumulado, limitando cada actividad a 100%.">Cumplimiento al corte (máx. 100%)</div>
             <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
-            <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Ejecución / plan acumulado</div>
+            <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="text-xs font-semibold text-slate-500 uppercase">Brecha acumulada</div>
@@ -446,17 +442,17 @@
             <div id="kpi-brecha-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio de la brecha al corte</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Cobertura de datos</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase" title="Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado.">Cobertura de datos de ejecución</div>
             <div id="kpi-cobertura-datos" class="text-3xl font-bold text-emerald-700 mt-1">0.0%</div>
             <div id="kpi-cobertura-datos-detalle" class="text-xs text-slate-500 mt-2">0 de 0 actividades con datos válidos</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Actividades críticas</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase" title="Una actividad puede aparecer en más de una categoría de alerta.">Alertas críticas</div>
             <div id="kpi-actividades-criticas" class="text-3xl font-bold text-amber-600 mt-1">0</div>
             <div id="kpi-actividades-criticas-detalle" class="text-xs text-slate-500 mt-2">Retraso, vencimiento, riesgo o evidencia</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Avance ponderado</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase" title="Promedio del avance real anual ponderado por la importancia estratégica registrada en cada actividad.">Avance ponderado</div>
             <div id="kpi-avance-ponderado" class="text-3xl font-bold text-slate-800 mt-1">0.0%</div>
             <div id="kpi-avance-ponderado-detalle" class="text-xs text-slate-500 mt-2">Ponderado por importancia estratégica</div>
           </div>
@@ -465,7 +461,9 @@
         <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800 mb-3">Distribución por Semáforo Oficial</h3>
+            <h3 class="text-sm font-bold text-slate-800 mb-1">Distribución por Semáforo Oficial</h3>
+            <div id="dashboard-total-actividades" class="text-[11px] font-semibold text-sky-800 mb-2">0 actividades en alcance</div>
+            <div id="dashboard-semaforo-resumen" class="mb-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[10px] leading-relaxed text-slate-600">Sin datos de semáforo.</div>
             <div class="h-64 flex items-center justify-center">
               <canvas id="chart-semaforo"></canvas>
             </div>
@@ -3228,6 +3226,10 @@ function esReferenteEnEjecucion() {
           };
 
       const cumplimientoCorte = evaluacion.pctCorteAcotado ?? null;
+      const cumplimientoCorteBruto = row?.pct_cumplimiento_corte !== null
+        && row?.pct_cumplimiento_corte !== undefined
+        ? Number(row.pct_cumplimiento_corte)
+        : (act && planCorte > 0 ? (ejecucionCorte / planCorte) * 100 : null);
       const brechaCorte = planCorte - ejecucionCorte;
       const brechaPct = planCorte > 0 ? Math.max(0, (brechaCorte / planCorte) * 100) : 0;
       const evidenciasAct = (evidenciasCache || []).filter(ev => ev.actividad_poa_id === act?.id);
@@ -3282,6 +3284,7 @@ function esReferenteEnEjecucion() {
         brecha_pct: brechaPct,
         avance_anual: evaluacion.pctAnualAlCorte,
         cumplimiento_corte: cumplimientoCorte,
+        cumplimiento_corte_bruto: cumplimientoCorteBruto,
         estado: evaluacion.semaforo,
         datos_validos: planCorte > 0 && tieneRealCorte,
         tiene_evidencia: tieneEvidencia,
@@ -3297,7 +3300,7 @@ function esReferenteEnEjecucion() {
         prioridad_gestion: 0,
         accion_requerida: '',
         pct_cumplimiento_corte_acotado: cumplimientoCorte,
-        pct_cumplimiento_corte: cumplimientoCorte,
+        pct_cumplimiento_corte: cumplimientoCorteBruto,
         pct_anual_al_corte: evaluacion.pctAnualAlCorte,
         semaforo_calculado: evaluacion.semaforo,
         unidad_ins: unidad
@@ -3355,17 +3358,29 @@ function esReferenteEnEjecucion() {
       const total = rows.length;
       const validas = rows.filter(item => item.datos_validos);
       const cumplimiento = validas.filter(item => item.cumplimiento_corte !== null);
+      const cumplimientoBruto = validas.filter(item => item.cumplimiento_corte_bruto !== null);
       const avanceAnual = validas.length
         ? validas.reduce((sum, item) => sum + item.avance_anual, 0) / validas.length
         : 0;
       const cumplimientoCorte = cumplimiento.length
         ? cumplimiento.reduce((sum, item) => sum + item.cumplimiento_corte, 0) / cumplimiento.length
         : 0;
+      const cumplimientoBrutoPromedio = cumplimientoBruto.length
+        ? cumplimientoBruto.reduce((sum, item) => sum + item.cumplimiento_corte_bruto, 0) / cumplimientoBruto.length
+        : 0;
       const brechaPromedio = validas.length
         ? validas.reduce((sum, item) => sum + item.brecha_pct, 0) / validas.length
         : 0;
       const cobertura = total > 0 ? (validas.length / total) * 100 : 0;
       const criticas = rows.filter(item => item.actividad_critica).length;
+      const alertasRetraso = rows.filter(item =>
+        ['Con retraso', 'Sin registro'].includes(item.estado)
+      ).length;
+      const alertasVencidas = rows.filter(item => item.vencida).length;
+      const alertasRiesgo = rows.filter(item => item.riesgo_exposicion >= 7).length;
+      const alertasSinEvidencia = rows.filter(item =>
+        item.datos_validos && !item.tiene_evidencia
+      ).length;
       const pesoTotal = validas.reduce((sum, item) => sum + item.ponderacion, 0);
       const avancePonderado = pesoTotal > 0
         ? validas.reduce((sum, item) => sum + (item.avance_anual * item.ponderacion), 0) / pesoTotal
@@ -3373,29 +3388,60 @@ function esReferenteEnEjecucion() {
 
       actualizarTextoDashboard('kpi-avance-anual', `${avanceAnual.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-cumplimiento-corte', `${cumplimientoCorte.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-cumplimiento-corte-detalle', `Promedio bruto con sobreejecución: ${cumplimientoBrutoPromedio.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-brecha-corte', `${brechaPromedio.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-cobertura-datos', `${cobertura.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-cobertura-datos-detalle', `${validas.length} de ${total} actividades con datos válidos`);
       actualizarTextoDashboard('kpi-actividades-criticas', String(criticas));
+      actualizarTextoDashboard(
+        'kpi-actividades-criticas-detalle',
+        `${alertasRetraso} retraso/sin registro · ${alertasVencidas} vencidas · ${alertasRiesgo} riesgo alto · ${alertasSinEvidencia} sin evidencia`
+      );
       actualizarTextoDashboard('kpi-avance-ponderado', `${avancePonderado.toFixed(1)}%`);
+      const ponderacionConfigurada = rows.some(item => item.ponderacion !== 1);
+      actualizarTextoDashboard(
+        'kpi-avance-ponderado-detalle',
+        ponderacionConfigurada
+          ? 'Ponderado por importancia estratégica'
+          : 'Ponderación no configurada: todas las actividades = 1.0'
+      );
 
       const ciclo = ciclosList.find(c => String(c.id) === String(activeCicloId));
-      const unidadesConDatos = new Set(rows.map(item => item.unidad_id).filter(Boolean)).size;
+      const unidadesConsideradas = new Set(rows.map(item => item.unidad_id).filter(Boolean)).size;
       const ultimaFecha = rows.reduce((max, item) => Math.max(max, item.ultima_actualizacion || 0), 0);
       actualizarTextoDashboard('dashboard-contexto-ciclo', ciclo ? `PAO ${ciclo.anio}` : '-');
       actualizarTextoDashboard('dashboard-contexto-corte', `T${corte}`);
-      actualizarTextoDashboard('dashboard-contexto-unidades', `${unidadesConDatos} unidades`);
+      actualizarTextoDashboard('dashboard-contexto-unidades', `${unidadesConsideradas} unidades`);
+      actualizarTextoDashboard('dashboard-contexto-actividades', `${total} actividades`);
       actualizarTextoDashboard('dashboard-contexto-cobertura', `${cobertura.toFixed(1)}% (${validas.length}/${total})`);
       actualizarTextoDashboard('dashboard-contexto-actualizacion', ultimaFecha
         ? new Date(ultimaFecha).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' })
         : '-');
 
+      renderSemaforoResumen(rows);
       renderChartsAnual(rows);
       renderAccionesDashboard(rows);
       renderUnidadesDashboard(rows);
       renderTendenciaDashboard(rows);
       renderParetoDashboard(rows);
       renderEvidenciaRiesgosDashboard(rows);
+    }
+
+    function renderSemaforoResumen(rows) {
+      actualizarTextoDashboard('dashboard-total-actividades', `${rows.length} actividades en alcance`);
+      const estados = ['Finalizada', 'En curso', 'En atención', 'Con retraso', 'Sin registro', 'Sin programación al corte'];
+      const conteos = estados.map(estado => ({
+        estado,
+        cantidad: rows.filter(item => item.semaforo_calculado === estado).length
+      }));
+      const resumen = conteos
+        .filter(item => item.cantidad > 0)
+        .map(item => `${item.cantidad} ${item.estado.toLowerCase()}`)
+        .join(' · ');
+      actualizarTextoDashboard(
+        'dashboard-semaforo-resumen',
+        resumen || 'Sin datos de semáforo.'
+      );
     }
 
     function renderAccionesDashboard(rows) {

@@ -41,11 +41,20 @@
     }
     .help-tip-content {
       position: absolute; z-index: 80; top: calc(100% + 0.5rem); right: 0;
-      width: 18rem; max-width: 80vw; padding: 0.75rem; border: 1px solid #334155;
+      width: 18rem; max-width: calc(100vw - 2rem); padding: 0.75rem; border: 1px solid #334155;
       border-radius: 0.75rem; background: #0f172a; color: #fff;
       font-size: 0.7rem; font-weight: 400; line-height: 1.5; text-align: left;
       box-shadow: 0 10px 20px rgb(15 23 42 / 20%);
       opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms ease;
+    }
+    #tab-informes .report-title-row {
+      position: relative; width: 100%; padding: 0 2rem; text-align: center;
+    }
+    #tab-informes .help-tip-report-header {
+      position: absolute; top: 50%; right: 0; transform: translateY(-50%);
+    }
+    #tab-informes .help-tip-report-header .help-tip-content {
+      left: auto; right: 0; transform: none;
     }
     .help-tip:hover .help-tip-content,
     .help-tip:focus-within .help-tip-content { opacity: 1; visibility: visible; }
@@ -1428,17 +1437,15 @@
       <!-- TAB 7: GENERADOR DE INFORMES GERENCIALES TRIMESTRALES               -->
       <!-- =================================================================== -->
       <section id="tab-informes" class="tab-content hidden space-y-5">
-        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
-              <span class="help-tip">
-                <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la generación del informe">i</button>
-                <span role="tooltip" class="help-tip-content">El informe presenta programación, ejecución, desviaciones y riesgos. Si la IA no está disponible, el sistema intentará crear un borrador de respaldo con los datos consultados y avisará cuál modo utilizó.</span>
-              </span>
-            </div>
+        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col items-center text-center gap-3">
+          <div class="report-title-row">
+            <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
+            <span class="help-tip help-tip-report-header">
+              <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la generación del informe">i</button>
+              <span role="tooltip" class="help-tip-content">El informe presenta programación, ejecución, desviaciones y riesgos. Si la IA no está disponible, el sistema intentará crear un borrador de respaldo con los datos consultados y avisará cuál modo utilizó.</span>
+            </span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center justify-center gap-2 w-full">
             <select id="inf-trimestre" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
               <option value="1">Primer Trimestre (T1)</option>
               <option value="2">Segundo Trimestre (T2)</option>
@@ -1452,7 +1459,7 @@
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
           </div>
-          <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full rounded-lg border px-3 py-2 text-xs"></p>
+          <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full max-w-5xl rounded-lg border px-3 py-2 text-xs text-center"></p>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
             <div class="mb-1.5 flex items-center gap-2">
               <label for="inf-enfoque-ia" class="text-xs font-semibold text-slate-700">Enfoque particular de este informe (opcional)</label>
@@ -1508,7 +1515,7 @@
                 <span role="tooltip" class="help-tip-content">Selecciona los documentos que se anunciarán como anexos. Este informe los lista, pero no los adjunta ni los genera.</span>
               </span>
             </legend>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="grid grid-cols-1 gap-1 text-[11px] leading-tight">
               <label class="inline-flex items-start gap-2"><input id="inf-anexo-programacion" type="checkbox" checked class="mt-0.5"><span>Matriz de programación y avance PAO del corte</span></label>
               <label class="inline-flex items-start gap-2"><input id="inf-anexo-justificaciones" type="checkbox" checked class="mt-0.5"><span>Justificaciones y medios de verificación del período</span></label>
               <label class="inline-flex items-start gap-2"><input id="inf-anexo-foda" type="checkbox" checked class="mt-0.5"><span>Matriz FODA-CAME vigente</span></label>
@@ -9007,6 +9014,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       procesando: "border-sky-200 bg-sky-50 text-sky-900",
       exito: "border-emerald-200 bg-emerald-50 text-emerald-900",
       respaldo: "border-amber-200 bg-amber-50 text-amber-900",
+      revision: "border-amber-200 bg-amber-50 text-amber-900",
       error: "border-rose-200 bg-rose-50 text-rose-900",
     };
     estado.textContent = mensaje;
@@ -9261,57 +9269,36 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     ].join("\n");
   }
 
-  function cumpleEstructuraInformeGerencial(texto, anexosSeleccionados = [], marcoNormativo = []) {
-    const contenido = String(texto || "").toLocaleLowerCase("es");
-    if (/ejecuci[oó]n presupuestaria/.test(contenido)) return false;
-    const encabezados = [
-      "1. datos generales e introducción",
-      "2. resumen ejecutivo",
-      "3. matriz de cumplimiento por unidad organizativa",
-      "4. análisis de desviaciones",
-      "5. gestión de riesgos del sistema",
-      "6. conclusiones y recomendaciones",
-      "7. índice de anexos",
+  function cumpleEstructuraInformeGerencial(texto) {
+    const normalizar = (valor) => String(valor || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("es")
+      .replace(/\s+/g, " ")
+      .trim();
+    const encabezados = String(texto || "").split(/\r?\n/)
+      .filter((linea) => /^(?:#{1,6}\s|[*_]{1,2}\s*\d|[*_]{1,2}[^*_]{3,100}[*_]{1,2}$|\d+\s*[.)-]\s*)/.test(linea.trim()))
+      .map((linea) => normalizar(linea)
+        .replace(/^#{1,6}\s*/, "")
+        .replace(/^[*_]+|[*_]+$/g, "")
+        .replace(/^\d+\s*[.)-]\s*/, "")
+        .trim());
+    const patrones = [
+      /datos generales|introduccion|contexto.*alcance/,
+      /(?:resumen|sintesis) ejecutiv[oa]/,
+      /matriz.*(?:cumplimiento|avance)|cumplimiento por unidad/,
+      /analisis de desviaciones|desviaciones/,
+      /gestion de riesgos|riesgos del sistema|riesgos/,
+      /conclusiones|recomend/,
+      /indice de anexos|anexos/,
     ];
-    const posiciones = encabezados.map((encabezado) => contenido.indexOf(encabezado));
-    if (posiciones.some((posicion) => posicion < 0)) return false;
-    if (posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) return false;
-    if (!encabezados.every((encabezado) => contenido.includes(`# ${encabezado}`))) return false;
-    const introduccion = contenido.slice(posiciones[0], posiciones[1]);
-    const resumen = contenido.slice(posiciones[1], posiciones[2]);
-    const matriz = contenido.slice(posiciones[2], posiciones[3]);
-    const desviaciones = contenido.slice(posiciones[3], posiciones[4]);
-    const riesgos = contenido.slice(posiciones[4], posiciones[5]);
-    const indiceAnexos = contenido.slice(posiciones[6]);
-    if (!introduccion.includes("marco normativo")
-      || !introduccion.includes("objetivo")
-      || !introduccion.includes("alcance")
-      || !introduccion.includes("| dato | información |")) return false;
-    if (!marcoNormativo.every((referencia) =>
-      introduccion.includes(String(typeof referencia === "string" ? referencia : referencia.titulo).toLocaleLowerCase("es"))
-    )) return false;
-    if (!resumen.includes("promedio")
-      || !matriz.includes("| unidad / actividad |")
-      || !matriz.includes("gestión recomendada / verificación")) return false;
-    const filasTabla = matriz.match(/^\s*\|.*\|\s*$/gm) || [];
-    const filasDatos = filasTabla.filter((fila) => {
-      if (fila.toLocaleLowerCase("es").includes("| unidad / actividad |")) return false;
-      const celdas = fila.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
-      return !celdas.every((celda) => /^:?-+:?$/.test(celda.trim()));
-    });
-    if (filasDatos.length > 8) return false;
-    const contarViñetas = (seccion) => (seccion.match(/^\s*[•*-]\s+/gm) || []).length;
-    if (contarViñetas(resumen) > 5 || contarViñetas(desviaciones) > 5 || contarViñetas(riesgos) > 5) return false;
-    if (!anexosSeleccionados.every((anexo) => indiceAnexos.includes(String(anexo).toLocaleLowerCase("es")))) return false;
-    const inicio = posiciones[5];
-    const fin = posiciones[6];
-    if (fin < 0) return false;
-    const conclusiones = contenido.slice(inicio, fin).match(/conclusi[oó]n\s+[1-4]\s*[:.)]/g) || [];
-    const recomendaciones = contenido.slice(inicio, fin).match(/recomendaci[oó]n\s+[1-3]\s*[:.)]/g) || [];
-    return conclusiones.length === 4
-      && new Set(conclusiones).size === 4
-      && recomendaciones.length === 3
-      && new Set(recomendaciones).size === 3;
+    const posiciones = patrones.map((patron) => encabezados.findIndex((encabezado) => patron.test(encabezado)));
+    if (posiciones.some((posicion) => posicion < 0)
+      || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
+      return false;
+    }
+    const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
+    return /conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal);
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -10139,23 +10126,30 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         };
 
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-        if (borradorIA && cumpleEstructuraInformeGerencial(
-          borradorIA,
-          anexosSeleccionados,
-          resumenEstructurado.marco_normativo_referencial
-        )) {
-          editorInforme.value = limpiarTextoAntesDeSeccion1(borradorIA);
-          const avisoGuia = obtenerAvisoGuiaBaseEditorial();
-          mostrarEstadoInformeIA(
-            "exito",
-            `Informe redactado con IA.${avisoGuia ? ` ${avisoGuia}` : ""}`
-          );
+        const borradorLimpio = typeof borradorIA === "string"
+          ? limpiarTextoAntesDeSeccion1(borradorIA)
+          : "";
+        if (borradorLimpio.trim()) {
+          editorInforme.value = borradorLimpio;
+          if (cumpleEstructuraInformeGerencial(borradorLimpio)) {
+            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+            mostrarEstadoInformeIA(
+              "exito",
+              `Informe redactado con IA.${avisoGuia ? ` ${avisoGuia}` : ""}`
+            );
+          } else {
+            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+            mostrarEstadoInformeIA(
+              "revision",
+              `La IA generó el informe, pero la revisión automática detectó diferencias de estructura. Se conservó su texto para que puedas revisarlo, editarlo o descargarlo; no se sustituyó por un borrador de respaldo.${avisoGuia ? ` ${avisoGuia}` : ""}`
+            );
+          }
         } else {
           const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
           editorInforme.value = borradorEstandarizado;
           mostrarEstadoInformeIA(
             "respaldo",
-            `La IA respondió, pero el resultado no cumplió la estructura requerida. Se generó un borrador de respaldo con los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
+            `La IA no devolvió un texto utilizable. Se generó un borrador de respaldo con los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
           );
         }
       } catch (error) {

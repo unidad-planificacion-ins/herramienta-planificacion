@@ -569,6 +569,7 @@
                 <option value="alineacion">Alineación Estratégica (Eje / Est. / Línea)</option>
                 <option value="unidad">Unidad (Unidades primero, luego Oficinas)</option>
                 <option value="responsable">Responsable (A - Z)</option>
+                <option value="semaforo">Semáforo (estado)</option>
               </select>
 
               <select id="matriz-filtro-valor" onchange="guardarEstadoControlMatriz(); renderTablaActividadesPOA()" class="hidden max-w-[210px] pl-2 border-l border-slate-300 bg-transparent font-semibold text-sky-800 focus:outline-none cursor-pointer">
@@ -3452,6 +3453,15 @@ function esReferenteEnEjecucion() {
       renderTablaActividadesPOA();
     }
 
+    const ESTADOS_SEMAFORO_MATRIZ = [
+      'Con retraso',
+      'En atención',
+      'En curso',
+      'Finalizada',
+      'Sin registro',
+      'Sin programación al corte'
+    ];
+
    function poblarOpcionesFiltroMatriz() {
   const crit = document.getElementById('matriz-criterio-select').value;
   const valSel = document.getElementById('matriz-filtro-valor');
@@ -3483,6 +3493,8 @@ function esReferenteEnEjecucion() {
     opciones = [...setR]
       .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
       .map(r => ({ val: r, label: r }));
+  } else if (crit === 'semaforo') {
+    opciones = ESTADOS_SEMAFORO_MATRIZ.map(estado => ({ val: estado, label: estado }));
   }
 
   valSel.innerHTML = `<option value="ALL">Todos (${opciones.length})</option>` +
@@ -3506,6 +3518,8 @@ function esReferenteEnEjecucion() {
           lista = lista.filter(a => (a.unidades_ins?.nombre || '') === filtroVal);
         } else if (criterio === 'responsable') {
           lista = lista.filter(a => (a.responsable_nombre || '').trim() === filtroVal);
+        } else if (criterio === 'semaforo') {
+          lista = lista.filter(a => calcularSemaforoYEstado(a).label === filtroVal);
         }
       }
 
@@ -3548,6 +3562,12 @@ function esReferenteEnEjecucion() {
           const respA = (a.responsable_nombre || '').trim();
           const respB = (b.responsable_nombre || '').trim();
           return respA.localeCompare(respB, 'es', { sensitivity: 'base' });
+        });
+      } else if (criterio === 'semaforo') {
+        lista.sort((a, b) => {
+          const estadoA = calcularSemaforoYEstado(a).label;
+          const estadoB = calcularSemaforoYEstado(b).label;
+          return ESTADOS_SEMAFORO_MATRIZ.indexOf(estadoA) - ESTADOS_SEMAFORO_MATRIZ.indexOf(estadoB);
         });
       }
 

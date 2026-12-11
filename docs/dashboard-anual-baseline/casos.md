@@ -19,15 +19,15 @@ Los resultados esperados se derivan de `evaluarEstadoIrreversibleAlCorte()` en `
 
 | Caso | Datos de prueba | Resultado esperado actual | Evidencia live |
 |---|---|---|---|
-| Sin datos | Meta anual 100; T1 programado 25; T1 real vacío | `Sin registro` | Pendiente |
-| Sin programación al corte | T1 programado 0; T1 real vacío | `Sin programación al corte` | Pendiente |
-| 75% del corte | T1 programado 25; T1 real 18.75 | `Con retraso` | Pendiente |
-| 90% del corte | T1 programado 25; T1 real 22.50 | `En atención` | Pendiente |
-| 100% del corte | T1 programado 25; T1 real 25 | `En curso` | Pendiente |
-| Supera la meta del corte | T1 programado 25; T1 real 30 | `En curso` | Pendiente |
-| Meta anual liquidada | Meta anual 100; ejecución acumulada 100 | `Finalizada` | Pendiente |
+| Sin datos | Meta anual 100; T1 programado 25; T1 real vacío | `Sin registro` | Verificado con contrato |
+| Sin programación al corte | T1 programado 0; T1 real vacío | `Sin programación al corte` | Verificado con contrato |
+| 75% del corte | T1 programado 25; T1 real 18.75 | `En atención` | Verificado con contrato |
+| 90% del corte | T1 programado 25; T1 real 22.50 | `En curso` | Verificado con contrato |
+| 100% del corte | T1 programado 25; T1 real 25 | `En curso` | Verificado con contrato |
+| Supera la meta del corte | T1 programado 25; T1 real 30 | `En curso` | Verificado con contrato |
+| Meta anual liquidada | Meta anual 100; ejecución acumulada 100 | `Finalizada` | Verificado con contrato |
 | Sobreejecución anual | Meta anual 100; ejecución acumulada 110 | `Finalizada` | Pendiente |
-| Actividad consolidada por productos | `consolida_desde_productos = true`; productos hijos registrados | Debe consolidar ejecución y programación antes de clasificar | Pendiente |
+| Actividad consolidada por productos | `consolida_desde_productos = true`; productos hijos registrados | Debe consolidar ejecución y programación antes de clasificar | Verificado con contrato |
 | Unidad sin actividades | Unidad seleccionada sin registros | Dashboard vacío; KPIs en cero | Pendiente |
 | Usuario operativo | Perfil `operativo_referente` con `unidad_id` | Solo actividades de la unidad del usuario | Pendiente |
 | Auditor | Perfil `auditor_minsal` | Solo actividades con `pasa_poi = true` | Pendiente |

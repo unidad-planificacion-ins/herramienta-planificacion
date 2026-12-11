@@ -1452,6 +1452,20 @@
               </button>
             </div>
             <textarea id="inf-enfoque-ia" rows="2" placeholder="Ej.: Resalta y detalla las acciones de ajuste necesarias para superar los retrasos..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
+            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label for="inf-grafica-tipo" class="block text-xs font-semibold text-slate-700 mb-1">Gráfica para este informe</label>
+                <select id="inf-grafica-tipo" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
+                  <option value="">No incluir gráfica</option>
+                  <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades con menor avance)</option>
+                  <option value="semaforo">Actividades por estado del semáforo</option>
+                </select>
+                <p class="mt-1 text-[10px] text-slate-500">Se insertará en el Word solo si hay datos numéricos suficientes; no se generan cifras artificiales.</p>
+              </div>
+              <p role="status" class="self-center text-[11px] text-slate-600">
+                La guía base institucional se aplica automáticamente. Usa el enfoque particular para ajustar este informe.
+              </p>
+            </div>
           </div>      
           <fieldset class="w-full border-t border-slate-200 pt-3">
             <legend class="text-xs font-semibold text-slate-700">Índice de anexos para impresión por separado</legend>
@@ -1572,6 +1586,21 @@
           </form>
           <div id="lista-firmantes-predeterminados" class="divide-y divide-slate-100 text-xs">
             <p class="py-2 text-slate-500">Cargando firmantes...</p>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h3>
+            <p class="mt-1 text-[11px] text-slate-500">Se incorpora en cada solicitud de informe. Solo Planificación puede modificar esta guía institucional.</p>
+          </div>
+          <textarea id="inf-guia-base-editorial" rows="8" maxlength="5000" readonly
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800"
+            aria-describedby="inf-guia-base-estado"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="inf-guia-base-estado" role="status" aria-live="polite" class="text-[11px] text-slate-500">Cargando guía institucional...</p>
+            <button type="button" id="btn-guardar-guia-base-editorial" class="hidden rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-800">
+              Guardar guía base
+            </button>
           </div>
         </div>
       </section>
@@ -7944,6 +7973,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       }
 
       boton.disabled = true;
+      window.resumenInformeGerencialActual = null;
       editorInforme.value = 'Consultando datos del ciclo PAO...';
       try {
         const [
@@ -7983,6 +8013,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           riesgosCiclo: typeof riesgosCache !== "undefined" ? riesgosCache : [],
           anexosSeleccionados: obtenerAnexosSeleccionadosInforme(),
         });
+        window.resumenInformeGerencialActual = resumenEstructurado;
         editorInforme.value = construirBorradorRespaldoGerencial(
           resumenEstructurado,
           new Date().toLocaleDateString('es-SV')
@@ -8193,6 +8224,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
   cerrarLista();
 
+  const visualizacionInformeHtml = construirGraficaInformeWord(
+    document.getElementById("inf-grafica-tipo")?.value || ""
+  );
   const htmlDoc = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
 <head>
@@ -8243,6 +8277,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   </div>
 
   ${cuerpoHtml}
+  ${visualizacionInformeHtml}
 
   ${generarBloqueFirmantesImpresion(firmantes)}
 
@@ -8837,6 +8872,227 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
   </script>
   <script>
+  let guiaBaseEditorialInforme = "";
+  let guiaBaseEditorialInformeCargada = false;
+
+  async function cargarGuiaBaseEditorialInforme() {
+    const textarea = document.getElementById("inf-guia-base-editorial");
+    const estado = document.getElementById("inf-guia-base-estado");
+    const botonGuardar = document.getElementById("btn-guardar-guia-base-editorial");
+    try {
+      if (!guiaBaseEditorialInformeCargada) {
+        const { data, error } = await sb
+          .from("informe_guia_editorial")
+          .select("guia_base, actualizado_en")
+          .eq("id", 1)
+          .maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!data?.guia_base) throw new Error("No existe la guía base. Verifica que la migración de guía editorial esté aplicada.");
+        guiaBaseEditorialInforme = data.guia_base;
+        guiaBaseEditorialInformeCargada = true;
+      }
+
+      const puedeEditar = typeof esAdminPlanificacion === "function" && esAdminPlanificacion();
+      if (textarea) {
+        textarea.value = guiaBaseEditorialInforme;
+        textarea.readOnly = !puedeEditar;
+        textarea.classList.toggle("bg-slate-50", !puedeEditar);
+        textarea.classList.toggle("bg-white", puedeEditar);
+      }
+      if (botonGuardar) botonGuardar.classList.toggle("hidden", !puedeEditar);
+      if (estado) {
+        estado.textContent = puedeEditar
+          ? "Guía base cargada. Guarda los cambios antes de generar otro informe."
+          : "Guía base institucional cargada.";
+        estado.className = "text-[11px] text-slate-600";
+      }
+      return guiaBaseEditorialInforme;
+    } catch (error) {
+      if (estado) {
+        estado.textContent = `No se pudo cargar la guía base: ${error.message}`;
+        estado.className = "text-[11px] text-rose-700";
+      }
+      throw new Error("No se pudo cargar la guía editorial institucional: " + error.message);
+    }
+  }
+
+  async function guardarGuiaBaseEditorialInforme() {
+    const textarea = document.getElementById("inf-guia-base-editorial");
+    const estado = document.getElementById("inf-guia-base-estado");
+    const boton = document.getElementById("btn-guardar-guia-base-editorial");
+    if (!esAdminPlanificacion()) {
+      return alert("Solo Planificación puede modificar la guía editorial institucional.");
+    }
+    const guiaBase = String(textarea?.value || "").trim();
+    if (!guiaBase) return alert("La guía base no puede quedar vacía.");
+    if (guiaBase.length > 5000) return alert("La guía base no puede superar 5,000 caracteres.");
+
+    if (boton) {
+      boton.disabled = true;
+      boton.textContent = "Guardando...";
+    }
+    try {
+      const { data, error } = await sb
+        .from("informe_guia_editorial")
+        .update({
+          guia_base: guiaBase,
+          actualizado_en: new Date().toISOString(),
+          actualizado_por: currentUser?.id || null,
+        })
+        .eq("id", 1)
+        .select("guia_base")
+        .single();
+      if (error) throw new Error(error.message);
+      guiaBaseEditorialInforme = data.guia_base;
+      guiaBaseEditorialInformeCargada = true;
+      if (estado) {
+        estado.textContent = "Guía base guardada. Se aplicará a las próximas generaciones.";
+        estado.className = "text-[11px] text-emerald-700";
+      }
+    } catch (error) {
+      if (estado) {
+        estado.textContent = `No se pudo guardar la guía base: ${error.message}`;
+        estado.className = "text-[11px] text-rose-700";
+      }
+      alert("No se pudo guardar la guía editorial: " + error.message);
+    } finally {
+      if (boton) {
+        boton.disabled = false;
+        boton.textContent = "Guardar guía base";
+      }
+    }
+  }
+
+  function escaparTextoGraficaInforme(valor) {
+    return String(valor ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function crearImagenGraficaInforme(titulo, items, esPorcentaje) {
+    const canvas = document.createElement("canvas");
+    const ancho = 1200;
+    const alto = 130 + items.length * 48;
+    canvas.width = ancho;
+    canvas.height = alto;
+    const contexto = canvas.getContext("2d");
+    if (!contexto) throw new Error("El navegador no pudo preparar el lienzo de la gráfica.");
+
+    contexto.fillStyle = "#ffffff";
+    contexto.fillRect(0, 0, ancho, alto);
+    contexto.fillStyle = "#0f294a";
+    contexto.font = "bold 28px Arial";
+    contexto.fillText(titulo, 42, 44);
+
+    const xEtiqueta = 42;
+    const xBarra = 500;
+    const anchoBarra = 590;
+    const yInicial = 100;
+    const altoBarra = 25;
+    const espacioFila = 48;
+    const maximo = esPorcentaje ? 100 : Math.max(1, ...items.map((item) => item.valor));
+    contexto.font = "19px Arial";
+
+    items.forEach((item, indice) => {
+      const y = yInicial + indice * espacioFila;
+      const etiqueta = item.etiqueta.length > 48
+        ? `${item.etiqueta.slice(0, 45)}...`
+        : item.etiqueta;
+      const anchoValor = Math.max(0, Math.min(item.valor, maximo)) / maximo * anchoBarra;
+      contexto.fillStyle = "#334155";
+      contexto.fillText(etiqueta, xEtiqueta, y + 19);
+      contexto.fillStyle = "#e2e8f0";
+      contexto.fillRect(xBarra, y, anchoBarra, altoBarra);
+      contexto.fillStyle = item.color || "#0284c7";
+      contexto.fillRect(xBarra, y, anchoValor, altoBarra);
+      contexto.fillStyle = "#0f172a";
+      const valorTexto = esPorcentaje ? `${item.valor.toFixed(1)}%` : String(item.valor);
+      contexto.fillText(valorTexto, xBarra + anchoBarra + 14, y + 19);
+    });
+
+    return canvas.toDataURL("image/png");
+  }
+
+  function construirGraficaInformeWord(tipoGrafica) {
+    if (!tipoGrafica) return "";
+    const resumen = window.resumenInformeGerencialActual;
+    const sinDatos = (detalle) =>
+      `<div style="margin-top:12pt;padding:8pt;border:1px solid #cbd5e1;color:#475569;font-size:9pt;">` +
+      `<strong>Visualización no generada:</strong> ${escaparTextoGraficaInforme(detalle)}</div>`;
+    if (!resumen) return sinDatos("no hay datos estructurados asociados al informe actual.");
+
+    let titulo = "";
+    let pie = "";
+    let items = [];
+    let esPorcentaje = false;
+
+    if (tipoGrafica === "cumplimiento_unidad") {
+      const porUnidad = new Map();
+      (resumen.matriz_cumplimiento_por_unidad || []).forEach((fila) => {
+        const unidad = String(fila.unidad || "").trim();
+        const porcentaje = fila.cumplimiento_acumulado_acotado_pct;
+        if (porcentaje === null || porcentaje === undefined || porcentaje === "") return;
+        const valor = Number(porcentaje);
+        if (!unidad || !Number.isFinite(valor) || valor < 0 || valor > 100) return;
+        const agregado = porUnidad.get(unidad) || { suma: 0, cantidad: 0 };
+        agregado.suma += valor;
+        agregado.cantidad++;
+        porUnidad.set(unidad, agregado);
+      });
+      const unidades = Array.from(porUnidad.entries())
+        .map(([etiqueta, agregado]) => ({
+          etiqueta,
+          valor: Number((agregado.suma / agregado.cantidad).toFixed(1)),
+        }))
+        .sort((a, b) => a.valor - b.valor || a.etiqueta.localeCompare(b.etiqueta, "es"));
+      if (unidades.length < 2) {
+        return sinDatos("se requieren al menos dos unidades con porcentaje de cumplimiento acumulado válido.");
+      }
+      const mostradas = unidades.slice(0, 12);
+      items = mostradas.map((item) => ({
+        ...item,
+        color: item.valor < 50 ? "#dc2626" : item.valor < 75 ? "#d97706" : "#059669",
+      }));
+      titulo = "Cumplimiento acumulado promedio por unidad";
+      pie = `Promedio simple por actividad, acotado al 100%. Se muestran ${mostradas.length} de ${unidades.length} unidades con dato, priorizando menor avance.`;
+      esPorcentaje = true;
+    } else if (tipoGrafica === "semaforo") {
+      const categorias = [
+        ["Finalizadas al 100%", "finalizadas_100_anual", "#059669"],
+        ["En curso", "en_curso", "#0284c7"],
+        ["En atención", "en_atencion", "#d97706"],
+        ["Con retraso", "con_retraso", "#dc2626"],
+        ["Sin registro / omisión", "sin_registro_omision", "#64748b"],
+      ];
+      items = categorias.map(([etiqueta, clave, color]) => ({
+        etiqueta,
+        valor: Number(resumen.semaforos?.[clave] || 0),
+        color,
+      }));
+      if (!items.some((item) => item.valor > 0)) {
+        return sinDatos("el resumen no contiene actividades contabilizadas en los estados del semáforo.");
+      }
+      titulo = "Actividades por estado del semáforo";
+      pie = "Conteos del corte seleccionado. Las actividades sin programación al corte no se incluyen en estas categorías.";
+    } else {
+      return sinDatos("el tipo de gráfica solicitado no está soportado.");
+    }
+
+    try {
+      const imagen = crearImagenGraficaInforme(titulo, items, esPorcentaje);
+      return `<div style="margin-top:14pt;page-break-inside:avoid;">` +
+        `<h2 style="font-size:12pt;color:#0f294a;margin:10pt 0 5pt;">Visualización de datos</h2>` +
+        `<img src="${imagen}" alt="${escaparTextoGraficaInforme(titulo)}" style="display:block;width:100%;height:auto;">` +
+        `<p style="font-size:8.5pt;color:#475569;margin-top:4pt;">${escaparTextoGraficaInforme(pie)} Fuente: datos estructurados del informe para el trimestre ${Number(resumen.trimestre) || "seleccionado"}.</p>` +
+        `</div>`;
+    } catch (error) {
+      console.error("No se pudo crear la gráfica del informe:", error);
+      return sinDatos("el navegador no pudo convertir los datos en una imagen. El resto del documento sí se exportó.");
+    }
+  }
+
   function obtenerAnexosSeleccionadosInforme() {
     const opciones = [
       ['inf-anexo-programacion', 'Matriz de programación y avance PAO del corte'],
@@ -8915,7 +9171,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     ];
   }
 
-  function construirInstruccionesEstructuraInforme(anexosSeleccionados, marcoNormativo = [], marcoEstrategico = []) {
+  function construirInstruccionesEstructuraInforme(
+    anexosSeleccionados,
+    marcoNormativo = [],
+    marcoEstrategico = [],
+    guiaBase = "",
+    enfoqueParticular = "",
+    tipoGrafica = ""
+  ) {
     const referenciasNormativas = marcoNormativo
       .map((referencia) => `${referencia.titulo}: ${referencia.descripcion}`)
       .join("\n");
@@ -8931,6 +9194,15 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       "5. GESTIÓN DE RIESGOS DEL SISTEMA: presenta como máximo 5 riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Para cada uno resume exposición, control clave y acción de contingencia; informa cuántos se omiten y remite al detalle completo de la matriz. No inventes controles ni des por mitigado un riesgo sin evidencia.",
       "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. No agregues ejecución presupuestaria.",
       `7. ÍNDICE DE ANEXOS: lista solo los anexos seleccionados y aclara que se imprimen/exportan por separado: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
+      `GUÍA BASE EDITORIAL INSTITUCIONAL (aplícalo a esta redacción):\n${guiaBase.trim()}`,
+      enfoqueParticular
+        ? `ENFOQUE PARTICULAR DE ESTE INFORME:\n${enfoqueParticular.trim()}`
+        : "No se indicó un enfoque particular para este informe.",
+      tipoGrafica === "cumplimiento_unidad"
+        ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
+        : tipoGrafica === "semaforo"
+          ? "La aplicación insertará una gráfica real de actividades por estado de semáforo, calculada desde el resumen estructurado. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
+          : "No se solicitó insertar una gráfica en este informe.",
       "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas."
     ].join("\n");
   }
@@ -9645,6 +9917,21 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     const btnIA = document.getElementById("btn-redactar-ia");
     const selectTrimestre = document.getElementById("inf-trimestre");
     const editorInforme = document.getElementById("informe-editor");
+    const btnGuardarGuia = document.getElementById("btn-guardar-guia-base-editorial");
+    const btnConfiguracion = document.querySelector('[data-tab="configuracion"]');
+
+    btnGuardarGuia?.addEventListener("click", guardarGuiaBaseEditorialInforme);
+    btnConfiguracion?.addEventListener("click", () => {
+      cargarGuiaBaseEditorialInforme().catch((error) => {
+        console.error("No se pudo cargar la guía editorial institucional:", error);
+      });
+    });
+    selectTrimestre?.addEventListener("change", () => {
+      window.resumenInformeGerencialActual = null;
+    });
+    document.getElementById("global-ciclo-select")?.addEventListener("change", () => {
+      window.resumenInformeGerencialActual = null;
+    });
 
     if (!btnIA || !editorInforme) return;
     const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
@@ -9661,6 +9948,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     btnIA.addEventListener("click", async () => {
       const trimestre = selectTrimestre ? selectTrimestre.value : "1";
       btnIA.disabled = true;
+      window.resumenInformeGerencialActual = null;
       const textoPrevioEditor = editorInforme.value || "";
       editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
 
@@ -9675,6 +9963,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         const trim = parseInt(selectTrimestre?.value || trimestre, 10);
         const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
         if (!cicloActual) throw new Error('Selecciona un ciclo PAO antes de redactar el informe.');
+        const guiaBase = await cargarGuiaBaseEditorialInforme();
+        if (typeof esAdminPlanificacion === "function"
+          && esAdminPlanificacion()
+          && document.getElementById("inf-guia-base-editorial")?.value.trim() !== guiaBase) {
+          throw new Error("Tienes cambios sin guardar en la guía base. Guárdalos antes de redactar el informe.");
+        }
 
         const [
           { data: evalData, error: evalError },
@@ -9709,6 +10003,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         }
 
         const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+        const tipoGrafica = document.getElementById("inf-grafica-tipo")?.value || "";
         const anexosSeleccionados = obtenerAnexosSeleccionadosInforme();
 
         resumenEstructurado = construirResumenGerencialEstructurado({
@@ -9721,6 +10016,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           anexosSeleccionados,
           enfoque: enfoqueUsuario,
         });
+        window.resumenInformeGerencialActual = resumenEstructurado;
 
         const evalParaPayload = resumenEstructurado.evaluacion_normalizada || evalData || [];
         const anioCiclo =
@@ -9736,10 +10032,15 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           institucion: "INS",
           fecha_entrega: fechaEntregaTexto,
           enfoque_especial: enfoqueUsuario,
+          guia_editorial_base: guiaBase,
+          visualizacion_solicitada: tipoGrafica || null,
           instrucciones_estructura: construirInstruccionesEstructuraInforme(
             anexosSeleccionados,
             resumenEstructurado.marco_normativo_referencial,
-            resumenEstructurado.marco_estrategico_referencial
+            resumenEstructurado.marco_estrategico_referencial,
+            guiaBase,
+            enfoqueUsuario,
+            tipoGrafica
           ),
           resumen_estructurado: resumenEstructurado,
           evaluacionOperativa: evalParaPayload,

@@ -1458,6 +1458,9 @@
             <button id="btn-descargar-word" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
+            <button id="btn-descargar-html" type="button" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5" aria-label="Descargar informe en formato HTML">
+              <i data-lucide="file-code-2" class="w-4 h-4"></i> Descargar HTML
+            </button>
           </div>
           <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full max-w-4xl rounded-lg border px-3 py-2 text-xs text-center"></p>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
@@ -8021,10 +8024,17 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       if (!document.getElementById('informe-editor').value.trim()) {
         return alert('Primero redacta el borrador ejecutivo del informe.');
       }
-      window.abrirSelectorFirmantesImpresion(descargarInformeGerencialWord);
+      window.abrirSelectorFirmantesImpresion((firmantes) => descargarInformeGerencial(firmantes, "doc"));
     });
 
-    function descargarInformeGerencialWord(firmantes) {
+    document.getElementById('btn-descargar-html').addEventListener('click', () => {
+      if (!document.getElementById('informe-editor').value.trim()) {
+        return alert('Primero redacta el borrador ejecutivo del informe.');
+      }
+      descargarInformeGerencial([], "html");
+    });
+
+    function descargarInformeGerencial(firmantes, formato = "doc") {
   const contenido = document.getElementById('informe-editor').value;
   if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
   const trimVal = document.getElementById('inf-trimestre')?.value || '1';
@@ -8218,6 +8228,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const visualizacionInformeHtml = construirGraficaInformeWord(
     document.getElementById("inf-grafica-tipo")?.value || ""
   );
+  const bloqueFirmantes = formato === "doc"
+    ? generarBloqueFirmantesImpresion(firmantes)
+    : "";
   const htmlDoc = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
 <head>
@@ -8270,7 +8283,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   ${cuerpoHtml}
   ${visualizacionInformeHtml}
 
-  ${generarBloqueFirmantesImpresion(firmantes)}
+  ${bloqueFirmantes}
 
   <div style="margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
     Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
@@ -8278,11 +8291,13 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 </body>
 </html>`;
 
-  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+  const blob = new Blob(['\ufeff', htmlDoc], {
+    type: formato === "html" ? "text/html;charset=utf-8" : "application/msword",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Informe_Gerencial_POA_INS_${anioVal}_T${trimVal}.doc`;
+  a.download = `Informe_Gerencial_POA_INS_${anioVal}_T${trimVal}.${formato}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

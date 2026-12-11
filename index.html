@@ -32,6 +32,23 @@
     #tab-riesgos table th:nth-child(2), #tab-riesgos table td:nth-child(2),
     #tab-riesgos table th:nth-child(6), #tab-riesgos table td:nth-child(6),
     #tab-riesgos table th:nth-child(9), #tab-riesgos table td:nth-child(9) { width: 16.67%; }
+    .help-tip { position: relative; display: inline-flex; vertical-align: middle; }
+    .help-tip-trigger {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.25rem; height: 1.25rem; border: 1px solid #cbd5e1;
+      border-radius: 9999px; background: #f1f5f9; color: #475569;
+      font-size: 0.7rem; font-weight: 700; cursor: help;
+    }
+    .help-tip-content {
+      position: absolute; z-index: 80; top: calc(100% + 0.5rem); right: 0;
+      width: 18rem; max-width: 80vw; padding: 0.75rem; border: 1px solid #334155;
+      border-radius: 0.75rem; background: #0f172a; color: #fff;
+      font-size: 0.7rem; font-weight: 400; line-height: 1.5; text-align: left;
+      box-shadow: 0 10px 20px rgb(15 23 42 / 20%);
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms ease;
+    }
+    .help-tip:hover .help-tip-content,
+    .help-tip:focus-within .help-tip-content { opacity: 1; visibility: visible; }
   </style>
  </head>
 <body class="min-h-screen flex flex-col">
@@ -1413,8 +1430,13 @@
       <section id="tab-informes" class="tab-content hidden space-y-5">
         <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
-            <p class="text-xs text-slate-500">Prepara un informe acumulativo para la Dirección, separando programación, ejecución, desviaciones y riesgos; los anexos se imprimen por separado.</p>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
+              <span class="help-tip">
+                <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la generación del informe">i</button>
+                <span role="tooltip" class="help-tip-content">El informe presenta programación, ejecución, desviaciones y riesgos. Si la IA no está disponible, el sistema intentará crear un borrador de respaldo con los datos consultados y avisará cuál modo utilizó.</span>
+              </span>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="inf-trimestre" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
@@ -1423,9 +1445,6 @@
               <option value="3">Tercer Trimestre (T3)</option>
               <option value="4">Cuarto Trimestre (T4)</option>
             </select>
-            <button id="btn-generar-informe" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="file-check-2" class="w-4 h-4"></i> Redactar Borrador Ejecutivo
-            </button>
             <button id="btn-redactar-ia" type="button" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-4 h-4"></i> Redactar con IA
             </button>
@@ -1433,13 +1452,15 @@
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
           </div>
-          <p class="w-full -mt-2 text-[11px] text-slate-500">
-            La extensión y paginación pueden variar según el contenido. Los listados completos se consultan en los módulos y anexos correspondientes.
-          </p>
+          <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full rounded-lg border px-3 py-2 text-xs"></p>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
-            <label for="inf-enfoque-ia" class="block text-xs font-semibold text-slate-700 mb-1.5">
-              Enfoque / Instrucciones especiales para la IA (opcional)
-            </label>
+            <div class="mb-1.5 flex items-center gap-2">
+              <label for="inf-enfoque-ia" class="text-xs font-semibold text-slate-700">Enfoque particular de este informe (opcional)</label>
+              <span class="help-tip">
+                <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre el enfoque particular">i</button>
+                <span role="tooltip" class="help-tip-content">Indica qué quieres destacar en este informe. Puedes solicitar análisis, comparaciones o una visualización; las cifras y recomendaciones se basarán en los datos disponibles.</span>
+              </span>
+            </div>
             <div class="flex flex-wrap items-center gap-2 mb-2">
               <button type="button" data-chip-enfoque="Resalta y detalla las acciones de ajuste necesarias para superar los retrasos." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
                 + Acciones ante retrasos
@@ -1454,22 +1475,39 @@
             <textarea id="inf-enfoque-ia" rows="2" placeholder="Ej.: Resalta y detalla las acciones de ajuste necesarias para superar los retrasos..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
             <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label for="inf-grafica-tipo" class="block text-xs font-semibold text-slate-700 mb-1">Gráfica para este informe</label>
+                <div class="mb-1 flex items-center gap-2">
+                  <label for="inf-solicitud-grafica" class="text-xs font-semibold text-slate-700">Solicitud libre de gráfica (opcional)</label>
+                  <span class="help-tip">
+                    <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre solicitudes de gráficas">i</button>
+                    <span role="tooltip" class="help-tip-content">Describe el tipo de gráfica, variables, período, agrupación y comparación que buscas. La IA recibirá la solicitud; la inserción automática en Word está disponible para los dos tipos de datos del selector contiguo. Para otros cruces, el informe podrá describir la recomendación, pero no dibujará datos que el sistema no tenga.</span>
+                  </span>
+                </div>
+                <textarea id="inf-solicitud-grafica" rows="2" maxlength="1000" placeholder="Ej.: barras horizontales de cumplimiento acumulado por unidad, ordenadas de menor a mayor..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
+              </div>
+              <div>
+                <div class="mb-1 flex items-center gap-2">
+                  <label for="inf-grafica-tipo" class="text-xs font-semibold text-slate-700">Gráfica visual para insertar en Word</label>
+                  <span class="help-tip">
+                    <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre gráficas automáticas">i</button>
+                    <span role="tooltip" class="help-tip-content">Elige una visualización que se calculará desde datos estructurados reales. Si no hay datos suficientes, el Word indicará que no pudo generarla.</span>
+                  </span>
+                </div>
                 <select id="inf-grafica-tipo" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
                   <option value="">No incluir gráfica</option>
                   <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades con menor avance)</option>
                   <option value="semaforo">Actividades por estado del semáforo</option>
                 </select>
-                <p class="mt-1 text-[10px] text-slate-500">Se insertará en el Word solo si hay datos numéricos suficientes; no se generan cifras artificiales.</p>
               </div>
-              <p role="status" class="self-center text-[11px] text-slate-600">
-                La guía base institucional se aplica automáticamente. Usa el enfoque particular para ajustar este informe.
-              </p>
             </div>
           </div>      
           <fieldset class="w-full border-t border-slate-200 pt-3">
-            <legend class="text-xs font-semibold text-slate-700">Índice de anexos para impresión por separado</legend>
-            <p class="text-[11px] text-slate-500 mt-1 mb-2">Selecciona los documentos que se anunciarán como anexos; este informe no los adjunta ni los genera.</p>
+            <legend class="text-xs font-semibold text-slate-700">
+              Índice de anexos para impresión por separado
+              <span class="help-tip ml-1">
+                <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre el índice de anexos">i</button>
+                <span role="tooltip" class="help-tip-content">Selecciona los documentos que se anunciarán como anexos. Este informe los lista, pero no los adjunta ni los genera.</span>
+              </span>
+            </legend>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <label class="inline-flex items-start gap-2"><input id="inf-anexo-programacion" type="checkbox" checked class="mt-0.5"><span>Matriz de programación y avance PAO del corte</span></label>
               <label class="inline-flex items-start gap-2"><input id="inf-anexo-justificaciones" type="checkbox" checked class="mt-0.5"><span>Justificaciones y medios de verificación del período</span></label>
@@ -1483,7 +1521,7 @@
           <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Vista Previa Editable del Informe Gerencial INS</label>
           <textarea id="informe-editor" rows="22"
             class="w-full p-5 rounded-xl border border-slate-300 text-sm font-serif leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-600"
-            placeholder="Selecciona el trimestre y presiona 'Redactar Borrador Ejecutivo' para generar el informe basado en los datos reales de Supabase..."></textarea>
+            placeholder="Selecciona el trimestre y presiona «Redactar con IA». Si la IA no está disponible, se preparará un borrador de respaldo con los datos consultados."></textarea>
         </div>
       </section>
 
@@ -1589,9 +1627,12 @@
           </div>
         </div>
         <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-3">
-          <div>
+          <div class="flex items-center gap-2">
             <h3 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h3>
-            <p class="mt-1 text-[11px] text-slate-500">Se incorpora en cada solicitud de informe. Solo Planificación puede modificar esta guía institucional.</p>
+            <span class="help-tip">
+              <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la guía base editorial">i</button>
+              <span role="tooltip" class="help-tip-content">La guía se incorpora en cada solicitud de informe. Solo Planificación puede editar la versión institucional; si no está disponible la tabla de configuración, se usará una copia local o la guía predeterminada con un aviso.</span>
+            </span>
           </div>
           <textarea id="inf-guia-base-editorial" rows="8" maxlength="5000" readonly
             class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800"
@@ -7962,70 +8003,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       }
     });
     
-    document.getElementById('btn-generar-informe').addEventListener('click', async () => {
-      const trim = parseInt(document.getElementById('inf-trimestre').value);
-      const editorInforme = document.getElementById('informe-editor');
-      const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
-      const boton = document.getElementById('btn-generar-informe');
-      if (!activeCicloId || !cicloObj) {
-        editorInforme.value = 'No se puede generar el informe: selecciona un ciclo PAO válido.';
-        return alert('No se puede generar el informe: selecciona un ciclo PAO válido.');
-      }
-
-      boton.disabled = true;
-      window.resumenInformeGerencialActual = null;
-      editorInforme.value = 'Consultando datos del ciclo PAO...';
-      try {
-        const [
-          { data: evalData, error: evalError },
-          { data: evData, error: evError }
-        ] = await Promise.all([
-          sb.from('vw_dashboard_operativo_anual')
-            .select('*')
-            .eq('ciclo_id', activeCicloId)
-            .eq('trimestre_corte', trim),
-          sb.from('evidencias_poa')
-            .select('*, actividades_poa(actividad)')
-            .eq('ciclo_id', activeCicloId)
-            .eq('trimestre', trim)
-        ]);
-        if (evalError || evError) {
-          const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join('; ');
-          throw new Error(`No se pudieron consultar todas las fuentes del informe: ${detalle}`);
-        }
-
-        const actIds = actividadesCache.map(a => a.id);
-        let productosCiclo = [];
-        if (actIds.length > 0) {
-          const { data: prodData, error: prodError } = await sb.from('productos_poa')
-            .select('*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)')
-            .in('actividad_poa_id', actIds);
-          if (prodError) throw new Error('No se pudieron consultar los productos del ciclo: ' + prodError.message);
-          productosCiclo = prodData || [];
-        }
-
-        const resumenEstructurado = construirResumenGerencialEstructurado({
-          trim,
-          cicloId: activeCicloId,
-          evalData: evalData || [],
-          evData: evData || [],
-          productosCiclo,
-          riesgosCiclo: typeof riesgosCache !== "undefined" ? riesgosCache : [],
-          anexosSeleccionados: obtenerAnexosSeleccionadosInforme(),
-        });
-        window.resumenInformeGerencialActual = resumenEstructurado;
-        editorInforme.value = construirBorradorRespaldoGerencial(
-          resumenEstructurado,
-          new Date().toLocaleDateString('es-SV')
-        );
-      } catch (error) {
-        editorInforme.value = `No se pudo generar el informe: ${error.message}`;
-        alert(editorInforme.value);
-      } finally {
-        boton.disabled = false;
-      }
-    });
-
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
       if (!document.getElementById('informe-editor').value.trim()) {
         return alert('Primero redacta el borrador ejecutivo del informe.');
@@ -8872,15 +8849,36 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
   </script>
   <script>
+  const GUIA_BASE_EDITORIAL_PREDETERMINADA = `Redacta con tono profesional, institucional, objetivo y analítico, propio de la Jefatura de Planificación del INS y con enfoque de ingeniería industrial: gestión por resultados, procesos, indicadores, análisis de brechas y mejora continua.
+
+Explica el contexto de cada hallazgo con período, meta, resultado, cobertura y fuente disponibles. Analiza su relevancia para los objetivos institucionales, las causas documentadas, sus consecuencias y los datos faltantes. Distingue hechos comprobados de hipótesis y no inventes causas, responsables, plazos ni resultados.
+
+Formula conclusiones vinculadas a la evidencia y recomendaciones accionables. Distingue las decisiones que corresponden a las autoridades de las acciones del equipo técnico. Para cada iniciativa, indica el problema que atiende, la acción concreta, el responsable por función (si no está identificado, señala que debe asignarse), el plazo sugerido, el indicador de seguimiento, la evidencia esperada y las dependencias o riesgos relevantes. Prioriza por impacto, urgencia y factibilidad.
+
+Usa lenguaje claro y directo, evita repeticiones, generalidades y recomendaciones vagas como «dar seguimiento» sin especificar qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
+
+Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. La gráfica solicitada para cada informe se insertará a partir de datos estructurados del sistema.`;
+  const GUIA_BASE_EDITORIAL_LOCAL_KEY = "ins_guia_editorial_informe_local";
   let guiaBaseEditorialInforme = "";
   let guiaBaseEditorialInformeCargada = false;
+  let guiaBaseEditorialInformeFuente = "sin_cargar";
+  let guiaBaseEditorialInformeError = "";
+
+  function obtenerAvisoGuiaBaseEditorial() {
+    if (guiaBaseEditorialInformeFuente === "supabase") return "";
+    const problema = guiaBaseEditorialInformeError
+      ? ` Detalle de sincronización: ${guiaBaseEditorialInformeError}`
+      : "";
+    return `Se usó una guía ${guiaBaseEditorialInformeFuente === "local" ? "guardada solo en este navegador" : "predeterminada"}. Aplica la migración de guía editorial en Supabase para compartirla institucionalmente.${problema}`;
+  }
 
   async function cargarGuiaBaseEditorialInforme() {
     const textarea = document.getElementById("inf-guia-base-editorial");
     const estado = document.getElementById("inf-guia-base-estado");
     const botonGuardar = document.getElementById("btn-guardar-guia-base-editorial");
-    try {
-      if (!guiaBaseEditorialInformeCargada) {
+    const primeraCarga = !guiaBaseEditorialInformeCargada;
+    if (!guiaBaseEditorialInformeCargada) {
+      try {
         const { data, error } = await sb
           .from("informe_guia_editorial")
           .select("guia_base, actualizado_en")
@@ -8889,31 +8887,51 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         if (error) throw new Error(error.message);
         if (!data?.guia_base) throw new Error("No existe la guía base. Verifica que la migración de guía editorial esté aplicada.");
         guiaBaseEditorialInforme = data.guia_base;
+        guiaBaseEditorialInformeFuente = "supabase";
         guiaBaseEditorialInformeCargada = true;
+      } catch (error) {
+        guiaBaseEditorialInformeError = error.message;
+        let guiaLocal = "";
+        try {
+          guiaLocal = localStorage.getItem(GUIA_BASE_EDITORIAL_LOCAL_KEY) || "";
+        } catch (storageError) {
+          guiaBaseEditorialInformeError += `; no se pudo leer almacenamiento local: ${storageError.message}`;
+        }
+        guiaBaseEditorialInforme = guiaLocal || GUIA_BASE_EDITORIAL_PREDETERMINADA;
+        guiaBaseEditorialInformeFuente = guiaLocal ? "local" : "predeterminada";
+        guiaBaseEditorialInformeCargada = true;
+        if (!guiaLocal) {
+          try {
+            localStorage.setItem(GUIA_BASE_EDITORIAL_LOCAL_KEY, guiaBaseEditorialInforme);
+            guiaBaseEditorialInformeFuente = "local";
+          } catch (storageError) {
+            guiaBaseEditorialInformeError += `; no se pudo guardar la guía local: ${storageError.message}`;
+          }
+        }
       }
 
-      const puedeEditar = typeof esAdminPlanificacion === "function" && esAdminPlanificacion();
-      if (textarea) {
-        textarea.value = guiaBaseEditorialInforme;
-        textarea.readOnly = !puedeEditar;
-        textarea.classList.toggle("bg-slate-50", !puedeEditar);
-        textarea.classList.toggle("bg-white", puedeEditar);
-      }
-      if (botonGuardar) botonGuardar.classList.toggle("hidden", !puedeEditar);
-      if (estado) {
-        estado.textContent = puedeEditar
-          ? "Guía base cargada. Guarda los cambios antes de generar otro informe."
-          : "Guía base institucional cargada.";
-        estado.className = "text-[11px] text-slate-600";
-      }
-      return guiaBaseEditorialInforme;
-    } catch (error) {
-      if (estado) {
-        estado.textContent = `No se pudo cargar la guía base: ${error.message}`;
-        estado.className = "text-[11px] text-rose-700";
-      }
-      throw new Error("No se pudo cargar la guía editorial institucional: " + error.message);
     }
+
+    const puedeEditar = typeof esAdminPlanificacion === "function" && esAdminPlanificacion();
+    if (textarea && primeraCarga) {
+      textarea.value = guiaBaseEditorialInforme;
+      textarea.readOnly = !puedeEditar;
+      textarea.classList.toggle("bg-slate-50", !puedeEditar);
+      textarea.classList.toggle("bg-white", puedeEditar);
+    }
+    if (botonGuardar) botonGuardar.classList.toggle("hidden", !puedeEditar);
+    if (estado) {
+      if (guiaBaseEditorialInformeFuente === "supabase") {
+        estado.textContent = puedeEditar
+          ? "Guía institucional sincronizada. Guarda los cambios antes de generar otro informe."
+          : "Guía base institucional sincronizada.";
+        estado.className = "text-[11px] text-slate-600";
+      } else {
+        estado.textContent = obtenerAvisoGuiaBaseEditorial();
+        estado.className = "text-[11px] text-amber-700";
+      }
+    }
+    return guiaBaseEditorialInforme;
   }
 
   async function guardarGuiaBaseEditorialInforme() {
@@ -8945,22 +8963,54 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       if (error) throw new Error(error.message);
       guiaBaseEditorialInforme = data.guia_base;
       guiaBaseEditorialInformeCargada = true;
+      guiaBaseEditorialInformeFuente = "supabase";
+      guiaBaseEditorialInformeError = "";
+      try {
+        localStorage.removeItem(GUIA_BASE_EDITORIAL_LOCAL_KEY);
+      } catch (storageError) {
+        console.warn("No se pudo eliminar la copia local antigua de la guía:", storageError.message);
+      }
       if (estado) {
-        estado.textContent = "Guía base guardada. Se aplicará a las próximas generaciones.";
+        estado.textContent = "Guía institucional guardada y sincronizada. Se aplicará a las próximas generaciones.";
         estado.className = "text-[11px] text-emerald-700";
       }
     } catch (error) {
-      if (estado) {
-        estado.textContent = `No se pudo guardar la guía base: ${error.message}`;
-        estado.className = "text-[11px] text-rose-700";
+      try {
+        localStorage.setItem(GUIA_BASE_EDITORIAL_LOCAL_KEY, guiaBase);
+        guiaBaseEditorialInforme = guiaBase;
+        guiaBaseEditorialInformeCargada = true;
+        guiaBaseEditorialInformeFuente = "local";
+        guiaBaseEditorialInformeError = error.message;
+        if (estado) {
+          estado.textContent = `Guía guardada solo en este navegador. No se pudo sincronizar con Supabase: ${error.message}. Aplica la migración para compartirla institucionalmente.`;
+          estado.className = "text-[11px] text-amber-700";
+        }
+      } catch (storageError) {
+        if (estado) {
+          estado.textContent = `No se pudo guardar la guía: ${error.message}; tampoco se pudo guardar localmente: ${storageError.message}`;
+          estado.className = "text-[11px] text-rose-700";
+        }
+        alert("No se pudo guardar la guía editorial: " + error.message + ". " + storageError.message);
       }
-      alert("No se pudo guardar la guía editorial: " + error.message);
     } finally {
       if (boton) {
         boton.disabled = false;
         boton.textContent = "Guardar guía base";
       }
     }
+  }
+
+  function mostrarEstadoInformeIA(modo, mensaje) {
+    const estado = document.getElementById("estado-informe-ia");
+    if (!estado) return;
+    const estilos = {
+      procesando: "border-sky-200 bg-sky-50 text-sky-900",
+      exito: "border-emerald-200 bg-emerald-50 text-emerald-900",
+      respaldo: "border-amber-200 bg-amber-50 text-amber-900",
+      error: "border-rose-200 bg-rose-50 text-rose-900",
+    };
+    estado.textContent = mensaje;
+    estado.className = `w-full rounded-lg border px-3 py-2 text-xs ${estilos[modo] || estilos.error}`;
   }
 
   function escaparTextoGraficaInforme(valor) {
@@ -9177,7 +9227,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     marcoEstrategico = [],
     guiaBase = "",
     enfoqueParticular = "",
-    tipoGrafica = ""
+    tipoGrafica = "",
+    solicitudGrafica = ""
   ) {
     const referenciasNormativas = marcoNormativo
       .map((referencia) => `${referencia.titulo}: ${referencia.descripcion}`)
@@ -9198,6 +9249,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       enfoqueParticular
         ? `ENFOQUE PARTICULAR DE ESTE INFORME:\n${enfoqueParticular.trim()}`
         : "No se indicó un enfoque particular para este informe.",
+      solicitudGrafica
+        ? `SOLICITUD LIBRE DE VISUALIZACIÓN:\n${solicitudGrafica.trim()}\nUsa solo variables presentes en los datos recibidos. Si la combinación solicitada no está disponible, indícalo y recomienda una alternativa sin inventar cifras. Integra la respuesta en la estructura existente; la inserción de imagen en Word está limitada al tipo seleccionado en el control de gráfica automática.`
+        : "No se indicó una solicitud libre de visualización.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
         : tipoGrafica === "semaforo"
@@ -9935,6 +9989,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
     if (!btnIA || !editorInforme) return;
     const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
+    const inputSolicitudGrafica = document.getElementById("inf-solicitud-grafica");
     document.querySelectorAll(".chip-enfoque-ia").forEach((chip) => {
       chip.addEventListener("click", () => {
         if (!inputEnfoqueIA) return;
@@ -9947,10 +10002,13 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
     btnIA.addEventListener("click", async () => {
       const trimestre = selectTrimestre ? selectTrimestre.value : "1";
+      const htmlOriginalBoton = btnIA.innerHTML;
       btnIA.disabled = true;
+      btnIA.setAttribute("aria-busy", "true");
+      btnIA.innerHTML = `<span class="inline-block animate-spin mr-1">⏳</span> Preparando informe...`;
       window.resumenInformeGerencialActual = null;
       const textoPrevioEditor = editorInforme.value || "";
-      editorInforme.value = `Generando borrador ejecutivo con IA para el Trimestre ${trimestre} (modo solo lectura)...`;
+      mostrarEstadoInformeIA("procesando", `Consultando los datos del trimestre ${trimestre} y solicitando la redacción con IA...`);
 
       let resumenEstructurado = null;
       let fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
@@ -9999,11 +10057,13 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         const riesgosCiclo = typeof riesgosCache !== "undefined" ? riesgosCache : [];
         if (!evalData?.length && !actIds.length && !productosCiclo.length && !evData?.length && !riesgosCiclo.length) {
           editorInforme.value = `No se encontraron evaluaciones, actividades, productos ni evidencias para el ciclo y trimestre seleccionados.`;
+          mostrarEstadoInformeIA("error", "No hay datos fuente suficientes para generar un informe o un borrador de respaldo.");
           return;
         }
 
         const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
         const tipoGrafica = document.getElementById("inf-grafica-tipo")?.value || "";
+        const solicitudGrafica = inputSolicitudGrafica ? inputSolicitudGrafica.value.trim() : "";
         const anexosSeleccionados = obtenerAnexosSeleccionadosInforme();
 
         resumenEstructurado = construirResumenGerencialEstructurado({
@@ -10034,13 +10094,15 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           enfoque_especial: enfoqueUsuario,
           guia_editorial_base: guiaBase,
           visualizacion_solicitada: tipoGrafica || null,
+          solicitud_grafica: solicitudGrafica,
           instrucciones_estructura: construirInstruccionesEstructuraInforme(
             anexosSeleccionados,
             resumenEstructurado.marco_normativo_referencial,
             resumenEstructurado.marco_estrategico_referencial,
             guiaBase,
             enfoqueUsuario,
-            tipoGrafica
+            tipoGrafica,
+            solicitudGrafica
           ),
           resumen_estructurado: resumenEstructurado,
           evaluacionOperativa: evalParaPayload,
@@ -10083,21 +10145,40 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           resumenEstructurado.marco_normativo_referencial
         )) {
           editorInforme.value = limpiarTextoAntesDeSeccion1(borradorIA);
+          const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+          mostrarEstadoInformeIA(
+            "exito",
+            `Informe redactado con IA.${avisoGuia ? ` ${avisoGuia}` : ""}`
+          );
         } else {
           const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
-          editorInforme.value = borradorIA
-            ? `${borradorEstandarizado}\n\n[La respuesta de IA no respetó la estructura o el número de conclusiones/recomendaciones; se aplicó el borrador estandarizado de respaldo.]`
-            : borradorEstandarizado;
+          editorInforme.value = borradorEstandarizado;
+          mostrarEstadoInformeIA(
+            "respaldo",
+            `La IA respondió, pero el resultado no cumplió la estructura requerida. Se generó un borrador de respaldo con los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
+          );
         }
       } catch (error) {
         const respaldo = resumenEstructurado
           ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
           : "";
-        editorInforme.value = respaldo
-          ? `${respaldo}\n\n[Nota: Se mostró el borrador estructurado de respaldo porque la IA reportó: ${error?.message || error}]`
-          : `No se pudo redactar el informe con IA: ${error?.message || error}`;
+        if (respaldo) {
+          editorInforme.value = respaldo;
+          mostrarEstadoInformeIA(
+            "respaldo",
+            `No se pudo completar la redacción con IA (${error?.message || error}). Se generó un borrador de respaldo a partir de los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
+          );
+        } else {
+          mostrarEstadoInformeIA(
+            "error",
+            `No se pudo consultar la información necesaria para generar el informe o el respaldo: ${error?.message || error}`
+          );
+        }
       } finally {
         btnIA.disabled = false;
+        btnIA.removeAttribute("aria-busy");
+        btnIA.innerHTML = htmlOriginalBoton;
+        window.renderIconsSafe();
       }
     });
   });

@@ -975,8 +975,9 @@
               <i data-lucide="trash-2" class="w-4 h-4"></i> Limpiar Módulo
             </button>
             <button type="button" id="btn-exportar-foda" onclick="imprimirExportarFoda()"
+              title="Imprimir o guardar como PDF; el documento puede ocupar varias páginas"
               class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / Exportar FODA-CAME
+              <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / Guardar PDF FODA-CAME
             </button>
             <button type="button" id="btn-oficializar-foda" onclick="oficializarFodaCame()"
               class="hidden px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold transition">
@@ -1358,7 +1359,7 @@
             <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
               <div class="text-[10px] font-bold uppercase text-sky-800">Cumplimiento Simple</div>
               <div id="cubo-kpi-simple" class="text-2xl font-bold text-sky-700 mt-0.5">0.0%</div>
-              <div class="text-[11px] text-sky-600">Promedio acotado</div>
+              <div id="cubo-kpi-simple-detalle" class="text-[11px] text-sky-600">Promedio por actividad, acotado al 100%</div>
             </div>
             <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 col-span-2 sm:col-span-1">
               <div class="text-[10px] font-bold uppercase text-indigo-800">Cumplimiento Ponderado</div>
@@ -1366,6 +1367,9 @@
               <div class="text-[11px] text-indigo-600">Según peso gerencial</div>
             </div>
           </div>
+          <p role="status" class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Advertencia: las sumas de programación y ejecución pueden combinar porcentajes de actividades con cantidades de productos; no las interpretes como totales institucionales comparables.
+          </p>
         </div>
 
         <!-- Tabla Dinámica + Gráfico Comparativo -->
@@ -1410,7 +1414,7 @@
         <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
-            <p class="text-xs text-slate-500">Redacta automáticamente el informe ejecutivo para la Dirección del INS con desglose por categorías de producto.</p>
+            <p class="text-xs text-slate-500">Prepara un informe acumulativo para la Dirección, separando programación, ejecución, desviaciones y riesgos; los anexos se imprimen por separado.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="inf-trimestre" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
@@ -1429,6 +1433,9 @@
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Documento (.doc)
             </button>
           </div>
+          <p class="w-full -mt-2 text-[11px] text-slate-500">
+            La extensión y paginación pueden variar según el contenido. Los listados completos se consultan en los módulos y anexos correspondientes.
+          </p>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
             <label for="inf-enfoque-ia" class="block text-xs font-semibold text-slate-700 mb-1.5">
               Enfoque / Instrucciones especiales para la IA (opcional)
@@ -1446,6 +1453,17 @@
             </div>
             <textarea id="inf-enfoque-ia" rows="2" placeholder="Ej.: Resalta y detalla las acciones de ajuste necesarias para superar los retrasos..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
           </div>      
+          <fieldset class="w-full border-t border-slate-200 pt-3">
+            <legend class="text-xs font-semibold text-slate-700">Índice de anexos para impresión por separado</legend>
+            <p class="text-[11px] text-slate-500 mt-1 mb-2">Selecciona los documentos que se anunciarán como anexos; este informe no los adjunta ni los genera.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="inline-flex items-start gap-2"><input id="inf-anexo-programacion" type="checkbox" checked class="mt-0.5"><span>Matriz de programación y avance PAO del corte</span></label>
+              <label class="inline-flex items-start gap-2"><input id="inf-anexo-justificaciones" type="checkbox" checked class="mt-0.5"><span>Justificaciones y medios de verificación del período</span></label>
+              <label class="inline-flex items-start gap-2"><input id="inf-anexo-foda" type="checkbox" checked class="mt-0.5"><span>Matriz FODA-CAME vigente</span></label>
+              <label class="inline-flex items-start gap-2"><input id="inf-anexo-riesgos" type="checkbox" checked class="mt-0.5"><span>Matriz de riesgos del ciclo, incluido soborno cuando aplique</span></label>
+              <label class="inline-flex items-start gap-2"><input id="inf-anexo-consultas" type="checkbox" checked class="mt-0.5"><span>Tabulados o resultados del módulo Consultas</span></label>
+            </div>
+          </fieldset>
         </div>
         <div class="bg-white p-6 rounded-xl card-shadow border border-slate-200">
           <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Vista Previa Editable del Informe Gerencial INS</label>
@@ -7212,7 +7230,8 @@ function esReferenteEnEjecucion() {
               border-radius: 6px;
               padding: 12px;
               background: #ffffff;
-              page-break-inside: avoid;
+              break-inside: auto;
+              page-break-inside: auto;
             }
             .box h3 {
               margin: 0 0 8px;
@@ -7274,6 +7293,7 @@ function esReferenteEnEjecucion() {
                 background: #ffffff !important;
               }
               .grid {
+                display: block !important;
                 margin-bottom: 12px !important;
               }
               .salto-pagina {
@@ -7284,6 +7304,11 @@ function esReferenteEnEjecucion() {
               .came {
                 border-color: #000000 !important;
                 background: #ffffff !important;
+              }
+              .box {
+                break-inside: auto !important;
+                page-break-inside: auto !important;
+                margin-bottom: 12px !important;
               }
               .header {
                 border-bottom: 2px solid #000000 !important;
@@ -7882,8 +7907,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
             "Sintetiza los aportes de cada cuadrante en entre 3 y 6 factores respaldados por la información recibida; no inventes factores. " +
             "Ordena cada lista de mayor a menor impacto potencial y relevancia institucional, asignando los códigos en ese orden. " +
             "Si hay más de 6 factores válidos, conserva solo los 6 de mayor prioridad. " +
-            "Para el análisis CAME, genera exactamente 3 estrategias cruzadas concisas (máximo 2 líneas cada una) " +
-            "para cada uno de los 4 cruces: 3 estrategias FO (Ofensivas), 3 estrategias DO (Reorientación), " +
+            "Para el análisis CAME, genera exactamente 3 estrategias cruzadas por cada uno de los 4 cruces, " +
+            "con el nivel de detalle necesario para explicarlas, sin límite de palabras o líneas: " +
+            "3 estrategias FO (Ofensivas), 3 estrategias DO (Reorientación), " +
             "3 estrategias FA (Defensivas) y 3 estrategias DA (Supervivencia), citando los códigos (ej. F1+O2) " +
             "y sin referencias presupuestarias. Devuelve JSON con arreglos fortaleza, oportunidad, debilidad y amenaza, " +
             "y un campo resumen_came.",
@@ -7909,110 +7935,64 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     
     document.getElementById('btn-generar-informe').addEventListener('click', async () => {
       const trim = parseInt(document.getElementById('inf-trimestre').value);
-      const { data: evalData } = await sb.from('vw_dashboard_operativo_anual')
-        .select('*')
-        .eq('ciclo_id', activeCicloId)
-        .eq('trimestre_corte', trim);
-
-      const { data: evData } = await sb.from('evidencias_poa')
-        .select('*, actividades_poa(actividad)')
-        .eq('ciclo_id', activeCicloId)
-        .eq('trimestre', trim);
-
-      const actIds = actividadesCache.map(a => a.id);
-      let productosCiclo = [];
-      if (actIds.length > 0) {
-        const { data: prodData } = await sb.from('productos_poa')
-          .select('*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)')
-          .in('actividad_poa_id', actIds);
-        productosCiclo = prodData || [];
+      const editorInforme = document.getElementById('informe-editor');
+      const cicloObj = ciclosList.find(c => String(c.id) === String(activeCicloId));
+      const boton = document.getElementById('btn-generar-informe');
+      if (!activeCicloId || !cicloObj) {
+        editorInforme.value = 'No se puede generar el informe: selecciona un ciclo PAO válido.';
+        return alert('No se puede generar el informe: selecciona un ciclo PAO válido.');
       }
 
-      const actMapInf = new Map(actividadesCache.map(a => [a.id, a]));
-      const rows = (evalData || []).map(r => {
-        const actObj = actMapInf.get(r.actividad_id);
-        if (!actObj) {
-          return { ...r, semaforo_calculado: r.semaforo_calculado === 'Finalizada' ? 'En curso' : r.semaforo_calculado };
+      boton.disabled = true;
+      editorInforme.value = 'Consultando datos del ciclo PAO...';
+      try {
+        const [
+          { data: evalData, error: evalError },
+          { data: evData, error: evError }
+        ] = await Promise.all([
+          sb.from('vw_dashboard_operativo_anual')
+            .select('*')
+            .eq('ciclo_id', activeCicloId)
+            .eq('trimestre_corte', trim),
+          sb.from('evidencias_poa')
+            .select('*, actividades_poa(actividad)')
+            .eq('ciclo_id', activeCicloId)
+            .eq('trimestre', trim)
+        ]);
+        if (evalError || evError) {
+          const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join('; ');
+          throw new Error(`No se pudieron consultar todas las fuentes del informe: ${detalle}`);
         }
-        const evalIrrev = evaluarEstadoIrreversibleAlCorte(actObj, trim, r);
-        return {
-          ...r,
-          semaforo_calculado: evalIrrev.semaforo,
-          pct_anual_al_corte: evalIrrev.pctAnualAlCorte
-        };
-      });
 
-      const anio = rows[0]?.anio || '2026';
-      const validas = rows.filter(r => r.pct_cumplimiento_corte !== null);
-      const avgAcotado = validas.length ? (validas.reduce((a, b) => a + Number(b.pct_cumplimiento_corte_acotado), 0) / validas.length).toFixed(1) : '0.0';
-      const finalizadasAnual = rows.filter(r => r.semaforo_calculado === 'Finalizada');
-      const enCursoCorte = rows.filter(r => r.semaforo_calculado === 'En curso');
-      const retrasadas = rows.filter(r => ['Con retraso', 'En atención'].includes(r.semaforo_calculado));
+        const actIds = actividadesCache.map(a => a.id);
+        let productosCiclo = [];
+        if (actIds.length > 0) {
+          const { data: prodData, error: prodError } = await sb.from('productos_poa')
+            .select('*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)')
+            .in('actividad_poa_id', actIds);
+          if (prodError) throw new Error('No se pudieron consultar los productos del ciclo: ' + prodError.message);
+          productosCiclo = prodData || [];
+        }
 
-      let texto = `INSTITUTO NACIONAL DE SALUD (INS)\n`;
-      texto += `EVALUACIÓN DEL PLAN ANUAL OPERATIVO ${anio} — TRIMESTRE ${trim}\n`;
-      texto += `Elaborado por: Unidad de Planificación y Calidad INS - MINSAL\n`;
-      texto += `========================================================================\n\n`;
-      texto += `1. INTRODUCCIÓN Y RESUMEN EJECUTIVO\n`;
-      texto += `Durante el Trimestre ${trim} de ${anio}, el Instituto Nacional de Salud (INS) dio seguimiento a ${rows.length} actividades estratégicas y operativas alineadas al PEI MINSAL 2026–2030. El índice de ejecución promedio acotado al corte (evitando distorsiones por sobre-demanda epidemiológica) alcanzó el ${avgAcotado}%, registrando ${finalizadasAnual.length} actividades finalizadas al 100% de su meta anual, ${enCursoCorte.length} actividades en curso conforme a su programación trimestral y ${retrasadas.length} en seguimiento por ajuste o reprogramación.\n\n`;
-
-      texto += `2. PRINCIPALES AVANCES POR UNIDAD ORGANIZATIVA\n`;
-      const unidadesUnicas = [...new Set(rows.map(r => r.unidad_ins))];
-      unidadesUnicas.forEach(u => {
-        const actsU = rows.filter(r => r.unidad_ins === u);
-        texto += `• ${u} (${actsU.length} actividades):\n`;
-        actsU.forEach(a => {
-          const avanceAnualTxt = a.pct_anual_al_corte !== undefined ? `; avance anual: ${a.pct_anual_al_corte.toFixed(1)}%` : '';
-          texto += `  - ${a.actividad}: Ejecución acumulada al corte de ${a.pct_cumplimiento_corte ?? 0}%${avanceAnualTxt} (${a.semaforo_calculado}).\n`;
+        const resumenEstructurado = construirResumenGerencialEstructurado({
+          trim,
+          cicloId: activeCicloId,
+          evalData: evalData || [],
+          evData: evData || [],
+          productosCiclo,
+          riesgosCiclo: typeof riesgosCache !== "undefined" ? riesgosCache : [],
+          anexosSeleccionados: obtenerAnexosSeleccionadosInforme(),
         });
-      });
-
-      texto += `\n3. DESGLOSE TÉCNICO DE ENTREGABLES POR ÁREA Y TIPO DE PRODUCTO\n`;
-      if (productosCiclo.length > 0) {
-        const mapArea = {};
-        productosCiclo.forEach(p => {
-          const tp = p.catalogo_tipos_producto || { nombre: 'Producto General INS', unidad_medida_default: 'unidades' };
-          const area = inferirCategoriaProducto(tp);
-          const tipoNombre = tp.nombre;
-          if (!mapArea[area]) mapArea[area] = {};
-          if (!mapArea[area][tipoNombre]) {
-            mapArea[area][tipoNombre] = { progAcum: 0, realAcum: 0, progAnual: 0, unidad: tp.unidad_medida_default || 'entregables', count: 0 };
-          }
-          for (let t = 1; t <= trim; t++) {
-            mapArea[area][tipoNombre].progAcum += Number(p['prog_num_t' + t] || 0);
-            mapArea[area][tipoNombre].realAcum += Number(p['real_num_t' + t] || 0);
-          }
-          mapArea[area][tipoNombre].progAnual += (Number(p.prog_num_t1)||0) + (Number(p.prog_num_t2)||0) + (Number(p.prog_num_t3)||0) + (Number(p.prog_num_t4)||0);
-          mapArea[area][tipoNombre].count += 1;
-        });
-
-        Object.keys(mapArea).sort().forEach(area => {
-          texto += `• Área: ${area}\n`;
-          Object.keys(mapArea[area]).sort().forEach(tipo => {
-            const st = mapArea[area][tipo];
-            const pct = st.progAcum > 0 ? ((st.realAcum / st.progAcum) * 100).toFixed(1) : '0.0';
-            texto += `  - ${tipo}: ${st.realAcum} realizados de ${st.progAcum} programados al T${trim} (${pct}% de ejecución al corte; meta anual: ${st.progAnual} ${st.unidad}).\n`;
-          });
-        });
-      } else {
-        texto += `• No se registraron productos desagregados en las actividades del ciclo actual.\n`;
+        editorInforme.value = construirBorradorRespaldoGerencial(
+          resumenEstructurado,
+          new Date().toLocaleDateString('es-SV')
+        );
+      } catch (error) {
+        editorInforme.value = `No se pudo generar el informe: ${error.message}`;
+        alert(editorInforme.value);
+      } finally {
+        boton.disabled = false;
       }
-
-      texto += `\n4. GESTIÓN DE DESVIACIONES, JUSTIFICACIONES Y ACCIONES CORRECTIVAS (AUDITORÍA)\n`;
-      const justificaciones = (evData || []).filter(e => e.categoria !== 'evidencia_cumplimiento');
-      if (justificaciones.length > 0) {
-        justificaciones.forEach(j => {
-          texto += `• [${j.actividades_poa?.actividad || 'Actividad'}] Causa: ${j.causa_retraso_tipificada || 'Técnica'}. ${j.descripcion_narrativa}\n`;
-        });
-      } else {
-        texto += `• No se reportaron desviaciones críticas sin respaldo documental en el trimestre evaluado.\n`;
-      }
-
-      texto += `\n5. CONCLUSIONES Y RECOMENDACIONES\n`;
-      texto += `• Mantener el monitoreo mensual de productos críticos y asegurar el cierre oportuno de registros antes de los cortes DIRPLAN MINSAL.\n`;
-      texto += `• Documentar en la bóveda institucional toda reprogramación derivada de disposiciones ministeriales o emergencias sanitarias.\n`;
-
-      document.getElementById('informe-editor').value = texto;
     });
 
     document.getElementById('btn-descargar-word').addEventListener('click', () => {
@@ -8025,7 +8005,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     function descargarInformeGerencialWord(firmantes) {
   const contenido = document.getElementById('informe-editor').value;
   if (!contenido.trim()) return alert('Primero redacta el borrador ejecutivo del informe.');
-
   const trimVal = document.getElementById('inf-trimestre')?.value || '1';
   const anioElemento =
     document.getElementById('inf-anio')?.value ||
@@ -8135,10 +8114,15 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         if (!esSeparadorTabla(filaActual)) {
           const celdas = parsearFilaTabla(filaActual);
           const bgFila = idxFila % 2 === 1 ? ' background-color:#f8fafc;' : '';
+          const esTablaDatosGenerales = headers[0]?.toLocaleLowerCase('es') === 'dato'
+            && headers[1]?.toLocaleLowerCase('es') === 'información';
           filasHtml += `<tr style="page-break-inside:avoid;${bgFila}">\n`;
           for (let c = 0; c < headers.length; c++) {
             const valCelda = celdas[c] ?? '';
-            filasHtml += `<td style="border:1px solid #cbd5e1; padding:3px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; vertical-align:top; font-size:9.5pt; line-height:1.15;"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; line-height:1.15; font-size:9.5pt;">${formatearInline(valCelda)}</p></td>\n`;
+            const estiloEtiqueta = esTablaDatosGenerales && c === 0
+              ? ' background-color:#eff6fb; font-weight:bold; width:24%;'
+              : '';
+            filasHtml += `<td style="border:1px solid #cbd5e1; padding:3px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; vertical-align:top; font-size:8.5pt; line-height:1.15;${estiloEtiqueta}"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; line-height:1.15; font-size:8.5pt;">${formatearInline(valCelda)}</p></td>\n`;
           }
           filasHtml += '</tr>\n';
           idxFila++;
@@ -8149,12 +8133,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const thHtml = headers
         .map(
           (h) =>
-            `<th style="border:1px solid #0f294a; background-color:#0f294a; color:#ffffff; padding:4px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; text-align:left; font-size:9.5pt; line-height:1.15; font-weight:bold;"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; color:#ffffff; line-height:1.15; font-size:9.5pt; font-weight:bold;">${formatearInline(h)}</p></th>`
+            `<th style="border:1px solid #0f294a; background-color:#0f294a; color:#ffffff; padding:4px 6px; margin:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; text-align:left; font-size:8.5pt; line-height:1.15; font-weight:bold;"><p style="margin:0; margin-top:0; margin-bottom:0; mso-margin-top-alt:0; mso-margin-bottom-alt:0; padding:0; color:#ffffff; line-height:1.15; font-size:8.5pt; font-weight:bold;">${formatearInline(h)}</p></th>`
         )
         .join('\n');
 
       cuerpoHtml += `
-<table style="width:100%; border-collapse:collapse; margin-top:6pt; margin-bottom:0; mso-table-lspace:0pt; mso-table-rspace:0pt;">
+<table style="width:100%; border-collapse:collapse; margin-top:4pt; margin-bottom:0; mso-table-lspace:0pt; mso-table-rspace:0pt; table-layout:fixed;">
   <thead>
     <tr>${thHtml}</tr>
   </thead>
@@ -8169,7 +8153,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     if (/^>\s*/.test(linea)) {
       cerrarLista();
       const textoCita = linea.replace(/^>\s*/, '');
-      cuerpoHtml += `<p style="margin-top:0; margin-bottom:6pt; margin-left:10pt; padding-left:7pt; border-left:2pt solid #94a3b8; line-height:1.25; font-size:9.8pt; color:#334155;">${formatearInline(textoCita)}</p>\n`;
+      cuerpoHtml += `<p style="margin-top:0; margin-bottom:5pt; margin-left:10pt; padding-left:7pt; border-left:2pt solid #94a3b8; line-height:1.2; font-size:9.5pt; color:#334155; text-align:justify;">${formatearInline(textoCita)}</p>\n`;
       i++;
       continue;
     }
@@ -8181,11 +8165,11 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const tituloLimpio = matchHash[2].replace(/^\*\*|\*\*$/g, '').trim();
 
       if (nivel === 1) {
-        cuerpoHtml += `<h1 style="font-size:13.5pt; color:#0f294a; margin-top:10pt; margin-bottom:4pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h1>\n`;
+        cuerpoHtml += `<h1 style="mso-style-name:'Heading 1'; mso-outline-level:1; font-size:14pt; color:#0f294a; margin-top:10pt; margin-bottom:4pt; line-height:1.15; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h1>\n`;
       } else if (nivel === 2) {
-        cuerpoHtml += `<h2 style="font-size:11.5pt; color:#0f294a; border-bottom:1pt solid #1e4e79; padding-bottom:2pt; margin-top:10pt; margin-bottom:5pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h2>\n`;
+        cuerpoHtml += `<h2 style="mso-style-name:'Heading 2'; mso-outline-level:2; font-size:11pt; color:#0f294a; border-bottom:0.75pt solid #cbd5e1; padding-bottom:2pt; margin-top:7pt; margin-bottom:3pt; line-height:1.15; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h2>\n`;
       } else {
-        cuerpoHtml += `<h3 style="font-size:10.3pt; color:#1e4e79; margin-top:8pt; margin-bottom:3pt; line-height:1.2; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h3>\n`;
+        cuerpoHtml += `<h3 style="mso-style-name:'Heading 3'; mso-outline-level:3; font-size:10pt; color:#1e4e79; margin-top:5pt; margin-bottom:2pt; line-height:1.15; page-break-after:avoid;">${formatearInline(tituloLimpio)}</h3>\n`;
       }
       i++;
       continue;
@@ -8193,17 +8177,17 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
     if (/^(•|-|\*)\s+/.test(linea)) {
       if (!enLista) {
-        cuerpoHtml += '<ul style="margin-top:0; margin-bottom:6pt; margin-left:18pt; padding:0;">\n';
+        cuerpoHtml += '<ul style="margin:0 0 5pt 0; padding-left:18pt; text-align:justify;">\n';
         enLista = true;
       }
       const itemTexto = linea.replace(/^(•|-|\*)\s+/, '');
-      cuerpoHtml += `<li style="margin-top:0; margin-bottom:3pt; line-height:1.25; font-size:10pt;">${formatearInline(itemTexto)}</li>\n`;
+      cuerpoHtml += `<li style="margin:0 0 2pt 0; padding-left:2pt; line-height:1.18; font-size:9.5pt; text-align:justify;">${formatearInline(itemTexto)}</li>\n`;
       i++;
       continue;
     }
 
     cerrarLista();
-    cuerpoHtml += `<p style="margin-top:0; margin-bottom:6pt; margin-left:0; margin-right:0; line-height:1.25; font-size:10pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
+    cuerpoHtml += `<p style="margin-top:0; margin-bottom:4pt; margin-left:0; margin-right:0; line-height:1.18; font-size:9.5pt; text-align:justify;">${formatearInline(linea)}</p>\n`;
     i++;
   }
 
@@ -8221,14 +8205,21 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     }
     body {
       font-family: Calibri, Arial, sans-serif;
-      font-size: 10pt;
+      font-size: 9.5pt;
       color: #1f2937;
       margin: 0;
       padding: 0;
+      text-align: justify;
     }
+    h1 { mso-style-name: "Heading 1"; mso-outline-level: 1; }
+    h2 { mso-style-name: "Heading 2"; mso-outline-level: 2; }
+    h3 { mso-style-name: "Heading 3"; mso-outline-level: 3; }
     p {
       margin-top: 0;
-      margin-bottom: 6pt;
+      margin-bottom: 4pt;
+      text-align: justify;
+      orphans: 2;
+      widows: 2;
     }
     table p, td p, th p {
       margin-top: 0 !important;
@@ -8354,7 +8345,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       }
 
       let pctAcotado = null;
-      if (progCorte > 0) {
+      if (progCorte > 0 && tieneAlgunReal) {
         pctAcotado = Math.min(100, (realCorte / progCorte) * 100);
       } else if (realCorte > 0) {
         pctAcotado = 100;
@@ -8476,12 +8467,18 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
             prodsHijos.forEach(p => {
               const tp = p.catalogo_tipos_producto || tiposProductoList.find(t => t.id === p.tipo_producto_id);
               const tpNom = tp ? tp.nombre : 'Producto Específico INS';
-              let pProg = 0, pReal = 0;
+              let pProg = 0, pReal = 0, pTieneAlgunReal = false;
               for (let t = 1; t <= corte; t++) {
                 pProg += Number(p['prog_num_t' + t] || 0);
-                pReal += Number(p['real_num_t' + t] || 0);
+                const pRealRaw = p['real_num_t' + t];
+                if (pRealRaw !== null && pRealRaw !== undefined && pRealRaw !== '') {
+                  pReal += Number(pRealRaw);
+                  pTieneAlgunReal = true;
+                }
               }
-              const pPct = pProg > 0 ? Math.min(100, (pReal / pProg) * 100) : (pReal > 0 ? 100 : null);
+              const pPct = pProg > 0 && pTieneAlgunReal
+                ? Math.min(100, (pReal / pProg) * 100)
+                : (pReal > 0 ? 100 : null);
               registrarEnGrupo(tpNom, tpNom, tpNom, a, { pctAcotado: pPct }, 1, pProg, pReal);
             });
           } else {
@@ -8503,8 +8500,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           productos: g.prodsCount,
           progSuma: g.progSuma,
           realSuma: g.realSuma,
-          pctSimple: Number(simple.toFixed(1)),
-          pctPonderado: Number(pond.toFixed(1))
+          pctSimple: g.pctsSimple.length ? Number(simple.toFixed(1)) : null,
+          pctPonderado: g.sumaPesos > 0 ? Number(pond.toFixed(1)) : null
         };
       }).sort((a, b) => {
         if (typeof a.orden === 'number' && typeof b.orden === 'number') return a.orden - b.orden;
@@ -8513,15 +8510,17 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
       cuboResultadosCache = filasCubo;
 
-      const avgSimpleGlobal = pctsGlobal.length ? (pctsGlobal.reduce((x, y) => x + y, 0) / pctsGlobal.length) : 0;
-      const avgPondGlobal = pesosGlobal > 0 ? (pondPctGlobal / pesosGlobal) : 0;
+      const avgSimpleGlobal = pctsGlobal.length ? (pctsGlobal.reduce((x, y) => x + y, 0) / pctsGlobal.length) : null;
+      const avgPondGlobal = pesosGlobal > 0 ? (pondPctGlobal / pesosGlobal) : null;
 
       document.getElementById('cubo-kpi-acts').textContent = filtradas.length;
       document.getElementById('cubo-kpi-prods').textContent = `${totalProdsGlobal} productos hijos`;
       document.getElementById('cubo-kpi-prog').textContent = totalProgGlobal.toFixed(1);
       document.getElementById('cubo-kpi-real').textContent = totalRealGlobal.toFixed(1);
-      document.getElementById('cubo-kpi-simple').textContent = `${avgSimpleGlobal.toFixed(1)}%`;
-      document.getElementById('cubo-kpi-ponderado').textContent = `${avgPondGlobal.toFixed(1)}%`;
+      document.getElementById('cubo-kpi-simple').textContent = avgSimpleGlobal === null ? 'N/D' : `${avgSimpleGlobal.toFixed(1)}%`;
+      document.getElementById('cubo-kpi-simple-detalle').textContent =
+        `Promedio por actividad con dato: ${pctsGlobal.length} de ${filtradas.length}; acotado al 100%`;
+      document.getElementById('cubo-kpi-ponderado').textContent = avgPondGlobal === null ? 'N/D' : `${avgPondGlobal.toFixed(1)}%`;
 
       const titulosDim = {
         unidad: 'Unidad Organizativa INS',
@@ -8540,13 +8539,13 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       } else {
         tbody.innerHTML = filasCubo.map(r => `
           <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2.5 font-medium text-slate-800">${r.dimension}</td>
+            <td class="px-3 py-2.5 font-medium text-slate-800">${escapeHtml(r.dimension)}</td>
             <td class="px-2.5 py-2.5 text-center font-semibold text-slate-700">${r.actividades}</td>
             <td class="px-2.5 py-2.5 text-center text-slate-500">${r.productos}</td>
             <td class="px-2.5 py-2.5 text-right text-slate-600">${r.progSuma.toFixed(1)}</td>
             <td class="px-2.5 py-2.5 text-right font-semibold text-emerald-700">${r.realSuma.toFixed(1)}</td>
-            <td class="px-2.5 py-2.5 text-right font-bold text-sky-700">${r.pctSimple.toFixed(1)}%</td>
-            <td class="px-2.5 py-2.5 text-right font-bold text-indigo-700">${r.pctPonderado.toFixed(1)}%</td>
+            <td class="px-2.5 py-2.5 text-right font-bold text-sky-700">${r.pctSimple === null ? 'N/D' : `${r.pctSimple.toFixed(1)}%`}</td>
+            <td class="px-2.5 py-2.5 text-right font-bold text-indigo-700">${r.pctPonderado === null ? 'N/D' : `${r.pctPonderado.toFixed(1)}%`}</td>
           </tr>
         `).join('');
       }
@@ -8598,7 +8597,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       });
 
       cuboResultadosCache.forEach(r => {
-        ws.addRow([r.dimension, r.actividades, r.productos, r.progSuma, r.realSuma, r.pctSimple / 100, r.pctPonderado / 100]);
+        ws.addRow([r.dimension, r.actividades, r.productos, r.progSuma, r.realSuma, r.pctSimple === null ? null : r.pctSimple / 100, r.pctPonderado === null ? null : r.pctPonderado / 100]);
       });
 
       ws.getColumn(1).width = 45;
@@ -8626,8 +8625,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           r.productos,
           r.progSuma.toFixed(2),
           r.realSuma.toFixed(2),
-          r.pctSimple.toFixed(1),
-          r.pctPonderado.toFixed(1)
+          r.pctSimple === null ? '' : r.pctSimple.toFixed(1),
+          r.pctPonderado === null ? '' : r.pctPonderado.toFixed(1)
         ].join(','))
       ];
       const blob = new Blob(['\ufeff', lineas.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -8838,7 +8837,158 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     });
   </script>
   <script>
-  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], enfoque = "" }) {
+  function obtenerAnexosSeleccionadosInforme() {
+    const opciones = [
+      ['inf-anexo-programacion', 'Matriz de programación y avance PAO del corte'],
+      ['inf-anexo-justificaciones', 'Justificaciones y medios de verificación del período'],
+      ['inf-anexo-foda', 'Matriz FODA-CAME vigente'],
+      ['inf-anexo-riesgos', 'Matriz de riesgos del ciclo, incluido soborno cuando aplique'],
+      ['inf-anexo-consultas', 'Tabulados o resultados del módulo Consultas'],
+    ];
+    return opciones
+      .filter(([id]) => document.getElementById(id)?.checked)
+      .map(([, nombre]) => nombre);
+  }
+
+  function obtenerMarcoNormativoInforme() {
+    return [
+      {
+        titulo: "Constitución de la República",
+        descripcion: "Según la referencia proporcionada por MINSAL, reconoce el derecho a la vida (art. 2), el deber estatal relacionado con el goce de la salud (art. 1) y la salud como bien público (art. 65).",
+      },
+      {
+        titulo: "Ley Anticorrupción (Decreto Legislativo N.º 209, 2025)",
+        descripcion: "Prevención, detección, investigación y sanción de actos de corrupción; transparencia y rendición de cuentas; protección del patrimonio y uso íntegro de recursos públicos; articulación institucional y mecanismos de denuncia y protección de denunciantes y testigos.",
+      },
+      {
+        titulo: "Ley de Ética Gubernamental (LEG)",
+        descripcion: "Sus principios de probidad y rendición de cuentas orientan la salvaguarda del patrimonio público y la prevención de conflictos de interés o beneficios indebidos.",
+      },
+      {
+        titulo: "Política del Sistema de Gestión Antisoborno del Ministerio de Salud",
+        descripcion: "Instrumento institucional en el marco de ISO 37001 que prohíbe el soborno, promueve la integridad y establece la denuncia de sospechas por los canales institucionales.",
+      },
+      {
+        titulo: "Código de Salud",
+        descripcion: "El art. 42 atribuye al Ministerio de Salud acciones de promoción, protección, recuperación y rehabilitación de la salud mediante sus dependencias.",
+      },
+      {
+        titulo: "Ley del Sistema Nacional Integrado de Salud",
+        descripcion: "Establece principios y normas para organizar y hacer funcionar el sistema, con avance progresivo hacia acceso y cobertura universales, equitativos, oportunos y de calidad.",
+      },
+      {
+        titulo: "Ley Crecer Juntos para la Protección Integral de la Primera Infancia, Niñez y Adolescencia",
+        descripcion: "Garantiza el ejercicio y disfrute de los derechos de niñas, niños y adolescentes y establece un sistema de protección integral con participación de familia, sociedad y Estado.",
+      },
+      {
+        titulo: "Ley Nacer con Cariño para un Parto Respetado y un Cuidado Cariñoso y Sensible para el Recién Nacido",
+        descripcion: "Protege los derechos de la mujer durante embarazo, parto y puerperio, y los de niñas y niños desde la gestación y durante el nacimiento y etapa de recién nacido.",
+      },
+      {
+        titulo: "Ley Amor Convertido en Alimento para el Fomento, Protección y Apoyo a la Lactancia Materna",
+        descripcion: "Garantiza el derecho a la lactancia materna mediante medidas de fomento, protección y apoyo, con prioridad en los primeros mil días de vida.",
+      },
+      {
+        titulo: "Ley de Desarrollo y Protección Social",
+        descripcion: "Establece el marco para el desarrollo humano, la protección y la inclusión social; el art. 30 incorpora el acceso y la cobertura universal a la salud integral, pública y gratuita.",
+      },
+      {
+        titulo: "Ley de Medio Ambiente",
+        descripcion: "Orienta la protección y el mejoramiento ambiental; la referencia suministrada señala que las instituciones públicas y municipales deben incorporarlos prioritariamente en sus acciones, planes y programas.",
+      },
+      {
+        titulo: "Ley Orgánica de Administración Financiera del Estado (AFI)",
+        descripcion: "Norma y armoniza la gestión financiera pública y establece el Sistema de Administración Financiera Integrado, incluidos presupuesto, tesorería, crédito público y contabilidad gubernamental.",
+      },
+      {
+        titulo: "Ley de Compras Públicas",
+        descripcion: "Regula el ciclo de compra pública y promueve el uso eficiente de recursos, transparencia, competencia e igualdad; contempla conflictos de interés y prohíbe prácticas colusorias, soborno y corrupción.",
+      },
+      {
+        titulo: "Reglamento Interno del Órgano Ejecutivo",
+        descripcion: "Determina la estructura del Órgano Ejecutivo, la organización y competencia de los ministerios y las competencias de los demás entes.",
+      },
+      {
+        titulo: "Reglamento de Normas Técnicas de Control Interno Específicas del MINSAL",
+        descripcion: "Su art. 1 establece el marco básico obligatorio de control interno para las actividades del MINSAL y para sus empleados y funcionarios.",
+      },
+    ];
+  }
+
+  function construirInstruccionesEstructuraInforme(anexosSeleccionados, marcoNormativo = [], marcoEstrategico = []) {
+    const referenciasNormativas = marcoNormativo
+      .map((referencia) => `${referencia.titulo}: ${referencia.descripcion}`)
+      .join("\n");
+    const referenciasEstrategicas = marcoEstrategico.join("; ");
+    return [
+      "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. La extensión y paginación pueden variar según la información disponible; no apliques un límite de palabras o páginas. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
+      "Usa títulos Markdown con # para los siete apartados principales, ## para subtítulos y ### solo si es indispensable. Presenta datos generales en una tabla compacta de dos columnas (Dato e Información), párrafos justificados y viñetas breves y alineadas.",
+      "El corte es acumulativo desde el inicio del año: T1 enero-marzo; T2 enero-junio; T3 enero-septiembre; T4 enero-diciembre. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
+      `1. DATOS GENERALES E INTRODUCCIÓN: institución, año, trimestre, período y fecha de elaboración; incorpora los títulos de las referencias normativas proporcionadas por MINSAL y una síntesis muy breve de su relación con el PAO (no copies extensamente las descripciones):\n${referenciasNormativas}\nIncluye aparte las referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
+      "2. RESUMEN EJECUTIVO: máximo 5 viñetas centradas en promedio simple acumulado, cobertura, 2–3 logros verificables, alertas críticas y decisiones requeridas. Si no hay evaluaciones con avance válido, informa el promedio como no disponible; si solo hay programación, no atribuyas porcentajes, semáforos ni logros ejecutados.",
+      "3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA: incluye como máximo 8 filas priorizadas, no toda la base. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado; ante empate, favorece mayor impacto estratégico solo si el dato está disponible. Columnas: Unidad / actividad; Meta acumulada; Ejecución acumulada; Cumpl. T / acum.; Estado / brecha; Gestión recomendada / verificación. Conserva unidades originales, aclara cobertura y usa N/D cuando falten datos. Indica cuántas actividades quedan fuera y que el detalle completo se consulta en el módulo/anexo.",
+      "4. ANÁLISIS DE DESVIACIONES: describe como máximo las 5 desviaciones prioritarias, con causa documentada, consecuencia para la meta y acción correctiva o decisión requerida. Distingue lo documentado de lo inferido; si responsable o plazo no constan, propón asignarlos explícitamente. No conviertas supuestos de actividad en riesgos institucionales.",
+      "5. GESTIÓN DE RIESGOS DEL SISTEMA: presenta como máximo 5 riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Para cada uno resume exposición, control clave y acción de contingencia; informa cuántos se omiten y remite al detalle completo de la matriz. No inventes controles ni des por mitigado un riesgo sin evidencia.",
+      "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. No agregues ejecución presupuestaria.",
+      `7. ÍNDICE DE ANEXOS: lista solo los anexos seleccionados y aclara que se imprimen/exportan por separado: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
+      "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas."
+    ].join("\n");
+  }
+
+  function cumpleEstructuraInformeGerencial(texto, anexosSeleccionados = [], marcoNormativo = []) {
+    const contenido = String(texto || "").toLocaleLowerCase("es");
+    if (/ejecuci[oó]n presupuestaria/.test(contenido)) return false;
+    const encabezados = [
+      "1. datos generales e introducción",
+      "2. resumen ejecutivo",
+      "3. matriz de cumplimiento por unidad organizativa",
+      "4. análisis de desviaciones",
+      "5. gestión de riesgos del sistema",
+      "6. conclusiones y recomendaciones",
+      "7. índice de anexos",
+    ];
+    const posiciones = encabezados.map((encabezado) => contenido.indexOf(encabezado));
+    if (posiciones.some((posicion) => posicion < 0)) return false;
+    if (posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) return false;
+    if (!encabezados.every((encabezado) => contenido.includes(`# ${encabezado}`))) return false;
+    const introduccion = contenido.slice(posiciones[0], posiciones[1]);
+    const resumen = contenido.slice(posiciones[1], posiciones[2]);
+    const matriz = contenido.slice(posiciones[2], posiciones[3]);
+    const desviaciones = contenido.slice(posiciones[3], posiciones[4]);
+    const riesgos = contenido.slice(posiciones[4], posiciones[5]);
+    const indiceAnexos = contenido.slice(posiciones[6]);
+    if (!introduccion.includes("marco normativo")
+      || !introduccion.includes("objetivo")
+      || !introduccion.includes("alcance")
+      || !introduccion.includes("| dato | información |")) return false;
+    if (!marcoNormativo.every((referencia) =>
+      introduccion.includes(String(typeof referencia === "string" ? referencia : referencia.titulo).toLocaleLowerCase("es"))
+    )) return false;
+    if (!resumen.includes("promedio")
+      || !matriz.includes("| unidad / actividad |")
+      || !matriz.includes("gestión recomendada / verificación")) return false;
+    const filasTabla = matriz.match(/^\s*\|.*\|\s*$/gm) || [];
+    const filasDatos = filasTabla.filter((fila) => {
+      if (fila.toLocaleLowerCase("es").includes("| unidad / actividad |")) return false;
+      const celdas = fila.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+      return !celdas.every((celda) => /^:?-+:?$/.test(celda.trim()));
+    });
+    if (filasDatos.length > 8) return false;
+    const contarViñetas = (seccion) => (seccion.match(/^\s*[•*-]\s+/gm) || []).length;
+    if (contarViñetas(resumen) > 5 || contarViñetas(desviaciones) > 5 || contarViñetas(riesgos) > 5) return false;
+    if (!anexosSeleccionados.every((anexo) => indiceAnexos.includes(String(anexo).toLocaleLowerCase("es")))) return false;
+    const inicio = posiciones[5];
+    const fin = posiciones[6];
+    if (fin < 0) return false;
+    const conclusiones = contenido.slice(inicio, fin).match(/conclusi[oó]n\s+[1-4]\s*[:.)]/g) || [];
+    const recomendaciones = contenido.slice(inicio, fin).match(/recomendaci[oó]n\s+[1-3]\s*[:.)]/g) || [];
+    return conclusiones.length === 4
+      && new Set(conclusiones).size === 4
+      && recomendaciones.length === 3
+      && new Set(recomendaciones).size === 3;
+  }
+
+  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
     const tCorte = parseInt(trim, 10) || 4;
     const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
       ? new Map(actividadesCache.map((a) => [a.id, a]))
@@ -8877,9 +9027,45 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       return Number.isFinite(num) ? num : 0;
     };
 
-    const validas = rowsNormalizadas.filter((r) => r?.pct_cumplimiento_corte !== null && r?.pct_cumplimiento_corte !== undefined);
-    const acotados = (validas.length ? validas : rowsNormalizadas).map(extraerPctAcotado);
-    const brutos = (validas.length ? validas : rowsNormalizadas).map(extraerPctBruto);
+    const tieneCoberturaEvaluacionCompleta = (fila) => {
+      const actividadId = fila?.actividad_id ?? fila?.id;
+      const actividad = actMap.get(actividadId) || actMap.get(String(actividadId));
+      if (!actividad) return !["Sin registro", "Pendiente", "Sin programación al corte"].includes(fila?.semaforo_calculado);
+      const periodos = Array.from({ length: tCorte }, (_, indice) => indice + 1);
+      if (actividad.consolida_desde_productos) {
+        const productos = (productosCiclo || []).filter((producto) =>
+          String(producto.actividad_poa_id) === String(actividad.id)
+        );
+        return productos.length > 0 && productos.every((producto) => periodos.every((trimestre) => {
+          const meta = Number(producto[`prog_num_t${trimestre}`] || 0);
+          const real = producto[`real_num_t${trimestre}`];
+          return meta <= 0 || (real !== null && real !== undefined && real !== "");
+        }));
+      }
+      return periodos.every((trimestre) => {
+        const meta = Number(actividad[`prog_t${trimestre}`] || 0);
+        const real = actividad[`real_t${trimestre}`];
+        return meta <= 0 || (real !== null && real !== undefined && real !== "");
+      });
+    };
+    const coberturaCompletaPorActividad = new Map(
+      rowsNormalizadas.map((fila) => [
+        String(fila?.actividad_id ?? fila?.id ?? ""),
+        tieneCoberturaEvaluacionCompleta(fila),
+      ])
+    );
+    const validas = rowsNormalizadas.filter((r) =>
+      r?.pct_cumplimiento_corte !== null
+      && r?.pct_cumplimiento_corte !== undefined
+      && r?.pct_cumplimiento_corte_acotado !== null
+      && r?.pct_cumplimiento_corte_acotado !== undefined
+      && Number.isFinite(Number(r.pct_cumplimiento_corte))
+      && Number.isFinite(Number(r.pct_cumplimiento_corte_acotado))
+      && !["Sin registro", "Pendiente", "Sin programación al corte"].includes(r?.semaforo_calculado)
+      && coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
+    );
+    const acotados = validas.map(extraerPctAcotado);
+    const brutos = validas.map(extraerPctBruto);
 
     const sobrecumplimientos = rowsNormalizadas
       .map((row) => ({ row, pct: extraerPctBruto(row) }))
@@ -8887,11 +9073,11 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
     const promedioAcotado = acotados.length
       ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
-      : 0;
+      : null;
 
     const promedioSinAcotar = brutos.length
       ? Number((brutos.reduce((acc, n) => acc + n, 0) / brutos.length).toFixed(1))
-      : 0;
+      : null;
 
     const semaforos = {
       finalizadas_100_anual: 0,
@@ -8931,21 +9117,275 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       }
     }
 
-    const desviaciones = (evData || []).map((ev) => ({
-      actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
-      justificacion: ev?.justificacion || ev?.observaciones || ev?.motivo || "",
-      causa: ev?.causa || ev?.tipo_causa || "No especificada",
-      accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "Pendiente de especificar",
-      evidencia: ev?.evidencia_url || ev?.comprobante || ev?.medio_verificacion || ev?.archivo_nombre || "Registrada en sistema",
-    }));
+    const desviaciones = (evData || [])
+      .filter((ev) => ev?.categoria !== "evidencia_cumplimiento")
+      .map((ev) => ({
+        actividad_id: ev?.actividad_poa_id || ev?.actividades_poa?.id || null,
+        actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
+        trimestre: ev?.trimestre || null,
+        justificacion: ev?.descripcion_narrativa || ev?.justificacion || ev?.observaciones || ev?.motivo || "",
+        causa: ev?.causa_retraso_tipificada || ev?.causa || ev?.tipo_causa || "No especificada",
+        accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "No registrada",
+        evidencia: ev?.titulo || ev?.archivo_nombre || ev?.medio_verificacion || "Registrada en sistema",
+      }));
+
+    const numeroProgramado = (valor) => {
+      const numero = Number(valor);
+      return Number.isFinite(numero) ? numero : 0;
+    };
+    const numeroReal = (valor) => {
+      if (valor === null || valor === undefined || valor === "") return null;
+      const numero = Number(valor);
+      return Number.isFinite(numero) ? numero : null;
+    };
+    const porcentaje = (meta, real) => {
+      if (real === null) return null;
+      if (meta > 0) return Number(((real / meta) * 100).toFixed(1));
+      return real > 0 ? 100 : null;
+    };
+    const anioCiclo = typeof ciclosList !== "undefined" && Array.isArray(ciclosList)
+      ? ciclosList.find((ciclo) => String(ciclo.id) === String(cicloId))?.anio || null
+      : null;
+    const nombresTrimestre = [
+      { inicio: "01 de enero", fin: "31 de marzo" },
+      { inicio: "01 de abril", fin: "30 de junio" },
+      { inicio: "01 de julio", fin: "30 de septiembre" },
+      { inicio: "01 de octubre", fin: "31 de diciembre" },
+    ];
+    const periodoTrimestre = nombresTrimestre[tCorte - 1];
+    const periodoAnio = anioCiclo || "año no especificado";
+    const periodo = {
+      trimestre: tCorte,
+      inicio_trimestre: `${periodoTrimestre.inicio} de ${periodoAnio}`,
+      fin_trimestre: `${periodoTrimestre.fin} de ${periodoAnio}`,
+      inicio_acumulado: `01 de enero de ${periodoAnio}`,
+      fin_acumulado: `${periodoTrimestre.fin} de ${periodoAnio}`,
+      descripcion_acumulado: `T1 a T${tCorte}`,
+    };
+    const evaluacionesPorActividad = new Map(
+      rowsNormalizadas.map((row) => [String(row?.actividad_id ?? row?.id ?? ""), row])
+    );
+    const eventosPorActividad = new Map();
+    for (const evento of evData || []) {
+      const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
+      if (!actividadId) continue;
+      const id = String(actividadId);
+      if (!eventosPorActividad.has(id)) eventosPorActividad.set(id, []);
+      eventosPorActividad.get(id).push(evento);
+    }
+
+    const actividadesPlanificadas = (typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
+      ? actividadesCache
+      : []
+    ).map((actividad) => {
+      const consolidaDesdeProductos = Boolean(actividad.consolida_desde_productos);
+      const metasActividad = consolidaDesdeProductos
+        ? null
+        : [1, 2, 3, 4].map((trimestre) => numeroProgramado(actividad[`prog_t${trimestre}`]));
+      const productos = (productosCiclo || [])
+        .filter((producto) => producto.actividad_poa_id === actividad.id)
+        .map((producto) => {
+          const tipo = producto.catalogo_tipos_producto || {};
+          const metasTrimestrales = [1, 2, 3, 4].map((trimestre) =>
+            numeroProgramado(producto[`prog_num_t${trimestre}`])
+          );
+          const ejecucionesTrimestrales = [1, 2, 3, 4].map((trimestre) =>
+            numeroReal(producto[`real_num_t${trimestre}`])
+          );
+          const metaAcumulada = metasTrimestrales.slice(0, tCorte).reduce((total, meta) => total + meta, 0);
+          const ejecucionAcumuladaReportada = ejecucionesTrimestrales
+            .slice(0, tCorte)
+            .reduce((total, real) => total + (real ?? 0), 0);
+          const trimestresConReporte = ejecucionesTrimestrales
+            .slice(0, tCorte)
+            .filter((real) => real !== null).length;
+          const reporteCompleto = metasTrimestrales
+            .slice(0, tCorte)
+            .every((meta, index) => meta === 0 || ejecucionesTrimestrales[index] !== null);
+          return {
+            tipo: tipo.nombre || "Producto sin tipo catalogado",
+            unidad_medida: tipo.unidad_medida_default || null,
+            metas_trimestrales: metasTrimestrales,
+            ejecuciones_trimestrales: ejecucionesTrimestrales,
+            meta_anual_programada: metasTrimestrales.reduce((total, meta) => total + meta, 0),
+            meta_acumulada_al_corte: metaAcumulada,
+            ejecucion_acumulada_reportada: ejecucionAcumuladaReportada,
+            trimestres_con_reporte: trimestresConReporte,
+            reporte_completo_acumulado: reporteCompleto,
+            cumplimiento_acumulado_pct: reporteCompleto
+              ? porcentaje(metaAcumulada, ejecucionAcumuladaReportada)
+              : null,
+          };
+        });
+      const evaluacion = evaluacionesPorActividad.get(String(actividad.id));
+      const coberturaCompleta = coberturaCompletaPorActividad.get(String(actividad.id)) === true;
+      const tipoActividad = typeof tiposProductoList !== "undefined"
+        ? tiposProductoList.find((tipo) => String(tipo.id) === String(actividad.tipo_producto_id))
+        : null;
+      const ejecucionesActividad = consolidaDesdeProductos
+        ? null
+        : [1, 2, 3, 4].map((trimestre) => numeroReal(actividad[`real_t${trimestre}`]));
+      const metaTrimestre = metasActividad ? metasActividad[tCorte - 1] : null;
+      const realTrimestre = ejecucionesActividad ? ejecucionesActividad[tCorte - 1] : null;
+      const metaAcumulada = metasActividad
+        ? metasActividad.slice(0, tCorte).reduce((total, meta) => total + meta, 0)
+        : null;
+      const ejecucionAcumuladaReportada = ejecucionesActividad
+        ? ejecucionesActividad.slice(0, tCorte).reduce((total, real) => total + (real ?? 0), 0)
+        : null;
+      const evidenciaActividad = (eventosPorActividad.get(String(actividad.id)) || [])
+        .filter((evento) => evento?.categoria === "evidencia_cumplimiento")
+        .map((evento) => ({
+          trimestre: evento?.trimestre || null,
+          titulo: evento?.titulo || "Evidencia sin título",
+          descripcion: evento?.descripcion_narrativa || "",
+          medio_registrado: Boolean(evento?.archivo_storage_path || evento?.url_externa_drive),
+        }));
+      const justificacionesActividad = desviaciones
+        .filter((evento) => String(evento.actividad_id) === String(actividad.id));
+
+      return {
+        actividad_id: actividad.id,
+        actividad: actividad.actividad || "Actividad sin título",
+        unidad: actividad.unidades_ins?.nombre || "Sin unidad asignada",
+        indicador: actividad.indicador || null,
+        unidad_medida_actividad: tipoActividad?.unidad_medida_default || null,
+        consolida_desde_productos: consolidaDesdeProductos,
+        metas_trimestrales_actividad: metasActividad,
+        ejecuciones_trimestrales_actividad: ejecucionesActividad,
+        meta_anual_actividad: metasActividad
+          ? metasActividad.reduce((total, meta) => total + meta, 0)
+          : null,
+        meta_trimestre: metaTrimestre,
+        ejecucion_trimestre: realTrimestre,
+        cumplimiento_trimestre_pct: porcentaje(metaTrimestre, realTrimestre),
+        meta_acumulada_al_corte: metaAcumulada,
+        ejecucion_acumulada_reportada: ejecucionAcumuladaReportada,
+        trimestres_con_reporte: ejecucionesActividad
+          ? ejecucionesActividad.slice(0, tCorte).filter((real) => real !== null).length
+          : null,
+        cumplimiento_acumulado_bruto_pct: coberturaCompleta
+          ? numeroReal(evaluacion?.pct_cumplimiento_corte)
+          : null,
+        cumplimiento_acumulado_acotado_pct: coberturaCompleta
+          ? numeroReal(evaluacion?.pct_cumplimiento_corte_acotado)
+          : null,
+        estado: evaluacion?.semaforo_calculado || "Sin evaluación registrada",
+        supuesto_externo: actividad.supuestos_externos || null,
+        justificaciones: justificacionesActividad,
+        evidencias: evidenciaActividad,
+        productos,
+      };
+    });
+    const matrizCumplimientoPorUnidad = actividadesPlanificadas.map((actividad) => ({
+        actividad_id: actividad.actividad_id,
+        unidad: actividad.unidad,
+        actividad: actividad.actividad,
+        indicador: actividad.indicador,
+        unidad_medida_actividad: actividad.unidad_medida_actividad,
+        consolida_desde_productos: actividad.consolida_desde_productos,
+        programacion_trimestral_actividad: actividad.metas_trimestrales_actividad,
+        ejecucion_trimestral_actividad: actividad.ejecuciones_trimestrales_actividad,
+        meta_trimestre: actividad.meta_trimestre,
+        ejecucion_trimestre: actividad.ejecucion_trimestre,
+        cumplimiento_trimestre_pct: actividad.cumplimiento_trimestre_pct,
+        meta_acumulada_al_corte: actividad.meta_acumulada_al_corte,
+        ejecucion_acumulada_reportada: actividad.ejecucion_acumulada_reportada,
+        cumplimiento_acumulado_bruto_pct: actividad.cumplimiento_acumulado_bruto_pct,
+        cumplimiento_acumulado_acotado_pct: actividad.cumplimiento_acumulado_acotado_pct,
+        trimestres_con_reporte: actividad.trimestres_con_reporte,
+        estado: actividad.estado,
+        medios_verificacion: actividad.evidencias,
+        justificaciones: actividad.justificaciones,
+        supuesto_externo: actividad.supuesto_externo,
+        productos: actividad.productos,
+      }));
+    const idsActividadesCache = new Set(
+      (typeof actividadesCache !== "undefined" ? actividadesCache : []).map((actividad) => String(actividad.id))
+    );
+    rowsNormalizadas.forEach((evaluacion) => {
+      const actividadId = evaluacion?.actividad_id ?? evaluacion?.id;
+      if (actividadId && !idsActividadesCache.has(String(actividadId))) {
+        matrizCumplimientoPorUnidad.push({
+          actividad_id: actividadId,
+          unidad: evaluacion?.unidad_ins || "Unidad no disponible",
+          actividad: evaluacion?.actividad || evaluacion?.nombre_actividad || "Actividad sin título",
+          indicador: evaluacion?.indicador || null,
+          programacion_trimestral_actividad: null,
+          ejecucion_trimestral_actividad: null,
+          meta_trimestre: null,
+          ejecucion_trimestre: null,
+          cumplimiento_trimestre_pct: null,
+          meta_acumulada_al_corte: null,
+          ejecucion_acumulada_reportada: null,
+          cumplimiento_acumulado_bruto_pct: numeroReal(evaluacion?.pct_cumplimiento_corte),
+          cumplimiento_acumulado_acotado_pct: numeroReal(evaluacion?.pct_cumplimiento_corte_acotado),
+          trimestres_con_reporte: null,
+          estado: evaluacion?.semaforo_calculado || "Sin estado disponible",
+          medios_verificacion: [],
+          justificaciones: [],
+          supuesto_externo: null,
+          productos: [],
+        });
+      }
+    });
+    matrizCumplimientoPorUnidad.sort((a, b) =>
+      String(a.unidad).localeCompare(String(b.unidad), "es")
+      || String(a.actividad).localeCompare(String(b.actividad), "es")
+    );
+    const riesgosSistema = (riesgosCiclo || []).map((riesgo) => {
+      const probabilidad = numeroReal(riesgo.probabilidad_f);
+      const impacto = numeroReal(riesgo.impacto_i);
+      return {
+        codigo_proceso: riesgo.codigo_proceso || null,
+        proceso: riesgo.nombre_proceso || "Proceso sin nombre",
+        unidad: typeof unidadesList !== "undefined"
+          ? unidadesList.find((unidad) => String(unidad.id) === String(riesgo.unidad_ins_id))?.nombre || "Sin unidad asignada"
+          : "Sin unidad asignada",
+        tipo: typeof obtenerEtiquetaTipoRiesgo === "function"
+          ? obtenerEtiquetaTipoRiesgo(riesgo.tipo_riesgo)
+          : riesgo.tipo_riesgo || "No especificado",
+        descripcion: riesgo.descripcion_riesgo || "",
+        probabilidad,
+        impacto,
+        exposicion: numeroReal(riesgo.exposicion_fxi) ?? (probabilidad !== null && impacto !== null ? probabilidad * impacto : null),
+        controles: riesgo.acciones_control || "",
+        responsable: riesgo.responsable_nombre || null,
+        trimestres_materializados: [1, 2, 3, 4]
+          .filter((trimestre) => trimestre <= tCorte && Boolean(riesgo[`materializado_t${trimestre}`])),
+        acciones_tomadas_contingencia: riesgo.acciones_tomadas_contingencia || null,
+        evidencia_materializacion_registrada: Boolean(riesgo.evidencia_materializacion_storage_path || riesgo.evidencia_materializacion_url),
+      };
+    });
 
     return {
       institucion: "Instituto Nacional de Salud (INS) - Ministerio de Salud (MINSAL), El Salvador",
+      anio: anioCiclo,
       trimestre: tCorte,
       ciclo_id: cicloId,
+      periodo,
       enfoque_especial: enfoque.trim(),
+      marco_normativo_referencial: obtenerMarcoNormativoInforme(),
+      marco_estrategico_referencial: [
+        "Plan Estratégico Institucional (PEI) vigente",
+        `Plan Anual Operativo (PAO) del ciclo ${anioCiclo || "seleccionado"}`,
+      ],
+      datos_del_corte: {
+        evaluaciones_registradas: rowsNormalizadas.length,
+        evaluaciones_con_avance: validas.length,
+        actividades_programadas: actividadesPlanificadas.length,
+        riesgos_sistema_disponibles: riesgosSistema.length,
+        nota: rowsNormalizadas.length
+          ? "El corte contiene evaluaciones; las metas programadas se presentan por separado del avance."
+          : actividadesPlanificadas.length
+            ? "No hay evaluaciones registradas para este corte. La programación de metas disponible describe el plan, no el avance ejecutado."
+            : "No hay evaluaciones registradas para este corte; la información disponible no permite describir programación ni avance.",
+      },
+      actividades_planificadas: actividadesPlanificadas,
+      matriz_cumplimiento_por_unidad: matrizCumplimientoPorUnidad,
       metricas_cumplimiento: {
         total_registros_evaluados: rowsNormalizadas.length,
+        registros_con_avance: validas.length,
         promedio_acotado_100: promedioAcotado,
         promedio_sin_acotar_referencia: promedioSinAcotar,
         cantidad_sobrecumplimiento_mayor_100: sobrecumplimientos.length,
@@ -8956,41 +9396,216 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       },
       semaforos,
       evaluacion_normalizada: rowsNormalizadas,
+      logros_tecnicos_registrados: matrizCumplimientoPorUnidad
+        .filter((fila) => fila.estado === "Finalizada")
+        .map((fila) => ({
+          unidad: fila.unidad,
+          actividad: fila.actividad,
+          indicador: fila.indicador,
+          medios_verificacion: fila.medios_verificacion,
+        })),
+      alertas_tempranas: matrizCumplimientoPorUnidad
+        .filter((fila) => ["Con retraso", "En atención", "Sin registro"].includes(fila.estado))
+        .map((fila) => ({
+          unidad: fila.unidad,
+          actividad: fila.actividad,
+          estado: fila.estado,
+          cumplimiento_acumulado_pct: fila.cumplimiento_acumulado_acotado_pct,
+          justificaciones: fila.justificaciones,
+        })),
       total_productos_ciclo: productosCiclo.length,
       desviaciones_y_justificaciones: desviaciones,
+      riesgos_sistema: riesgosSistema,
+      anexos_seleccionados: Array.isArray(anexosSeleccionados) ? anexosSeleccionados : [],
     };
   }
 
   function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
     const m = resumen.metricas_cumplimiento;
-    const sem = resumen.semaforos;
-    const lines = [
-      "1. DATOS GENERALES Y ALCANCE",
-      `Institución: ${resumen.institucion}`,
-      `Período evaluado: Trimestre ${resumen.trimestre} (Corte de seguimiento POA/PAO)`,
-      `Fecha de entrega: ${fechaEntregaTexto}`,
-      resumen.enfoque_especial ? `Enfoque solicitado: ${resumen.enfoque_especial}` : "",
-      "",
-      "2. OBJETIVOS DEL INFORME",
-      "Evaluar el avance y cumplimiento operativo de las actividades y productos planificados del INS en coherencia con su misión de generar conocimiento estratégico, investigación y transferencia científico-técnica en salud, y su visión como referente regional en ciencia, tecnología y vigilancia en salud pública.",
-      "",
-      "3. AVANCE DE METAS Y ACTIVIDADES",
-      `Promedio de cumplimiento acotado al 100%: ${m.promedio_acotado_100}% (sobre ${m.total_registros_evaluados} registros evaluados; referencia sin acotar: ${m.promedio_sin_acotar_referencia}%).`,
-      `Casos con sobrecumplimiento / alta demanda (>100%): ${m.cantidad_sobrecumplimiento_mayor_100}.`,
-      `Semáforos: Finalizadas (100% anual): ${sem.finalizadas_100_anual} | En curso: ${sem.en_curso} | En atención: ${sem.en_atencion} | Con retraso: ${sem.con_retraso} | Sin registro/omisión: ${sem.sin_registro_omision}.`,
-      "",
-      "4. JUSTIFICACIÓN DE DESVIACIONES Y OBSERVACIONES",
-      resumen.desviaciones_y_justificaciones.length
-        ? resumen.desviaciones_y_justificaciones
-            .slice(0, 12)
-            .map((d, i) => `${i + 1}. ${d.actividad} — Causa: ${d.causa}. Justificación: ${d.justificacion || "Sin detalle"}. Ajuste/Acción: ${d.accionCorrectiva}. Comprobante: ${d.evidencia}.`)
-            .join("\n")
-        : "No se registraron desviaciones o justificaciones detalladas para el corte seleccionado.",
-      "",
-      "5. CONCLUSIONES Y RECOMENDACIONES",
-      `El corte del Trimestre ${resumen.trimestre} registra un cumplimiento acotado del ${m.promedio_acotado_100}%, con ${sem.con_retraso} actividades en retraso y ${sem.en_atencion} en atención que requieren seguimiento gerencial y medidas correctivas focalizadas.`,
+    const matriz = resumen.matriz_cumplimiento_por_unidad || [];
+    const actividades = resumen.actividades_planificadas || [];
+    const alertas = resumen.alertas_tempranas || [];
+    const riesgos = resumen.riesgos_sistema || [];
+    const anexos = resumen.anexos_seleccionados || [];
+    const safeCell = (valor, limite = 130) => {
+      const texto = String(valor ?? "N/D").replace(/\|/g, "/").replace(/\r?\n/g, " ").trim();
+      return texto.length > limite ? `${texto.slice(0, limite - 1).trimEnd()}…` : texto;
+    };
+    const mostrarPorcentaje = (valor) => valor === null || valor === undefined ? "N/D" : `${Number(valor).toFixed(1)}%`;
+    const prioridadEstado = (estado) => ({
+      "Con retraso": 0,
+      "En atención": 1,
+      "Sin registro": 2,
+      "Sin evaluación registrada": 3,
+      "Finalizada": 5,
+    }[estado] ?? 4);
+    const avanceFila = (fila) => {
+      const porcentajes = fila.consolida_desde_productos
+        ? (fila.productos || []).map((producto) => producto.cumplimiento_acumulado_pct).filter(Number.isFinite)
+        : [fila.cumplimiento_acumulado_acotado_pct].filter(Number.isFinite);
+      return porcentajes.length ? Math.min(...porcentajes) : Number.POSITIVE_INFINITY;
+    };
+    const ordenarPrioridad = (a, b) =>
+      prioridadEstado(a.estado) - prioridadEstado(b.estado)
+      || avanceFila(a) - avanceFila(b)
+      || String(a.unidad || "").localeCompare(String(b.unidad || ""), "es");
+    const filasPrioritarias = [...matriz].sort(ordenarPrioridad).slice(0, 8);
+    const filasMatriz = filasPrioritarias.length
+      ? filasPrioritarias.map((fila) => {
+          const unidad = fila.unidad_medida_actividad ? ` ${fila.unidad_medida_actividad}` : "";
+          const productos = fila.productos || [];
+          const meta = fila.consolida_desde_productos
+            ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${safeCell(producto.meta_acumulada_al_corte, 35)} ${producto.unidad_medida || ""}`).join("; ")
+            : `${safeCell(fila.meta_acumulada_al_corte)}${unidad}`;
+          const ejecucion = fila.consolida_desde_productos
+            ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${producto.trimestres_con_reporte ? safeCell(producto.ejecucion_acumulada_reportada, 35) : "N/D"} ${producto.unidad_medida || ""}`).join("; ")
+            : `${fila.trimestres_con_reporte === 0 ? "N/D" : safeCell(fila.ejecucion_acumulada_reportada)}${unidad}${fila.trimestres_con_reporte == null ? "" : ` (${fila.trimestres_con_reporte}/${resumen.trimestre} trim.)`}`;
+          const cumplimiento = fila.consolida_desde_productos
+            ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${mostrarPorcentaje(producto.cumplimiento_acumulado_pct)}`).join("; ")
+            : `T${resumen.trimestre}: ${mostrarPorcentaje(fila.cumplimiento_trimestre_pct)}; acum.: ${mostrarPorcentaje(fila.cumplimiento_acumulado_acotado_pct)}`;
+          const justificacion = (fila.justificaciones || [])[0];
+          const brecha = justificacion
+            ? `${justificacion.causa}: ${justificacion.justificacion || "sin detalle"}`
+            : fila.supuesto_externo || (fila.medios_verificacion || []).map((e) => e.titulo).find(Boolean) || "Sin limitación documentada";
+          const gestion = justificacion?.accionCorrectiva && justificacion.accionCorrectiva !== "No registrada"
+            ? `Acción registrada: ${justificacion.accionCorrectiva}`
+            : fila.estado === "Con retraso" || fila.estado === "En atención"
+              ? "Definir responsable, fecha y medida de recuperación"
+              : "Seguimiento según programación";
+          const actividad = fila.indicador ? `${fila.actividad} — ${fila.indicador}` : fila.actividad;
+          return `| ${safeCell(fila.unidad, 45)} — ${safeCell(actividad, 80)} | Meta: ${safeCell(meta, 70)} | Reportado: ${safeCell(ejecucion, 70)} | ${safeCell(cumplimiento, 65)} | ${safeCell(fila.estado, 40)}; ${safeCell(brecha, 80)} | ${safeCell(gestion, 80)} |`;
+        })
+      : ["| N/D | No hay actividades disponibles | N/D | N/D | Sin datos | Revisar el ciclo seleccionado |"];
+    const promedioEjecutivo = m.promedio_acotado_100 === null
+      ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen avance válido.`
+      : `${m.promedio_acotado_100}% de promedio simple de avance físico-operativo, acotado al 100%, con dato en ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones. No es un promedio ponderado institucional.`;
+    const logros = (resumen.logros_tecnicos_registrados || []).length
+      ? resumen.logros_tecnicos_registrados.slice(0, 3).map((logro) =>
+          `• ${logro.unidad}: ${logro.actividad}${logro.indicador ? ` (${logro.indicador})` : ""}${logro.medios_verificacion?.length ? `; evidencia: ${logro.medios_verificacion.map((e) => e.titulo).join(", ")}` : "; sin evidencia de cumplimiento vinculada"}.`
+        )
+      : [m.total_registros_evaluados
+          ? "No se identifican actividades con estado finalizado en los registros recibidos."
+          : "No se emiten conclusiones sobre logros ejecutados porque no hay evaluaciones registradas; se dispone de programación."];
+    const porcentajeAlerta = (valor) => valor === null || valor === undefined ? Number.POSITIVE_INFINITY : Number(valor);
+    const alertasPrioritarias = [...alertas].sort((a, b) =>
+      prioridadEstado(a.estado) - prioridadEstado(b.estado)
+      || porcentajeAlerta(a.cumplimiento_acumulado_pct) - porcentajeAlerta(b.cumplimiento_acumulado_pct)
+    );
+    const resumenAlertas = alertas.length
+      ? alertasPrioritarias.slice(0, 4).map((alerta) =>
+          `• ${alerta.unidad}: ${alerta.actividad} — ${alerta.estado}${alerta.cumplimiento_acumulado_pct === null ? "" : ` (${mostrarPorcentaje(alerta.cumplimiento_acumulado_pct)})`}.`
+        )
+      : [m.total_registros_evaluados
+          ? "No se identificaron alertas en los estados recibidos; la ausencia de justificaciones por sí sola no acredita que no existieran desviaciones."
+          : "Alertas de avance no evaluables: no se recibieron registros de seguimiento para este corte."];
+    const criticas = matriz.filter((fila) => ["Con retraso", "En atención"].includes(fila.estado)).sort(ordenarPrioridad);
+    const analisisDesviaciones = criticas.length
+      ? criticas.slice(0, 5).map((fila) => {
+          const justificacion = (fila.justificaciones || [])[0];
+          const causa = justificacion
+            ? `${justificacion.causa}: ${justificacion.justificacion || "sin detalle"}`
+            : fila.supuesto_externo || "causa no documentada";
+          const accion = justificacion?.accionCorrectiva && justificacion.accionCorrectiva !== "No registrada"
+            ? justificacion.accionCorrectiva
+            : "asignar responsable, fecha compromiso y acción de recuperación";
+          return `• **${safeCell(fila.unidad, 45)} — ${safeCell(fila.actividad, 75)}** (${fila.estado}; avance acumulado ${mostrarPorcentaje(fila.cumplimiento_acumulado_acotado_pct)}). Limitante: ${safeCell(causa, 105)}. Gestión: ${safeCell(accion, 85)}.`;
+        })
+      : [m.total_registros_evaluados
+          ? "No hay actividades en estado retraso o atención en los datos recibidos. Esto no sustituye la revisión de las justificaciones registradas."
+          : "No se puede determinar incumplimiento o desviación sin evaluaciones del período."];
+    const riesgosPrioritarios = [...riesgos].sort((a, b) =>
+      Number((b.trimestres_materializados || []).length > 0) - Number((a.trimestres_materializados || []).length > 0)
+      || (Number(b.exposicion) || 0) - (Number(a.exposicion) || 0)
+    );
+    const resumenRiesgos = riesgos.length
+      ? riesgosPrioritarios.slice(0, 5).map((riesgo) =>
+          `• **${safeCell(riesgo.unidad, 45)} — ${safeCell(riesgo.proceso, 60)} (${safeCell(riesgo.tipo, 35)})**: ${safeCell(riesgo.descripcion, 85)}; exposición ${safeCell(riesgo.exposicion, 20)}; materialización ${riesgo.trimestres_materializados.length ? riesgo.trimestres_materializados.map((t) => `T${t}`).join(", ") : "no reportada"}; control: ${safeCell(riesgo.controles, 65)}; acción: ${safeCell(riesgo.acciones_tomadas_contingencia, 65)}.`
+        )
+      : ["No se recibieron registros accesibles de la matriz de riesgos para el ciclo; validar con la unidad responsable antes de concluir que no existen riesgos."];
+    const cumplimientoConclusion = m.total_registros_evaluados === 0
+      ? "No es posible determinar cumplimiento ejecutado en este corte; la información disponible corresponde a programación."
+      : m.promedio_acotado_100 === null
+        ? `El promedio de cumplimiento no es determinable con los datos recibidos (${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance).`
+        : `El promedio simple acumulado al corte es ${m.promedio_acotado_100}%, calculado sobre ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido.`;
+    const recomendaciones = [
+      m.total_registros_evaluados === 0
+        ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
+        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
+      criticas.length
+        ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
+        : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
+      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
     ];
-    return lines.filter(Boolean).join("\n");
+    const marco = (resumen.marco_normativo_referencial || [])
+      .map((item) => `• **${item.titulo}:** ${safeCell(item.descripcion, 110)}`)
+      .join("\n");
+    const marcoEstrategico = (resumen.marco_estrategico_referencial || [])
+      .map((item) => `• ${item}`)
+      .join("\n");
+    const conclusionItems = [
+      `Conclusión 1: ${cumplimientoConclusion}`,
+      `Conclusión 2: ${m.total_registros_evaluados ? `${alertas.length} alertas de seguimiento aparecen en los estados recibidos; se presentan las ${Math.min(alertas.length, 4)} de mayor prioridad.` : "La programación permite analizar el diseño del plan, pero no su ejecución."}`,
+      `Conclusión 3: ${resumen.desviaciones_y_justificaciones.length} registros de justificación o desviación se recibieron para revisión; su ausencia no prueba que no hayan existido desviaciones.`,
+      `Conclusión 4: La matriz de riesgos disponible contiene ${riesgos.length} registros; se sintetizan los ${Math.min(riesgos.length, 5)} de mayor prioridad para gestión.`,
+    ];
+    const recomendacionItems = recomendaciones.map((texto, indice) => `Recomendación ${indice + 1}: ${texto}`);
+    const periodoTrimestre = `${resumen.periodo.inicio_trimestre} al ${resumen.periodo.fin_trimestre}`;
+    const periodoAcumulado = `${resumen.periodo.inicio_acumulado} al ${resumen.periodo.fin_acumulado} (${resumen.periodo.descripcion_acumulado})`;
+    return [
+      "# 1. DATOS GENERALES E INTRODUCCIÓN",
+      `Institución: ${resumen.institucion}`,
+      `Ciclo PAO: ${resumen.anio || "N/D"}; corte: T${resumen.trimestre}.`,
+      "| Dato | Información |",
+      "|---|---|",
+      `| Institución | ${safeCell(resumen.institucion, 100)} |`,
+      `| Ciclo y corte | PAO ${safeCell(resumen.anio || "N/D", 12)} — T${resumen.trimestre} |`,
+      `| Período trimestral | ${safeCell(periodoTrimestre, 90)} |`,
+      `| Período acumulado | ${safeCell(periodoAcumulado, 100)} |`,
+      `| Elaboración | ${safeCell(fechaEntregaTexto, 40)} |`,
+      "",
+      "**Objetivo:** informar a la Dirección sobre los asuntos prioritarios de avance, desviación y riesgo que requieren decisión o gestión.",
+      "**Alcance:** ciclo PAO y corte seleccionados; los datos se sintetizan y no sustituyen los módulos ni los anexos de detalle.",
+      "## Marco normativo y estratégico de referencia",
+      "Referencias proporcionadas por MINSAL; su mención no constituye dictamen ni certificación de cumplimiento:",
+      marco,
+      "**Referencias estratégicas del ciclo:**",
+      marcoEstrategico,
+      resumen.enfoque_especial ? `**Enfoque solicitado:** ${safeCell(resumen.enfoque_especial, 180)}` : "",
+      "",
+      "# 2. RESUMEN EJECUTIVO",
+      `**Promedio simple de avance físico-operativo acumulado:** ${promedioEjecutivo}`,
+      `**Cobertura:** ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido; ${actividades.length} actividades programadas.`,
+      "## Logros verificables prioritarios",
+      ...logros,
+      "## Alertas que requieren atención",
+      ...resumenAlertas,
+      `**Desviaciones críticas:** ${criticas.length}; se desarrollan hasta cinco prioridades en el apartado 4.`,
+      "",
+      "# 3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA",
+      `Corte trimestral T${resumen.trimestre}; acumulado T1–T${resumen.trimestre}. La matriz muestra hasta ocho actividades priorizadas por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
+      "| Unidad / actividad | Meta acumulada | Ejecución acumulada | Cumpl. T / acum. | Estado / brecha | Gestión recomendada / verificación |",
+      "|---|---|---|---|---|---|",
+      ...filasMatriz,
+      "",
+      "# 4. ANÁLISIS DE DESVIACIONES Y ACCIONES PRIORITARIAS",
+      ...analisisDesviaciones,
+      `Se desarrollan ${Math.min(criticas.length, 5)} de ${criticas.length} desviaciones prioritarias. Las causas documentadas y los supuestos de actividad no sustituyen la matriz institucional de riesgos.`,
+      "",
+      "# 5. GESTIÓN DE RIESGOS DEL SISTEMA",
+      `Se resumen hasta cinco de ${riesgos.length} riesgos, priorizando materializaciones y exposición. El listado completo permanece en la matriz institucional:`,
+      ...resumenRiesgos,
+      "",
+      "# 6. CONCLUSIONES Y RECOMENDACIONES",
+      "## Conclusiones",
+      ...conclusionItems,
+      "## Recomendaciones prioritarias",
+      ...recomendacionItems,
+      "",
+      "# 7. ÍNDICE DE ANEXOS",
+      "Los anexos seleccionados se imprimen/exportan por separado y contienen el detalle que no se reproduce en este resumen:",
+      ...anexos.map((anexo) => `• ${anexo} — imprimir/exportar desde el módulo correspondiente.`),
+      ...(anexos.length ? [] : ["• No se seleccionaron anexos."]),
+    ].filter(Boolean).join("\n");
   }
 
   async function llamarAsistentePoaIA(payloadTrimestre) {
@@ -9059,8 +9674,12 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       try {
         const trim = parseInt(selectTrimestre?.value || trimestre, 10);
         const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
+        if (!cicloActual) throw new Error('Selecciona un ciclo PAO antes de redactar el informe.');
 
-        const [{ data: evalData }, { data: evData }] = await Promise.all([
+        const [
+          { data: evalData, error: evalError },
+          { data: evData, error: evError }
+        ] = await Promise.all([
           sb.from("vw_dashboard_operativo_anual")
             .select("*")
             .eq("ciclo_id", cicloActual)
@@ -9070,17 +9689,27 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
             .eq("ciclo_id", cicloActual)
             .eq("trimestre", trim)
         ]);
-
+        if (evalError || evError) {
+          const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join("; ");
+          throw new Error(`No se pudieron consultar todas las fuentes del informe: ${detalle}`);
+        }
         const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
         let productosCiclo = [];
         if (actIds.length > 0) {
-          const { data: prodData } = await sb.from("productos_poa")
+          const { data: prodData, error: prodError } = await sb.from("productos_poa")
             .select("*, catalogo_tipos_producto(id, codigo, nombre, unidad_medida_default)")
             .in("actividad_poa_id", actIds);
+          if (prodError) throw new Error("No se pudieron consultar los productos del ciclo: " + prodError.message);
           productosCiclo = prodData || [];
+        }
+        const riesgosCiclo = typeof riesgosCache !== "undefined" ? riesgosCache : [];
+        if (!evalData?.length && !actIds.length && !productosCiclo.length && !evData?.length && !riesgosCiclo.length) {
+          editorInforme.value = `No se encontraron evaluaciones, actividades, productos ni evidencias para el ciclo y trimestre seleccionados.`;
+          return;
         }
 
         const enfoqueUsuario = inputEnfoqueIA ? inputEnfoqueIA.value.trim() : "";
+        const anexosSeleccionados = obtenerAnexosSeleccionadosInforme();
 
         resumenEstructurado = construirResumenGerencialEstructurado({
           trim,
@@ -9088,17 +9717,30 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           evalData,
           evData,
           productosCiclo,
+          riesgosCiclo,
+          anexosSeleccionados,
           enfoque: enfoqueUsuario,
         });
 
         const evalParaPayload = resumenEstructurado.evaluacion_normalizada || evalData || [];
+        const anioCiclo =
+          typeof ciclosList !== "undefined" && Array.isArray(ciclosList)
+            ? ciclosList.find((c) => String(c.id) === String(cicloActual))?.anio
+            : null;
+        const anioTexto = anioCiclo || new Date().getFullYear();
 
         const payloadTrimestre = {
           trimestre: trim,
           ciclo_id: cicloActual,
+          anio: anioTexto,
           institucion: "INS",
           fecha_entrega: fechaEntregaTexto,
           enfoque_especial: enfoqueUsuario,
+          instrucciones_estructura: construirInstruccionesEstructuraInforme(
+            anexosSeleccionados,
+            resumenEstructurado.marco_normativo_referencial,
+            resumenEstructurado.marco_estrategico_referencial
+          ),
           resumen_estructurado: resumenEstructurado,
           evaluacionOperativa: evalParaPayload,
           evidenciasPOA: evData || [],
@@ -9106,16 +9748,10 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           resumenActualEditor: textoPrevioEditor,
         };
 
-        const anioCiclo =
-          typeof ciclosList !== "undefined" && Array.isArray(ciclosList)
-            ? ciclosList.find((c) => c.id === cicloActual)?.anio
-            : null;
-        const anioTexto = anioCiclo || new Date().getFullYear();
-
         const limpiarTextoAntesDeSeccion1 = (textoRaw) => {
           if (!textoRaw || typeof textoRaw !== "string") return "";
           const normalizado = textoRaw.replace(/\r\n/g, "\n");
-          const marcador = "1. DATOS GENERALES Y ALCANCE";
+          const marcador = "# 1. DATOS GENERALES E INTRODUCCIÓN";
           const idx = normalizado.indexOf(marcador);
 
           if (idx === -1) {
@@ -9140,10 +9776,18 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         };
 
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-        const textoFinal = borradorIA
-          ? limpiarTextoAntesDeSeccion1(borradorIA)
-          : construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
-        editorInforme.value = textoFinal;
+        if (borradorIA && cumpleEstructuraInformeGerencial(
+          borradorIA,
+          anexosSeleccionados,
+          resumenEstructurado.marco_normativo_referencial
+        )) {
+          editorInforme.value = limpiarTextoAntesDeSeccion1(borradorIA);
+        } else {
+          const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+          editorInforme.value = borradorIA
+            ? `${borradorEstandarizado}\n\n[La respuesta de IA no respetó la estructura o el número de conclusiones/recomendaciones; se aplicó el borrador estandarizado de respaldo.]`
+            : borradorEstandarizado;
+        }
       } catch (error) {
         const respaldo = resumenEstructurado
           ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)

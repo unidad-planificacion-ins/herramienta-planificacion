@@ -9389,6 +9389,63 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     return /conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal);
   }
 
+  function construirRecomendacionesRespaldoGerencial(resumen) {
+    const metricas = resumen.metricas_cumplimiento || {};
+    const criticas = (resumen.matriz_cumplimiento_por_unidad || [])
+      .filter((fila) => ["Con retraso", "En atención"].includes(fila.estado));
+    const riesgos = resumen.riesgos_sistema || [];
+
+    return [
+      metricas.total_registros_evaluados === 0
+        ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
+        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
+      criticas.length
+        ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
+        : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
+      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
+    ];
+  }
+
+  function repararSeccionRecomendacionesInformeGerencial(texto, resumen) {
+    const textoOriginal = String(texto || "");
+    const inicioEncabezado = textoOriginal.search(/^##\s+recomendaciones(?:\s+prioritarias)?\s*$/im);
+    if (inicioEncabezado < 0) return textoOriginal;
+
+    const inicioContenido = textoOriginal.indexOf("\n", inicioEncabezado);
+    if (inicioContenido < 0) return textoOriginal;
+    const siguienteEncabezado = textoOriginal.slice(inicioContenido + 1).search(/^#{1,3}\s+/m);
+    const finContenido = siguienteEncabezado < 0
+      ? textoOriginal.length
+      : inicioContenido + 1 + siguienteEncabezado;
+    const seccion = textoOriginal.slice(inicioContenido + 1, finContenido);
+    const candidatos = seccion.split(/\r?\n/)
+      .map((linea) => linea.trim())
+      .filter((linea) => /^\s*(?:\d+[.)]|[-*•])\s+/.test(linea)
+        || /^recomendaci[oó]n\s+\d+\s*:/i.test(linea));
+    const recomendacionesValidas = candidatos.filter((linea) => {
+      const contenido = linea
+        .replace(/^\s*(?:\d+[.)]|[-*•])\s+/, "")
+        .replace(/^recomendaci[oó]n\s+\d+\s*:\s*/i, "")
+        .replace(/[*_`>#]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      return contenido.length >= 10;
+    });
+
+    if (candidatos.length >= 3 && recomendacionesValidas.length === candidatos.length) {
+      return textoOriginal;
+    }
+
+    const recomendaciones = construirRecomendacionesRespaldoGerencial(resumen);
+    const reemplazo = [
+      "## Recomendaciones prioritarias",
+      ...recomendaciones.map((textoRecomendacion, indice) =>
+        `${indice + 1}. **Recomendación ${indice + 1}:** ${textoRecomendacion}`
+      ),
+    ].join("\n") + "\n";
+    return `${textoOriginal.slice(0, inicioEncabezado)}${reemplazo}${textoOriginal.slice(finContenido)}`;
+  }
+
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
     const tCorte = parseInt(trim, 10) || 4;
     const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
@@ -9928,15 +9985,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       : m.promedio_acotado_100 === null
         ? `El promedio de cumplimiento no es determinable con los datos recibidos (${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance).`
         : `El promedio simple acumulado al corte es ${m.promedio_acotado_100}%, calculado sobre ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido.`;
-    const recomendaciones = [
-      m.total_registros_evaluados === 0
-        ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
-        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
-      criticas.length
-        ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
-        : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
-      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
-    ];
+    const recomendaciones = construirRecomendacionesRespaldoGerencial(resumen);
     const marco = (resumen.marco_normativo_referencial || [])
       .map((item) => `• **${item.titulo}:** ${safeCell(item.descripcion, 110)}`)
       .join("\n");
@@ -10040,6 +10089,62 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
     const data = await resp.json();
     return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
+  }
+
+  function tieneSeccionesFinalesInformeGerencial(texto) {
+    const contenido = String(texto || "");
+    return /^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im.test(contenido)
+      && /^#\s*7\.\s*(?:[ÍI]NDICE|ÃNDICE|INDICE)\s+DE\s+ANEXOS\s*$/im.test(contenido);
+  }
+
+  function extraerSeccionesFinalesInformeGerencial(texto) {
+    const contenido = String(texto || "");
+    const inicio = contenido.search(/^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im);
+    if (inicio < 0) return "";
+    return contenido.slice(inicio).trim();
+  }
+
+  function unirSeccionesFinalesInformeGerencial(texto, seccionesFinales) {
+    const contenido = String(texto || "").trimEnd();
+    const inicioSeccion6 = contenido.search(/^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im);
+    const base = inicioSeccion6 >= 0 ? contenido.slice(0, inicioSeccion6).trimEnd() : contenido;
+    const lineas = base.split(/\r?\n/);
+    const ultimaLinea = lineas[lineas.length - 1]?.trim() || "";
+
+    if (ultimaLinea && !/[.!?;:]$/.test(ultimaLinea) && !/^#{1,3}\s/.test(ultimaLinea)) {
+      lineas.pop();
+    }
+
+    return `${lineas.join("\n").trimEnd()}\n\n${String(seccionesFinales || "").trim()}`;
+  }
+
+  async function completarSeccionesFinalesInformeGerencial(payloadTrimestre) {
+    const payloadFinal = {
+      trimestre: payloadTrimestre.trimestre,
+      ciclo_id: payloadTrimestre.ciclo_id,
+      anio: payloadTrimestre.anio,
+      institucion: payloadTrimestre.institucion,
+      fecha_entrega: payloadTrimestre.fecha_entrega,
+      enfoque_especial: payloadTrimestre.enfoque_especial,
+      guia_editorial_base: payloadTrimestre.guia_editorial_base,
+      resumen_estructurado: payloadTrimestre.resumen_estructurado,
+      evaluacionOperativa: payloadTrimestre.evaluacionOperativa,
+      evidenciasPOA: payloadTrimestre.evidenciasPOA,
+      productosPOA: payloadTrimestre.productosPOA,
+      instrucciones_estructura:
+        "Produce exclusivamente las secciones finales del informe: # 6. CONCLUSIONES Y RECOMENDACIONES y # 7. ÍNDICE DE ANEXOS. "
+        + "No incluyas datos generales, resumen ejecutivo, matriz, desviaciones ni riesgos. "
+        + "Incluye exactamente cuatro conclusiones y tres recomendaciones breves, priorizadas y sustentadas en los datos recibidos. "
+        + "El índice debe listar únicamente los anexos seleccionados en resumen_estructurado.anexos_seleccionados."
+    };
+
+    const respuestaFinal = await llamarAsistentePoaIA(payloadFinal);
+    const seccionesFinales = extraerSeccionesFinalesInformeGerencial(respuestaFinal);
+    if (!seccionesFinales
+      || !/^#\s*7\.\s*(?:[ÍI]NDICE|ÃNDICE|INDICE)\s+DE\s+ANEXOS\s*$/im.test(seccionesFinales)) {
+      throw new Error("La solicitud enfocada no devolvió las secciones finales completas.");
+    }
+    return seccionesFinales;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -10218,8 +10323,34 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           ? limpiarTextoAntesDeSeccion1(borradorIA)
           : "";
         if (borradorLimpio.trim()) {
-          editorInforme.value = borradorLimpio;
-          if (cumpleEstructuraInformeGerencial(borradorLimpio)) {
+          let borradorCompleto = borradorLimpio;
+          let seccionesFinalesCompletadas = false;
+          if (!tieneSeccionesFinalesInformeGerencial(borradorCompleto)) {
+            const seccionesFinales = await completarSeccionesFinalesInformeGerencial(payloadTrimestre);
+            borradorCompleto = unirSeccionesFinalesInformeGerencial(
+              borradorCompleto,
+              seccionesFinales
+            );
+            seccionesFinalesCompletadas = true;
+          }
+          const borradorReparado = repararSeccionRecomendacionesInformeGerencial(
+            borradorCompleto,
+            resumenEstructurado
+          );
+          editorInforme.value = borradorReparado;
+          if (seccionesFinalesCompletadas) {
+            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+            mostrarEstadoInformeIA(
+              "revision",
+              `La IA truncó el informe antes de las conclusiones; se completaron las secciones finales con una segunda solicitud enfocada.${avisoGuia ? ` ${avisoGuia}` : ""}`
+            );
+          } else if (borradorReparado !== borradorCompleto) {
+            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+            mostrarEstadoInformeIA(
+              "revision",
+              `La IA generó recomendaciones incompletas; se reemplazaron con recomendaciones basadas en los datos estructurados.${avisoGuia ? ` ${avisoGuia}` : ""}`
+            );
+          } else if (cumpleEstructuraInformeGerencial(borradorReparado)) {
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
               "exito",

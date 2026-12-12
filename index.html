@@ -501,10 +501,10 @@
 
         <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col">
             <h3 class="text-sm font-bold text-slate-800 mb-3">Distribución por Semáforo Oficial</h3>
-            <div class="h-64 flex items-center justify-center">
-              <canvas id="chart-semaforo"></canvas>
+            <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+              <canvas id="chart-semaforo" class="max-w-full max-h-full"></canvas>
             </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-2 flex flex-col">
@@ -2579,7 +2579,17 @@ function esReferenteEnEjecucion() {
       const cicloSel = document.getElementById('global-ciclo-select');
       cicloSel.innerHTML = ciclosList.map(c => `<option value="${escapeHtml(c.id)}">PAO ${escapeHtml(c.anio)} (${escapeHtml(c.estado)})</option>`).join('');
       if (ciclosList.length > 0) {
-        activeCicloId = ciclosList[0].id;
+        const cicloEnEjecucion = ciclosList.find(c => {
+          const estado = String(c.estado || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase()
+            .replace(/[\s-]+/g, '_');
+          return estado === 'en_ejecucion';
+        });
+        activeCicloId = (cicloEnEjecucion || ciclosList[0]).id;
+        cicloSel.value = activeCicloId;
         actualizarEstadoCicloActivo();
       }
 
@@ -3170,7 +3180,7 @@ function esReferenteEnEjecucion() {
 
       if (charts.semaforo) charts.semaforo.destroy();
       charts.semaforo = new Chart(document.getElementById('chart-semaforo'), {
-        type: 'doughnut',
+        type: 'pie',
         data: { labels: estados, datasets: [{ data: conteos, backgroundColor: colores }] },
         options: {
           responsive: true,
@@ -3200,8 +3210,14 @@ function esReferenteEnEjecucion() {
           mapU[r.unidad_ins].push(Number(r.pct_cumplimiento_corte_acotado));
         }
       });
-      const labelsU = Object.keys(mapU);
-      const valsU = labelsU.map(u => (mapU[u].reduce((a, b) => a + b, 0) / mapU[u].length).toFixed(1));
+      const datosU = Object.keys(mapU)
+        .map(u => ({
+          unidad: u,
+          promedio: mapU[u].reduce((a, b) => a + b, 0) / mapU[u].length
+        }))
+        .sort((a, b) => b.promedio - a.promedio);
+      const labelsU = datosU.map(d => d.unidad);
+      const valsU = datosU.map(d => d.promedio.toFixed(1));
 
       // Dividir etiquetas muy extensas en múltiples líneas sin truncar ninguna palabra
       const formatearEtiquetaMultilinea = (texto, maxChars = 42) => {

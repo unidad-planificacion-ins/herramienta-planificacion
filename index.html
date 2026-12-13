@@ -856,6 +856,25 @@
               </div>
             </div>
 
+            <div id="contador-evidencias" class="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-live="polite">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                <div id="contador-evidencias-total" class="text-lg font-bold text-slate-800">0</div>
+                <div class="text-[10px] font-semibold text-slate-500 uppercase">Total registros</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
+                <div id="contador-evidencias-cumplimiento" class="text-lg font-bold text-emerald-800">0</div>
+                <div class="text-[10px] font-semibold text-emerald-700 uppercase">Cumplimiento</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-center">
+                <div id="contador-evidencias-retraso" class="text-lg font-bold text-rose-800">0</div>
+                <div class="text-[10px] font-semibold text-rose-700 uppercase">Justificación retraso</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-center">
+                <div id="contador-evidencias-accion" class="text-lg font-bold text-amber-800">0</div>
+                <div class="text-[10px] font-semibold text-amber-700 uppercase">Acción correctiva</div>
+              </div>
+            </div>
+
             <div id="lista-evidencias" class="space-y-3 max-h-[600px] overflow-y-auto scrollbar-thin"></div>
           </div>
         </div>
@@ -3091,6 +3110,33 @@ function esReferenteEnEjecucion() {
       }
     }
 
+    function calcularPromediosCumplimiento(rows = []) {
+      const registros = rows.filter((row) => {
+        const bruto = Number(row?.pct_cumplimiento_corte);
+        const acotado = Number(row?.pct_cumplimiento_corte_acotado);
+        return row?.pct_cumplimiento_corte !== null
+          && row?.pct_cumplimiento_corte !== undefined
+          && Number.isFinite(bruto)
+          && Number.isFinite(acotado);
+      });
+      const cantidad = registros.length;
+      const sumaAcotada = registros.reduce(
+        (total, row) => total + Number(row.pct_cumplimiento_corte_acotado),
+        0
+      );
+      const sumaBruta = registros.reduce(
+        (total, row) => total + Number(row.pct_cumplimiento_corte),
+        0
+      );
+
+      return {
+        registros,
+        cantidad,
+        promedioAcotado: cantidad ? sumaAcotada / cantidad : null,
+        promedioBruto: cantidad ? sumaBruta / cantidad : null,
+      };
+    }
+
     async function loadDashboardAnual() {
       if (!activeCicloId) return;
       const corte = parseInt(document.getElementById('dash-trimestre-corte').value);
@@ -3146,9 +3192,9 @@ function esReferenteEnEjecucion() {
       dashDataCache = rowsDash;
 
       // Tarjeta 1: Mantiene el ritmo de avance al corte (acotado al 100%)
-      const validas = dashDataCache.filter(d => d.pct_cumplimiento_corte !== null);
-      const avgAcotado = validas.length ? (validas.reduce((acc, r) => acc + Number(r.pct_cumplimiento_corte_acotado), 0) / validas.length) : 0;
-      const avgBruto = validas.length ? (validas.reduce((acc, r) => acc + Number(r.pct_cumplimiento_corte), 0) / validas.length) : 0;
+      const metricasPromedio = calcularPromediosCumplimiento(dashDataCache);
+      const avgAcotado = metricasPromedio.promedioAcotado ?? 0;
+      const avgBruto = metricasPromedio.promedioBruto ?? 0;
 
       // Tarjetas 2, 3 y 4: Conteo bajo regla de irreversibilidad anual
       const finalizadas = dashDataCache.filter(d => d.semaforo_calculado === 'Finalizada').length;
@@ -5160,17 +5206,14 @@ function esReferenteEnEjecucion() {
       renderListaEvidencias();
     }
 
-    function obtenerEvidenciasFiltradas() {
+    function obtenerEvidenciasBaseFiltradas() {
       const corteMax = parseInt(document.getElementById('filtro-ev-corte')?.value || '4');
-      const catFilter = document.getElementById('filtro-ev-categoria')?.value || 'ALL';
       const unitFilter = document.getElementById('filtro-ev-unidad')?.value || 'ALL';
 
       const allowedActIds = new Set(actividadesCache.map(a => a.id));
       return evidenciasCache.filter(ev => {
         if (actividadesCache.length > 0 && !allowedActIds.has(ev.actividad_poa_id)) return false;
         if (Number(ev.trimestre) > corteMax) return false;
-        if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
-        if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
 
         if (unitFilter !== 'ALL') {
           const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
@@ -5180,10 +5223,34 @@ function esReferenteEnEjecucion() {
       });
     }
 
+    function obtenerEvidenciasFiltradas() {
+      const catFilter = document.getElementById('filtro-ev-categoria')?.value || 'ALL';
+      return obtenerEvidenciasBaseFiltradas().filter((ev) => {
+        if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
+        if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
+        return true;
+      });
+    }
+
+    function actualizarContadorEvidencias(registros = []) {
+      const conteo = {
+        total: registros.length,
+        cumplimiento: registros.filter(ev => ev.categoria === 'evidencia_cumplimiento').length,
+        retraso: registros.filter(ev => ev.categoria === 'justificacion_retraso').length,
+        accion: registros.filter(ev => ev.categoria === 'accion_correctiva').length,
+      };
+
+      document.getElementById('contador-evidencias-total').textContent = conteo.total;
+      document.getElementById('contador-evidencias-cumplimiento').textContent = conteo.cumplimiento;
+      document.getElementById('contador-evidencias-retraso').textContent = conteo.retraso;
+      document.getElementById('contador-evidencias-accion').textContent = conteo.accion;
+    }
+
     function renderListaEvidencias() {
       const cont = document.getElementById('lista-evidencias');
       if (!cont) return;
 
+      actualizarContadorEvidencias(obtenerEvidenciasBaseFiltradas());
       const filtradas = obtenerEvidenciasFiltradas();
       if (filtradas.length === 0) {
         cont.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">No hay evidencias ni justificaciones registradas para el período y criterios seleccionados.</div>`;
@@ -9353,6 +9420,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         : tipoGrafica === "semaforo"
           ? "La aplicación insertará una gráfica real de actividades por estado de semáforo, calculada desde el resumen estructurado. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
           : "No se solicitó insertar una gráfica en este informe.",
+      "En el apartado de avances y medios de verificación, usa exclusivamente `conteo_registros_documentales` del resumen estructurado para informar el total y el desglose por tipo. No confundas evidencias de cumplimiento con justificaciones o acciones correctivas.",
       "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas."
     ].join("\n");
   }
@@ -9451,6 +9519,10 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
       ? new Map(actividadesCache.map((a) => [a.id, a]))
       : new Map();
+    const eventosDelCorte = (evData || []).filter((evento) => {
+      const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
+      return actMap.size === 0 || (actividadId && actMap.has(actividadId));
+    });
 
     const rowsNormalizadas = (evalData || []).map((row) => {
       const actId = row?.actividad_id ?? row?.id;
@@ -9472,12 +9544,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         semaforo_calculado: semClean,
       };
     });
-
-    const extraerPctAcotado = (row) => {
-      const raw = row?.pct_cumplimiento_corte_acotado ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
-      const num = Number(raw);
-      return Number.isFinite(num) ? Math.min(Math.max(num, 0), 100) : 0;
-    };
 
     const extraerPctBruto = (row) => {
       const raw = row?.pct_cumplimiento_corte ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
@@ -9512,30 +9578,20 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         tieneCoberturaEvaluacionCompleta(fila),
       ])
     );
-    const validas = rowsNormalizadas.filter((r) =>
-      r?.pct_cumplimiento_corte !== null
-      && r?.pct_cumplimiento_corte !== undefined
-      && r?.pct_cumplimiento_corte_acotado !== null
-      && r?.pct_cumplimiento_corte_acotado !== undefined
-      && Number.isFinite(Number(r.pct_cumplimiento_corte))
-      && Number.isFinite(Number(r.pct_cumplimiento_corte_acotado))
-      && !["Sin registro", "Pendiente", "Sin programación al corte"].includes(r?.semaforo_calculado)
-      && coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
-    );
-    const acotados = validas.map(extraerPctAcotado);
-    const brutos = validas.map(extraerPctBruto);
+    const metricasPromedio = calcularPromediosCumplimiento(rowsNormalizadas);
+    const validas = metricasPromedio.registros;
 
     const sobrecumplimientos = rowsNormalizadas
       .map((row) => ({ row, pct: extraerPctBruto(row) }))
       .filter((item) => item.pct > 100);
 
-    const promedioAcotado = acotados.length
-      ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
-      : null;
+    const promedioAcotado = metricasPromedio.promedioAcotado === null
+      ? null
+      : Number(metricasPromedio.promedioAcotado.toFixed(1));
 
-    const promedioSinAcotar = brutos.length
-      ? Number((brutos.reduce((acc, n) => acc + n, 0) / brutos.length).toFixed(1))
-      : null;
+    const promedioSinAcotar = metricasPromedio.promedioBruto === null
+      ? null
+      : Number(metricasPromedio.promedioBruto.toFixed(1));
 
     const semaforos = {
       finalizadas_100_anual: 0,
@@ -9575,7 +9631,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       }
     }
 
-    const desviaciones = (evData || [])
+    const desviaciones = eventosDelCorte
       .filter((ev) => ev?.categoria !== "evidencia_cumplimiento")
       .map((ev) => ({
         actividad_id: ev?.actividad_poa_id || ev?.actividades_poa?.id || null,
@@ -9586,6 +9642,16 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "No registrada",
         evidencia: ev?.titulo || ev?.archivo_nombre || ev?.medio_verificacion || "Registrada en sistema",
       }));
+    const conteoRegistrosDocumentales = {
+      total: eventosDelCorte.length,
+      evidencia_cumplimiento: eventosDelCorte.filter(ev => ev?.categoria === "evidencia_cumplimiento").length,
+      justificacion_retraso: eventosDelCorte.filter(ev => ev?.categoria === "justificacion_retraso").length,
+      accion_correctiva: eventosDelCorte.filter(ev => ev?.categoria === "accion_correctiva").length,
+    };
+    conteoRegistrosDocumentales.otros = conteoRegistrosDocumentales.total
+      - conteoRegistrosDocumentales.evidencia_cumplimiento
+      - conteoRegistrosDocumentales.justificacion_retraso
+      - conteoRegistrosDocumentales.accion_correctiva;
 
     const numeroProgramado = (valor) => {
       const numero = Number(valor);
@@ -9624,7 +9690,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       rowsNormalizadas.map((row) => [String(row?.actividad_id ?? row?.id ?? ""), row])
     );
     const eventosPorActividad = new Map();
-    for (const evento of evData || []) {
+    for (const evento of eventosDelCorte) {
       const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
       if (!actividadId) continue;
       const id = String(actividadId);
@@ -9822,6 +9888,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       trimestre: tCorte,
       ciclo_id: cicloId,
       periodo,
+      conteo_registros_documentales: conteoRegistrosDocumentales,
       enfoque_especial: enfoque.trim(),
       marco_normativo_referencial: obtenerMarcoNormativoInforme(),
       marco_estrategico_referencial: [
@@ -9880,6 +9947,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
   function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
     const m = resumen.metricas_cumplimiento;
+    const conteoDocumental = resumen.conteo_registros_documentales || {};
     const matriz = resumen.matriz_cumplimiento_por_unidad || [];
     const actividades = resumen.actividades_planificadas || [];
     const alertas = resumen.alertas_tempranas || [];
@@ -10033,6 +10101,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       "",
       "# 3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA",
       `Corte trimestral T${resumen.trimestre}; acumulado T1–T${resumen.trimestre}. La matriz muestra hasta ocho actividades priorizadas por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
+      `**Registros documentales acumulados al corte:** ${conteoDocumental.total || 0} total; ${conteoDocumental.evidencia_cumplimiento || 0} evidencias de cumplimiento; ${conteoDocumental.justificacion_retraso || 0} justificaciones de retraso; ${conteoDocumental.accion_correctiva || 0} acciones correctivas o de reprogramación${conteoDocumental.otros ? `; ${conteoDocumental.otros} con categoría no clasificada` : ""}.`,
       "| Unidad / actividad | Meta acumulada | Ejecución acumulada | Cumpl. T / acum. | Estado / brecha | Gestión recomendada / verificación |",
       "|---|---|---|---|---|---|",
       ...filasMatriz,
@@ -10219,7 +10288,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           sb.from("evidencias_poa")
             .select("*, actividades_poa(actividad)")
             .eq("ciclo_id", cicloActual)
-            .eq("trimestre", trim)
+            .lte("trimestre", trim)
         ]);
         if (evalError || evError) {
           const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join("; ");

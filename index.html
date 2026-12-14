@@ -445,7 +445,7 @@
 
         <!-- KPIs Ejecutivos -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-1 xl:row-start-1">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Cumplimiento al corte (máx. 100%)</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -459,7 +459,7 @@
             <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
             <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-3 xl:row-start-1">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Cobertura de datos de ejecución</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -473,7 +473,7 @@
             <div id="kpi-cobertura-datos" class="text-3xl font-bold text-emerald-700 mt-1">0.0%</div>
             <div id="kpi-cobertura-datos-detalle" class="text-xs text-slate-500 mt-2">0 de 0 actividades con datos válidos</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-2 xl:row-start-2">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Avance ponderado</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -487,7 +487,7 @@
             <div id="kpi-avance-ponderado" class="text-3xl font-bold text-slate-800 mt-1">0.0%</div>
             <div id="kpi-avance-ponderado-detalle" class="text-xs text-slate-500 mt-2">Ponderado por importancia estratégica</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-1 xl:row-start-2">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">AVANCE ACUMULADO (SIN ACOTAR)</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -501,7 +501,7 @@
             <div id="kpi-avance-anual" class="text-3xl font-bold text-sky-700 mt-1">0.0%</div>
             <div id="kpi-avance-anual-detalle" class="text-xs text-slate-500 mt-2">Ejecución al corte / meta anual</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-2 xl:row-start-1">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Brecha acumulada</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -515,7 +515,7 @@
             <div id="kpi-brecha-corte" class="text-3xl font-bold text-rose-600 mt-1">0.0%</div>
             <div id="kpi-brecha-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio de la brecha al corte</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-3 xl:row-start-2">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Alertas críticas</div>
               <div class="relative group inline-flex items-center shrink-0">
@@ -563,35 +563,124 @@
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800">Evidencia documental</h3>
-            <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
-              <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
-                <div id="dashboard-evidencia-cobertura" class="text-xl font-bold text-emerald-800">0%</div>
-                <div class="text-[10px] text-emerald-700">Cobertura de evidencia</div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-sky-700"></i>
+              <h3 class="text-sm font-bold text-slate-800">Evidencia documental</h3>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3">
+              <div>
+                <div class="flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Cobertura de evidencia</div>
+                    <div id="dashboard-evidencia-cobertura" class="text-2xl font-bold text-emerald-700">0%</div>
+                  </div>
+                  <div class="text-right">
+                    <div id="dashboard-evidencia-sin" class="text-lg font-bold text-amber-700">0</div>
+                    <div class="text-[9px] text-amber-700">Actividades sin evidencia</div>
+                  </div>
+                </div>
+                <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                  <div id="dashboard-evidencia-barra" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+                </div>
               </div>
-              <div class="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                <div id="dashboard-evidencia-sin" class="text-xl font-bold text-amber-800">0</div>
-                <div class="text-[10px] text-amber-700">Sin evidencia</div>
+              <div class="flex items-center gap-2 rounded-lg bg-sky-50 border border-sky-200 px-3 py-2">
+                <i data-lucide="files" class="w-5 h-5 text-sky-700 shrink-0"></i>
+                <div>
+                  <div id="dashboard-evidencia-total" class="text-xl font-bold text-sky-800">0</div>
+                  <div class="text-[9px] text-sky-700">Evidencias registradas</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Distribución por tipo</span>
+                <span class="text-[9px] text-slate-400">Registros con archivo o enlace</span>
+              </div>
+              <div class="h-2.5 flex overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                <div id="dashboard-evidencia-barra-cumplimiento" class="bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-evidencia-barra-retraso" class="bg-rose-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-evidencia-barra-accion" class="bg-amber-500 transition-all duration-300" style="width:0%"></div>
+              </div>
+              <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Cumplimiento</span>
+                  </span>
+                  <strong id="dashboard-evidencia-cumplimiento" class="text-emerald-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-rose-50 border border-rose-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Justificación</span>
+                  </span>
+                  <strong id="dashboard-evidencia-retraso" class="text-rose-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Acción correctiva</span>
+                  </span>
+                  <strong id="dashboard-evidencia-accion" class="text-amber-700">0</strong>
+                </div>
               </div>
             </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800">Riesgos de la cartera</h3>
-            <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
-              <div class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-center">
-                <div id="dashboard-riesgos-exposicion" class="text-lg font-bold text-rose-800">0</div>
-                <div class="text-[9px] text-rose-700">Exposición alta</div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-rose-700"></i>
+              <h3 class="text-sm font-bold text-slate-800">Riesgos de la cartera</h3>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3">
+              <div>
+                <div class="flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Exposición alta</div>
+                    <div id="dashboard-riesgos-exposicion" class="text-2xl font-bold text-rose-700">0</div>
+                  </div>
+                  <div class="text-right">
+                    <div id="dashboard-riesgos-total" class="text-lg font-bold text-slate-700">0</div>
+                    <div class="text-[9px] text-slate-500">Riesgos evaluados</div>
+                  </div>
+                </div>
+                <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                  <div id="dashboard-riesgos-barra-exposicion" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width:0%"></div>
+                </div>
               </div>
-              <div class="rounded-lg bg-amber-50 border border-amber-200 p-2 text-center">
-                <div id="dashboard-riesgos-materializados" class="text-lg font-bold text-amber-800">0</div>
-                <div class="text-[9px] text-amber-700">Materializados</div>
-              </div>
-              <div class="rounded-lg bg-slate-100 border border-slate-200 p-2 text-center">
-                <div id="dashboard-riesgos-sin-accion" class="text-lg font-bold text-slate-800">0</div>
-                <div class="text-[9px] text-slate-600">Sin acción</div>
+              <div class="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <i data-lucide="circle-alert" class="w-5 h-5 text-amber-700 shrink-0"></i>
+                <div>
+                  <div id="dashboard-riesgos-sin-accion" class="text-xl font-bold text-amber-800">0</div>
+                  <div class="text-[9px] text-amber-700">Materializados sin acción</div>
+                </div>
               </div>
             </div>
-            <div id="dashboard-riesgos-lista" class="mt-3 space-y-2 text-[11px] text-slate-600"></div>
+            <div class="mt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Seguimiento de materialización</span>
+                <span class="text-[9px] text-slate-400">Estado de la cartera</span>
+              </div>
+              <div class="h-2.5 flex overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                <div id="dashboard-riesgos-barra-materializados" class="bg-amber-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-riesgos-barra-sin-materializar" class="bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-2 text-[10px]">
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Materializados</span>
+                  </span>
+                  <strong id="dashboard-riesgos-materializados" class="text-amber-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Sin materializar</span>
+                  </span>
+                  <strong id="dashboard-riesgos-sin-materializar" class="text-emerald-700">0</strong>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3315,6 +3404,13 @@ function esReferenteEnEjecucion() {
       return { programacion, ejecucion, tieneReal, metaAnual, tendencia };
     }
 
+    function evidenciaTieneRespaldo(evidencia) {
+      return Boolean(
+        String(evidencia?.archivo_storage_path || '').trim()
+        || String(evidencia?.url_externa_drive || '').trim()
+      );
+    }
+
     function crearContratoActividadDashboard(act, row, corte) {
       const tCorte = parseInt(corte) || 4;
       const datos = obtenerDatosActividadDashboard(act);
@@ -3355,11 +3451,10 @@ function esReferenteEnEjecucion() {
         : (act && planCorte > 0 ? (ejecucionCorte / planCorte) * 100 : null);
       const brechaCorte = planCorte - ejecucionCorte;
       const brechaPct = planCorte > 0 ? Math.max(0, (brechaCorte / planCorte) * 100) : 0;
-      const evidenciasAct = (evidenciasCache || []).filter(ev => ev.actividad_poa_id === act?.id);
-      const tieneEvidencia = evidenciasAct.some(ev =>
-        Boolean(String(ev.archivo_storage_path || '').trim()) ||
-        Boolean(String(ev.url_externa_drive || '').trim())
+      const evidenciasAct = (evidenciasCache || []).filter(ev =>
+        ev.actividad_poa_id === act?.id && Number(ev.trimestre) <= tCorte
       );
+      const tieneEvidencia = evidenciasAct.some(evidenciaTieneRespaldo);
       const causaRetraso = evidenciasAct.find(ev =>
         ev.categoria === 'justificacion_retraso' && ev.causa_retraso_tipificada
       )?.causa_retraso_tipificada || '';
@@ -3475,6 +3570,11 @@ function esReferenteEnEjecucion() {
     function actualizarTextoDashboard(id, texto) {
       const el = document.getElementById(id);
       if (el) el.textContent = texto;
+    }
+
+    function actualizarAnchoDashboard(id, porcentaje) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = `${Math.max(0, Math.min(100, porcentaje))}%`;
     }
 
     function renderDashboardGestion(rows, corte) {
@@ -3780,10 +3880,48 @@ function esReferenteEnEjecucion() {
       const cobertura = total > 0 ? (conEvidencia / total) * 100 : 0;
       actualizarTextoDashboard('dashboard-evidencia-cobertura', `${cobertura.toFixed(1)}%`);
       actualizarTextoDashboard('dashboard-evidencia-sin', String(total - conEvidencia));
+      actualizarAnchoDashboard('dashboard-evidencia-barra', cobertura);
 
-      const unidadesEnAlcance = new Set(rows.map(item => item.unidad_id).filter(Boolean));
+      const corteActual = parseInt(document.getElementById('dash-trimestre-corte')?.value || '4');
+      const actividadIds = new Set(rows.map(item => String(item.actividad_id || '')).filter(Boolean));
+      const evidenciasAlCorte = (evidenciasCache || []).filter(ev =>
+        actividadIds.has(String(ev.actividad_poa_id || ''))
+        && Number(ev.trimestre) <= corteActual
+        && evidenciaTieneRespaldo(ev)
+      );
+      const conteosCategoria = {
+        evidencia_cumplimiento: 0,
+        justificacion_retraso: 0,
+        accion_correctiva: 0
+      };
+      evidenciasAlCorte.forEach(ev => {
+        if (Object.prototype.hasOwnProperty.call(conteosCategoria, ev.categoria)) {
+          conteosCategoria[ev.categoria]++;
+        }
+      });
+      actualizarTextoDashboard('dashboard-evidencia-total', String(evidenciasAlCorte.length));
+      actualizarTextoDashboard('dashboard-evidencia-cumplimiento', String(conteosCategoria.evidencia_cumplimiento));
+      actualizarTextoDashboard('dashboard-evidencia-retraso', String(conteosCategoria.justificacion_retraso));
+      actualizarTextoDashboard('dashboard-evidencia-accion', String(conteosCategoria.accion_correctiva));
+      const totalEvidencias = evidenciasAlCorte.length;
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-cumplimiento',
+        totalEvidencias > 0 ? (conteosCategoria.evidencia_cumplimiento / totalEvidencias) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-retraso',
+        totalEvidencias > 0 ? (conteosCategoria.justificacion_retraso / totalEvidencias) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-accion',
+        totalEvidencias > 0 ? (conteosCategoria.accion_correctiva / totalEvidencias) * 100 : 0
+      );
+
+      const unidadesEnAlcance = new Set(
+        [...selectedDashUnitIds].map(id => String(id))
+      );
       const riesgos = (riesgosCache || []).filter(r =>
-        unidadesEnAlcance.has(r.unidad_ins_id)
+        unidadesEnAlcance.has(String(r.unidad_ins_id))
       ).sort((a, b) =>
         obtenerExposicionRiesgo(b) - obtenerExposicionRiesgo(a)
       );
@@ -3792,19 +3930,26 @@ function esReferenteEnEjecucion() {
       const sinAccion = riesgos.filter(r =>
         riesgoSeMaterializo(r) && !String(r.acciones_tomadas_contingencia || '').trim()
       ).length;
+      const sinMaterializar = riesgos.length - materializados;
       actualizarTextoDashboard('dashboard-riesgos-exposicion', String(exposicionAlta));
+      actualizarTextoDashboard('dashboard-riesgos-total', String(riesgos.length));
       actualizarTextoDashboard('dashboard-riesgos-materializados', String(materializados));
       actualizarTextoDashboard('dashboard-riesgos-sin-accion', String(sinAccion));
+      actualizarTextoDashboard('dashboard-riesgos-sin-materializar', String(sinMaterializar));
+      const totalRiesgos = riesgos.length;
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-exposicion',
+        totalRiesgos > 0 ? (exposicionAlta / totalRiesgos) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-materializados',
+        totalRiesgos > 0 ? (materializados / totalRiesgos) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-sin-materializar',
+        totalRiesgos > 0 ? (sinMaterializar / totalRiesgos) * 100 : 0
+      );
 
-      const lista = document.getElementById('dashboard-riesgos-lista');
-      if (lista) {
-        lista.innerHTML = riesgos.slice(0, 5).map(r => `
-          <div class="rounded-lg border border-slate-200 bg-slate-50 p-2">
-            <div class="font-semibold text-slate-800">${escapeHtml(r.nombre_proceso || 'Riesgo')}</div>
-            <div class="text-[9px] text-slate-500">Exposición ${escapeHtml(obtenerExposicionRiesgo(r))} · ${riesgoSeMaterializo(r) ? 'Materializado' : 'No materializado'}</div>
-          </div>
-        `).join('') || '<div class="text-slate-400">Sin riesgos en el alcance.</div>';
-      }
     }
 
     function filtrarUnidadDesdeDashboard(unidadId) {

@@ -301,12 +301,13 @@
       <!-- TAB 1: DASHBOARD OPERATIVO ANUAL                                    -->
       <!-- =================================================================== -->
       <section id="tab-dash-anual" class="tab-content space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl card-shadow border border-slate-200">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">Tablero de Control Operativo Anual (PAO)</h2>
-            <p class="text-xs text-slate-500">Evaluación acumulada al trimestre de corte sin errores de división por cero ni castigo por metas futuras.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-col gap-2.5 bg-white p-3 rounded-xl card-shadow border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Tablero de Control Operativo Anual (PAO)</h2>
+              <p class="text-xs text-slate-500">Evaluación acumulada al trimestre de corte sin errores de división por cero ni castigo por metas futuras.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
             <span id="badge-rol-contexto" class="hidden px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-semibold"></span>
 
             <!-- Selector de Corte con Mes Resaltado y Tooltip Informativo (ⓘ) -->
@@ -404,28 +405,46 @@
                     class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold text-[10px] transition">
                     Listo
                   </button>
-                </div>
               </div>
             </div>
           </div>
+            </div>
+          </div>
+
+        <div id="dashboard-contexto" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-xs text-sky-900">
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Ciclo</span>
+            <span id="dashboard-contexto-ciclo" class="whitespace-nowrap text-xs font-bold text-indigo-700">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Corte</span>
+            <span id="dashboard-contexto-corte" class="whitespace-nowrap text-xs font-bold text-sky-800">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Unidades</span>
+            <span id="dashboard-contexto-unidades" class="whitespace-nowrap text-xs font-bold text-slate-700">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Actividades</span>
+            <span id="dashboard-contexto-actividades" class="whitespace-nowrap text-xs font-bold text-slate-700">-</span>
+          </div>
+          <div title="Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado." aria-label="Cobertura de datos de ejecución al corte"
+            class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Cobertura</span>
+            <span id="dashboard-contexto-cobertura" class="whitespace-nowrap text-xs font-bold text-emerald-700">-</span>
+          </div>
+          <div title="Fecha de la modificación más reciente entre las actividades consideradas." aria-label="Fecha de última actualización"
+            class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Actualización</span>
+            <span id="dashboard-contexto-actualizacion" class="whitespace-nowrap text-xs font-bold text-amber-700">-</span>
+          </div>
+        </div>
         </div>
 
-        <div id="dashboard-contexto" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-900">
-          <div><span class="font-semibold text-sky-700">Ciclo:</span> <span id="dashboard-contexto-ciclo">-</span></div>
-          <div><span class="font-semibold text-sky-700">Corte:</span> <span id="dashboard-contexto-corte">-</span></div>
-          <div><span class="font-semibold text-sky-700">Unidades:</span> <span id="dashboard-contexto-unidades">-</span></div>
-          <div><span class="font-semibold text-sky-700">Actividades:</span> <span id="dashboard-contexto-actividades">-</span></div>
-          <div title="Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado." aria-label="Cobertura de datos de ejecución al corte">
-            <span class="font-semibold text-sky-700">Cobertura:</span> <span id="dashboard-contexto-cobertura">-</span>
-          </div>
-          <div title="Fecha de la modificación más reciente entre las actividades consideradas." aria-label="Fecha de última actualización">
-            <span class="font-semibold text-sky-700">Actualización:</span> <span id="dashboard-contexto-actualizacion">-</span>
-          </div>
-        </div>
         <div id="dashboard-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"></div>
 
         <!-- KPIs Ejecutivos -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Cumplimiento al corte (máx. 100%)</div>
@@ -434,9 +453,9 @@
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
                   Promedio de ejecución acumulada al corte ÷ plan acumulado al corte. Cada actividad se limita a 100% para evitar que una sobreejecución oculte retrasos. Debajo se muestra el promedio bruto sin acotar.
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
             <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
             <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
           </div>
@@ -514,12 +533,24 @@
 
         <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800 mb-1">Distribución por Semáforo Oficial</h3>
-            <div id="dashboard-total-actividades" class="text-[11px] font-semibold text-sky-800 mb-2">0 actividades en alcance</div>
-            <div id="dashboard-semaforo-resumen" class="mb-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[10px] leading-relaxed text-slate-600">Sin datos de semáforo.</div>
-            <div class="h-64 flex items-center justify-center">
-              <canvas id="chart-semaforo"></canvas>
+          <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-sm font-bold text-slate-800">Distribución por Semáforo Oficial</h3>
+              <select id="dashboard-semaforo-unidad"
+                aria-label="Filtrar gráfico de semáforo por unidad"
+                class="max-w-[145px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">
+                <option value="">Todas las unidades</option>
+              </select>
+            </div>
+            <div class="h-60 w-full flex items-center justify-center overflow-hidden">
+              <canvas id="chart-semaforo" class="!w-full !h-full block m-auto"></canvas>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[10px]">
+              <span class="font-semibold uppercase tracking-wide text-slate-500">Estado predominante</span>
+              <span class="flex items-center gap-1.5 font-bold text-slate-700">
+                <span id="dashboard-semaforo-dominante">Sin datos</span>
+                <span id="dashboard-semaforo-dominante-pct" class="text-sky-700"></span>
+              </span>
             </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-2 flex flex-col">
@@ -530,64 +561,70 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-6">
-          <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
-            <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
-              <div>
-                <h3 class="text-sm font-bold text-slate-800">Acciones prioritarias</h3>
-                <p class="text-[11px] text-slate-500">Actividades ordenadas por brecha, importancia, urgencia y exposición.</p>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-800">Evidencia documental</h3>
+            <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                <div id="dashboard-evidencia-cobertura" class="text-xl font-bold text-emerald-800">0%</div>
+                <div class="text-[10px] text-emerald-700">Cobertura de evidencia</div>
               </div>
-              <span id="dashboard-acciones-conteo" class="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2.5 py-1">0 actividades</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th class="px-4 py-3">Actividad / unidad</th>
-                    <th class="px-4 py-3 text-center">Estado</th>
-                    <th class="px-4 py-3 text-right">Brecha</th>
-                    <th class="px-4 py-3 text-right">Prioridad</th>
-                    <th class="px-4 py-3">Acción requerida</th>
-                    <th class="px-4 py-3 text-center">Abrir</th>
-                  </tr>
-                </thead>
-                <tbody id="dashboard-acciones-prioritarias" class="divide-y divide-slate-100"></tbody>
-              </table>
+              <div class="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                <div id="dashboard-evidencia-sin" class="text-xl font-bold text-amber-800">0</div>
+                <div class="text-[10px] text-amber-700">Sin evidencia</div>
+              </div>
             </div>
           </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-800">Riesgos de la cartera</h3>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <div class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-center">
+                <div id="dashboard-riesgos-exposicion" class="text-lg font-bold text-rose-800">0</div>
+                <div class="text-[9px] text-rose-700">Exposición alta</div>
+              </div>
+              <div class="rounded-lg bg-amber-50 border border-amber-200 p-2 text-center">
+                <div id="dashboard-riesgos-materializados" class="text-lg font-bold text-amber-800">0</div>
+                <div class="text-[9px] text-amber-700">Materializados</div>
+              </div>
+              <div class="rounded-lg bg-slate-100 border border-slate-200 p-2 text-center">
+                <div id="dashboard-riesgos-sin-accion" class="text-lg font-bold text-slate-800">0</div>
+                <div class="text-[9px] text-slate-600">Sin acción</div>
+              </div>
+            </div>
+            <div id="dashboard-riesgos-lista" class="mt-3 space-y-2 text-[11px] text-slate-600"></div>
+          </div>
+        </div>
 
-          <div class="space-y-4">
-            <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-              <h3 class="text-sm font-bold text-slate-800">Evidencia documental</h3>
-              <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
-                <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
-                  <div id="dashboard-evidencia-cobertura" class="text-xl font-bold text-emerald-800">0%</div>
-                  <div class="text-[10px] text-emerald-700">Cobertura de evidencia</div>
-                </div>
-                <div class="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                  <div id="dashboard-evidencia-sin" class="text-xl font-bold text-amber-800">0</div>
-                  <div class="text-[10px] text-amber-700">Sin evidencia</div>
-                </div>
-              </div>
+        <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Acciones prioritarias</h3>
+              <p class="text-[11px] text-slate-500">Actividades ordenadas por brecha, importancia, urgencia y exposición.</p>
             </div>
-            <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-              <h3 class="text-sm font-bold text-slate-800">Riesgos de la cartera</h3>
-              <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-center">
-                  <div id="dashboard-riesgos-exposicion" class="text-lg font-bold text-rose-800">0</div>
-                  <div class="text-[9px] text-rose-700">Exposición alta</div>
-                </div>
-                <div class="rounded-lg bg-amber-50 border border-amber-200 p-2 text-center">
-                  <div id="dashboard-riesgos-materializados" class="text-lg font-bold text-amber-800">0</div>
-                  <div class="text-[9px] text-amber-700">Materializados</div>
-                </div>
-                <div class="rounded-lg bg-slate-100 border border-slate-200 p-2 text-center">
-                  <div id="dashboard-riesgos-sin-accion" class="text-lg font-bold text-slate-800">0</div>
-                  <div class="text-[9px] text-slate-600">Sin acción</div>
-                </div>
-              </div>
-              <div id="dashboard-riesgos-lista" class="mt-3 space-y-2 text-[11px] text-slate-600"></div>
-            </div>
+            <span id="dashboard-acciones-conteo" class="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2.5 py-1">0 actividades</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px] table-fixed text-left text-xs">
+              <colgroup>
+                <col style="width:42.21%">
+                <col style="width:10.115%">
+                <col style="width:7%">
+                <col style="width:7%">
+                <col style="width:21.675%">
+                <col style="width:16%">
+              </colgroup>
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 whitespace-nowrap">Actividad / unidad</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
+                  <th class="px-4 py-3 text-right">Brecha</th>
+                  <th class="px-4 py-3 text-right">Prioridad</th>
+                  <th class="px-4 py-3 whitespace-nowrap">Acción requerida</th>
+                  <th class="px-4 py-3 text-center">Abrir</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-acciones-prioritarias" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
 
@@ -611,10 +648,24 @@
             </div>
           </div>
 
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-            <h3 class="text-sm font-bold text-slate-800">Tendencia acumulada T1-T4</h3>
-            <p class="text-[11px] text-slate-500">Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.</p>
-            <div class="h-72 mt-3">
+          <div class="bg-white p-5 pb-2 rounded-xl card-shadow border border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+              <div>
+                <h3 id="dashboard-tendencia-titulo" class="text-sm font-bold text-slate-800">Tendencia acumulada T1-T4</h3>
+                <p id="dashboard-tendencia-descripcion" class="text-[11px] text-slate-500">Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="dashboard-tendencia-modo" class="text-[10px] font-semibold text-slate-600">Vista:</label>
+                <select id="dashboard-tendencia-modo" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                  <option value="acumulada">Acumulada</option>
+                  <option value="unidad">Por unidad</option>
+                </select>
+                <select id="dashboard-tendencia-unidad" class="hidden px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                  <option value="">Selecciona una unidad</option>
+                </select>
+              </div>
+            </div>
+            <div class="h-[clamp(16rem,36vh,24rem)] w-full mt-3">
               <canvas id="chart-tendencia"></canvas>
             </div>
           </div>
@@ -2705,7 +2756,10 @@ function esReferenteEnEjecucion() {
       const cicloSel = document.getElementById('global-ciclo-select');
       cicloSel.innerHTML = ciclosList.map(c => `<option value="${escapeHtml(c.id)}">PAO ${escapeHtml(c.anio)} (${escapeHtml(c.estado)})</option>`).join('');
       if (ciclosList.length > 0) {
-        activeCicloId = ciclosList[0].id;
+        const anioActualPc = new Date().getFullYear();
+        const cicloActualPc = ciclosList.find(c => Number(c.anio) === anioActualPc);
+        activeCicloId = (cicloActualPc || ciclosList[0]).id;
+        cicloSel.value = String(activeCicloId);
         actualizarEstadoCicloActivo();
       }
 
@@ -2830,6 +2884,7 @@ function esReferenteEnEjecucion() {
         loadActividadesPOA()
       ]);
       await loadRiesgos();
+      establecerCorteDashboard(obtenerTrimestreMasRecienteConAvances(actividadesCache));
       await Promise.all([
         loadDashboardAnual(),
         loadDashboardPlurianual(),
@@ -2873,6 +2928,14 @@ function esReferenteEnEjecucion() {
     }
 
     function seleccionarCorteTrimestre(val) {
+      establecerCorteDashboard(val);
+      loadDashboardAnual();
+      if (typeof renderTablaActividadesPOA === 'function') {
+        renderTablaActividadesPOA();
+      }
+    }
+
+    function establecerCorteDashboard(val) {
       const hiddenInput = document.getElementById('dash-trimestre-corte');
       if (hiddenInput) hiddenInput.value = String(val);
 
@@ -2897,11 +2960,17 @@ function esReferenteEnEjecucion() {
       if (matSel && matSel.value !== String(val)) {
         matSel.value = String(val);
       }
+    }
 
-      loadDashboardAnual();
-      if (typeof renderTablaActividadesPOA === 'function') {
-        renderTablaActividadesPOA();
+    function obtenerTrimestreMasRecienteConAvances(actividades) {
+      for (let trimestre = 4; trimestre >= 1; trimestre--) {
+        const tieneAvanceRegistrado = (actividades || []).some(actividad => {
+          const valor = actividad[`real_t${trimestre}`];
+          return valor !== null && valor !== undefined && String(valor).trim() !== '';
+        });
+        if (tieneAvanceRegistrado) return trimestre;
       }
+      return 4;
     }
 
     function sincronizarCorteTrimestral(val) {
@@ -3472,30 +3541,12 @@ function esReferenteEnEjecucion() {
         ? new Date(ultimaFecha).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' })
         : '-');
 
-      renderSemaforoResumen(rows);
       renderChartsAnual(rows);
       renderAccionesDashboard(rows);
       renderUnidadesDashboard(rows);
       renderTendenciaDashboard(rows);
       renderParetoDashboard(rows);
       renderEvidenciaRiesgosDashboard(rows);
-    }
-
-    function renderSemaforoResumen(rows) {
-      actualizarTextoDashboard('dashboard-total-actividades', `${rows.length} actividades en alcance`);
-      const estados = ['Finalizada', 'En curso', 'En atención', 'Con retraso', 'Sin registro', 'Sin programación al corte'];
-      const conteos = estados.map(estado => ({
-        estado,
-        cantidad: rows.filter(item => item.semaforo_calculado === estado).length
-      }));
-      const resumen = conteos
-        .filter(item => item.cantidad > 0)
-        .map(item => `${item.cantidad} ${item.estado.toLowerCase()}`)
-        .join(' · ');
-      actualizarTextoDashboard(
-        'dashboard-semaforo-resumen',
-        resumen || 'Sin datos de semáforo.'
-      );
     }
 
     function renderAccionesDashboard(rows) {
@@ -3524,7 +3575,7 @@ function esReferenteEnEjecucion() {
             <div class="text-[10px] text-slate-500">${escapeHtml(item.unidad)} · ${escapeHtml(item.responsable)}</div>
           </td>
           <td class="px-4 py-3 text-center">
-            <span class="inline-flex px-2 py-0.5 rounded-full border text-[10px] font-semibold ${badgeClasses[item.estado] || 'bg-slate-100 text-slate-600 border-slate-200'}">${escapeHtml(item.estado)}</span>
+            <span class="inline-flex whitespace-nowrap px-1.5 py-0.5 rounded-full border text-[9px] font-semibold ${badgeClasses[item.estado] || 'bg-slate-100 text-slate-600 border-slate-200'}">${escapeHtml(item.estado)}</span>
           </td>
           <td class="px-4 py-3 text-right font-bold ${item.brecha_pct > 0 ? 'text-rose-700' : 'text-emerald-700'}">${item.brecha_pct.toFixed(1)}%</td>
           <td class="px-4 py-3 text-right font-bold text-slate-800">${item.prioridad_gestion}</td>
@@ -3584,12 +3635,69 @@ function esReferenteEnEjecucion() {
       `).join('');
     }
 
+    function configurarSelectorTendenciaDashboard() {
+      const modo = document.getElementById('dashboard-tendencia-modo');
+      const unidad = document.getElementById('dashboard-tendencia-unidad');
+      if (!modo || !unidad || modo.dataset.dashboardBound === 'true') return;
+
+      modo.dataset.dashboardBound = 'true';
+      modo.addEventListener('change', () => {
+        unidad.classList.toggle('hidden', modo.value !== 'unidad');
+        renderTendenciaDashboard(dashDataCache);
+      });
+      unidad.addEventListener('change', () => {
+        renderTendenciaDashboard(dashDataCache);
+      });
+    }
+
     function renderTendenciaDashboard(rows) {
       if (!window.Chart) return;
+      configurarSelectorTendenciaDashboard();
+
+      const modo = document.getElementById('dashboard-tendencia-modo');
+      const unidadSelect = document.getElementById('dashboard-tendencia-unidad');
+      const titulo = document.getElementById('dashboard-tendencia-titulo');
+      const descripcion = document.getElementById('dashboard-tendencia-descripcion');
+      const vista = modo?.value || 'acumulada';
+      const unidades = new Map();
+
+      rows.forEach(item => {
+        const key = String(item.unidad_id || item.unidad || '');
+        if (!key || unidades.has(key)) return;
+        unidades.set(key, item.unidad || 'Unidad sin nombre');
+      });
+
+      if (unidadSelect) {
+        const seleccionado = unidadSelect.value;
+        unidadSelect.innerHTML = '<option value="">Selecciona una unidad</option>' +
+          [...unidades.entries()].map(([id, nombre]) =>
+            `<option value="${escapeHtml(id)}">${escapeHtml(nombre)}</option>`
+          ).join('');
+        unidadSelect.value = unidades.has(seleccionado) ? seleccionado : (unidades.keys().next().value || '');
+        unidadSelect.classList.toggle('hidden', vista !== 'unidad');
+      }
+
+      const unidadSeleccionada = unidadSelect?.value || '';
+      const filasVista = vista === 'unidad' && unidadSeleccionada
+        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        : rows;
+      const nombreUnidad = unidades.get(unidadSeleccionada) || '';
+
+      if (titulo) {
+        titulo.textContent = vista === 'unidad' && nombreUnidad
+          ? `Tendencia acumulada — ${nombreUnidad}`
+          : 'Tendencia acumulada T1-T4';
+      }
+      if (descripcion) {
+        descripcion.textContent = vista === 'unidad'
+          ? 'Plan y ejecución acumulados de la unidad seleccionada.'
+          : 'Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.';
+      }
+
       const plan = [];
       const ejecucion = [];
       for (let t = 0; t < 4; t++) {
-        const valores = rows.map(item => item.tendencia[t]).filter(Boolean);
+        const valores = filasVista.map(item => item.tendencia[t]).filter(Boolean);
         plan.push(valores.length
           ? valores.reduce((sum, item) => sum + item.plan_acumulado_pct, 0) / valores.length
           : 0);
@@ -3597,20 +3705,33 @@ function esReferenteEnEjecucion() {
           ? valores.reduce((sum, item) => sum + item.ejecucion_acumulada_pct, 0) / valores.length
           : 0);
       }
+      const maxValor = Math.max(100, ...plan, ...ejecucion);
+      const yMax = maxValor > 100
+        ? Math.ceil(maxValor / 25) * 25
+        : 100;
       if (charts.tendencia) charts.tendencia.destroy();
       charts.tendencia = new Chart(document.getElementById('chart-tendencia'), {
         type: 'line',
         data: {
           labels: ['T1', 'T2', 'T3', 'T4'],
           datasets: [
-            { label: 'Plan acumulado', data: plan, borderColor: '#0284c7', backgroundColor: '#e0f2fe', tension: 0.25, fill: true },
-            { label: 'Ejecución acumulada', data: ejecucion, borderColor: '#059669', backgroundColor: '#d1fae5', tension: 0.25, fill: true }
+            { label: 'Plan acumulado', data: plan, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.18)', tension: 0.25, fill: true },
+            { label: 'Ejecución acumulada', data: ejecucion, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.18)', tension: 0.25, fill: true }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, max: 100 } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: yMax,
+              ticks: {
+                stepSize: 25,
+                callback: value => `${value}%`
+              }
+            }
+          },
           plugins: { legend: { position: 'bottom' } }
         }
       });
@@ -3752,15 +3873,77 @@ function esReferenteEnEjecucion() {
       renderDashboardGestion(dashDataCache, corte);
     }
 
+    function configurarSelectorSemaforoDashboard() {
+      const unidad = document.getElementById('dashboard-semaforo-unidad');
+      if (!unidad || unidad.dataset.dashboardBound === 'true') return;
+
+      unidad.dataset.dashboardBound = 'true';
+      unidad.addEventListener('change', () => {
+        renderChartsAnual(dashDataCache);
+      });
+    }
+
     function renderChartsAnual(rows) {
       if (!window.Chart) return;
+      configurarSelectorSemaforoDashboard();
+
+      const unidadSelect = document.getElementById('dashboard-semaforo-unidad');
+      const unidades = new Map();
+      rows.forEach(item => {
+        const key = String(item.unidad_id || item.unidad || '');
+        if (!key || unidades.has(key)) return;
+        unidades.set(key, item.unidad || 'Unidad sin nombre');
+      });
+
+      if (unidadSelect) {
+        const seleccionado = unidadSelect.value;
+        unidadSelect.innerHTML = '<option value="">Todas las unidades</option>' +
+          [...unidades.entries()].map(([id, nombre]) =>
+            `<option value="${escapeHtml(id)}">${escapeHtml(nombre)}</option>`
+          ).join('');
+        unidadSelect.value = unidades.has(seleccionado) ? seleccionado : '';
+      }
+
+      const unidadSeleccionada = unidadSelect?.value || '';
+      const filasVista = unidadSeleccionada
+        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        : rows;
       const estados = ['Finalizada', 'En curso', 'En atención', 'Con retraso', 'Sin registro', 'Sin programación al corte'];
       const colores = ['#059669', '#0284c7', '#f59e0b', '#e11d48', '#64748b', '#cbd5e1'];
       const datosSemaforo = estados.map((estado, indice) => ({
         estado,
         color: colores[indice],
-        cantidad: rows.filter(r => r.semaforo_calculado === estado).length
-      })).sort((a, b) => b.cantidad - a.cantidad);
+        cantidad: filasVista.filter(r => r.semaforo_calculado === estado).length
+      })).filter(item => item.cantidad > 0).sort((a, b) => b.cantidad - a.cantidad);
+      const totalSemaforo = datosSemaforo.reduce((sum, item) => sum + item.cantidad, 0);
+      const dominante = datosSemaforo[0];
+      actualizarTextoDashboard('dashboard-semaforo-dominante', dominante?.estado || 'Sin datos');
+      actualizarTextoDashboard(
+        'dashboard-semaforo-dominante-pct',
+        dominante ? `${((dominante.cantidad / totalSemaforo) * 100).toFixed(1)}%` : ''
+      );
+
+      const pluginCentroSemaforo = {
+        id: 'centroSemaforo',
+        afterDraw(chart) {
+          const total = chart.data.datasets[0]?.data.reduce((sum, valor) => sum + Number(valor || 0), 0) || 0;
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return;
+
+          const centroX = (chartArea.left + chartArea.right) / 2;
+          const centroY = (chartArea.top + chartArea.bottom) / 2;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 26px Inter, system-ui, sans-serif';
+          ctx.fillText(String(total), centroX, centroY - 7);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 10px Inter, system-ui, sans-serif';
+          ctx.fillText('ACTIVIDADES', centroX, centroY + 12);
+          ctx.restore();
+        }
+      };
 
       if (charts.semaforo) charts.semaforo.destroy();
       charts.semaforo = new Chart(document.getElementById('chart-semaforo'), {
@@ -3769,15 +3952,64 @@ function esReferenteEnEjecucion() {
           labels: datosSemaforo.map(item => item.estado),
           datasets: [{
             data: datosSemaforo.map(item => item.cantidad),
-            backgroundColor: datosSemaforo.map(item => item.color)
+            backgroundColor: datosSemaforo.map(item => item.color),
+            borderColor: '#ffffff',
+            borderWidth: 4,
+            borderRadius: 8,
+            spacing: 2,
+            hoverOffset: 6,
+            radius: '90%'
           }]
         },
+        plugins: [pluginCentroSemaforo],
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          cutout: '64%',
+          rotation: -90,
+          animation: {
+            duration: 650,
+            easing: 'easeOutQuart'
+          },
           plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+            legend: {
+              display: true,
+              position: 'right',
+              align: 'center',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 8,
+                font: { size: 9, weight: '700' },
+                color: '#475569',
+                generateLabels(chart) {
+                  const dataset = chart.data.datasets[0];
+                  const total = dataset.data.reduce((sum, valor) => sum + Number(valor || 0), 0);
+                  return chart.data.labels.map((label, index) => {
+                    const valor = Number(dataset.data[index] || 0);
+                    const porcentaje = total > 0 ? ((valor / total) * 100).toFixed(1) : '0.0';
+                    return {
+                      text: `${label}: ${valor} (${porcentaje}%)`,
+                      fillStyle: dataset.backgroundColor[index],
+                      strokeStyle: '#ffffff',
+                      lineWidth: 2,
+                      hidden: false,
+                      index,
+                      pointStyle: 'circle'
+                    };
+                  });
+                }
+              }
+            },
             tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#e0f2fe',
+              bodyColor: '#ffffff',
+              padding: 10,
+              cornerRadius: 8,
+              displayColors: true,
               callbacks: {
                 label: function(context) {
                   const dataset = context.dataset.data || [];

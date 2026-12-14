@@ -1190,7 +1190,7 @@
             Ordenar
             <select id="orden-riesgos" onchange="renderizarTablaRiesgos()" class="mt-1 block w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
               <option value="registro">Orden de registro</option>
-              <option value="exposicion-desc">Mayor exposición (F × I)</option>
+              <option value="exposicion-desc" selected>Mayor exposición (F × I)</option>
               <option value="exposicion-asc">Menor exposición (F × I)</option>
               <option value="proceso">Proceso (A-Z)</option>
             </select>
@@ -9243,6 +9243,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const bloqueFirmantes = formato === "doc"
     ? generarBloqueFirmantesImpresion(firmantes)
     : "";
+  const claseBodyHtml = formato === "html" ? ' class="document-html"' : "";
+  const aperturaPaginaHtml = formato === "html" ? '<main class="document-page">' : "";
+  const cierrePaginaHtml = formato === "html" ? "</main>" : "";
   const htmlDoc = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
 <head>
@@ -9251,7 +9254,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   <style>
     @page {
       size: letter;
-      margin: 0.7in 0.7in 0.7in 0.7in;
+      margin: 0.7in;
     }
     body {
       font-family: Calibri, Arial, sans-serif;
@@ -9260,6 +9263,36 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       margin: 0;
       padding: 0;
       text-align: justify;
+    }
+    body.document-html {
+      padding: 24px 16px;
+      background: #e2e8f0;
+    }
+    .document-page {
+      width: calc(100% - 32px);
+      max-width: 8.5in;
+      min-height: 11in;
+      margin: 0 auto;
+      padding: 0.7in;
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      box-sizing: border-box;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
+    @media print {
+      body.document-html {
+        padding: 0;
+        background: #ffffff;
+      }
+      .document-page {
+        width: auto;
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
     }
     h1 { mso-style-name: "Heading 1"; mso-outline-level: 1; }
     h2 { mso-style-name: "Heading 2"; mso-outline-level: 2; }
@@ -9279,7 +9312,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
     }
   </style>
 </head>
-<body>
+<body${claseBodyHtml}>
+  ${aperturaPaginaHtml}
   <div style="border-bottom: 1.5pt solid #0f294a; padding-bottom: 6pt; margin-bottom: 10pt;">
     <div style="font-size: 8.5pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.5pt; text-transform: uppercase;">
       Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
@@ -9300,6 +9334,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   <div style="margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
     Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
   </div>
+  ${cierrePaginaHtml}
 </body>
 </html>`;
 
@@ -10978,7 +11013,22 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
     if (!resp.ok) {
       const detalle = await resp.text();
-      throw new Error(`Error ${resp.status}: ${detalle}`);
+      let mensajeProveedor = detalle;
+      try {
+        const detalleJson = JSON.parse(detalle);
+        mensajeProveedor = detalleJson.error || detalleJson.message || detalle;
+      } catch {
+        mensajeProveedor = detalle;
+      }
+
+      if (resp.status === 402) {
+        throw new Error(
+          "El proveedor de IA no tiene saldo disponible (HTTP 402). "
+          + "Solicita al administrador recargar el crédito del proveedor o revisar la configuración de facturación."
+        );
+      }
+
+      throw new Error(`Error ${resp.status}: ${mensajeProveedor}`);
     }
 
     const data = await resp.json();

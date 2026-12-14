@@ -301,12 +301,13 @@
       <!-- TAB 1: DASHBOARD OPERATIVO ANUAL                                    -->
       <!-- =================================================================== -->
       <section id="tab-dash-anual" class="tab-content space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl card-shadow border border-slate-200">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">Tablero de Control Operativo Anual (PAO)</h2>
-            <p class="text-xs text-slate-500">Evaluación acumulada al trimestre de corte sin errores de división por cero ni castigo por metas futuras.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-col gap-2.5 bg-white p-3 rounded-xl card-shadow border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Tablero de Control Operativo Anual (PAO)</h2>
+              <p class="text-xs text-slate-500">Evaluación acumulada al trimestre de corte sin errores de división por cero ni castigo por metas futuras.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
             <span id="badge-rol-contexto" class="hidden px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-semibold"></span>
 
             <!-- Selector de Corte con Mes Resaltado y Tooltip Informativo (ⓘ) -->
@@ -404,107 +405,169 @@
                     class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold text-[10px] transition">
                     Listo
                   </button>
+              </div>
+            </div>
+          </div>
+            </div>
+          </div>
+
+        <div id="dashboard-contexto" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-xs text-sky-900">
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Ciclo</span>
+            <span id="dashboard-contexto-ciclo" class="whitespace-nowrap text-xs font-bold text-indigo-700">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Corte</span>
+            <span id="dashboard-contexto-corte" class="whitespace-nowrap text-xs font-bold text-sky-800">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Unidades</span>
+            <span id="dashboard-contexto-unidades" class="whitespace-nowrap text-xs font-bold text-slate-700">-</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Actividades</span>
+            <span id="dashboard-contexto-actividades" class="whitespace-nowrap text-xs font-bold text-slate-700">-</span>
+          </div>
+          <div title="Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado." aria-label="Cobertura de datos de ejecución al corte"
+            class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Cobertura</span>
+            <span id="dashboard-contexto-cobertura" class="whitespace-nowrap text-xs font-bold text-emerald-700">-</span>
+          </div>
+          <div title="Fecha de la modificación más reciente entre las actividades consideradas." aria-label="Fecha de última actualización"
+            class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white/70 px-2.5 py-1.5">
+            <span class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-wide text-sky-700">Actualización</span>
+            <span id="dashboard-contexto-actualizacion" class="whitespace-nowrap text-xs font-bold text-amber-700">-</span>
+          </div>
+        </div>
+        </div>
+
+        <div id="dashboard-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"></div>
+
+        <!-- KPIs Ejecutivos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Ejecución acotada (máx. 100%)</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre ejecución acotada"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Promedio de ejecución acumulada al corte ÷ plan acumulado al corte. Cada actividad se limita a 100% para evitar que una sobreejecución oculte retrasos. Debajo se muestra el promedio bruto sin acotar.
                 </div>
               </div>
             </div>
+            <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
+            <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Actividades evaluadas</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades evaluadas"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado.
+                </div>
+              </div>
+            </div>
+            <div id="kpi-actividades-evaluadas" class="text-3xl font-bold text-emerald-700 mt-1">0</div>
+            <div id="kpi-actividades-evaluadas-detalle" class="text-xs text-slate-500 mt-2">0 finalizadas al 100% anual</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">En curso / en atención</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades en curso o en atención"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades con estado operativo En curso o En atención al corte seleccionado.
+                </div>
+              </div>
+            </div>
+            <div id="kpi-en-curso" class="text-3xl font-bold text-amber-600 mt-1">0</div>
+            <div id="kpi-en-curso-detalle" class="text-xs text-slate-500 mt-2">0 en curso · 0 en atención</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Con retraso / sin registro</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades con retraso o sin registro"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades cuyo estado operativo es Con retraso o Sin registro al corte seleccionado.
+                </div>
+              </div>
+            </div>
+            <div id="kpi-con-retraso" class="text-3xl font-bold text-rose-600 mt-1">0</div>
+            <div id="kpi-con-retraso-detalle" class="text-xs text-slate-500 mt-2">0 con retraso · 0 sin registro</div>
           </div>
         </div>
 
-        <!-- KPIs Ejecutivos -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Tarjeta 1 -->
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 relative flex flex-col justify-between">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="text-xs font-semibold text-slate-500 uppercase">Ejecución Acotada (Máx 100%)</div>
-                <div class="relative group inline-flex items-center shrink-0">
-                  <button type="button" aria-label="Información sobre Ejecución Acotada"
-                    class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    ⓘ
-                  </button>
-                  <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                    Mide el cumplimiento promedio acumulado al trimestre de corte, limitando cada actividad a un máximo del 100% para evitar que sobreejecuciones oculten retrasos. El dato inferior muestra el promedio real sin límite.
-                  </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Avance ponderado</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre avance ponderado"
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Promedio del avance real acumulado ponderado por la importancia estratégica registrada en cada actividad.
                 </div>
               </div>
-              <div id="kpi-cumplimiento-acotado" class="text-3xl font-bold text-sky-700 mt-1">0.0%</div>
             </div>
-            <div id="kpi-cumplimiento-bruto" class="text-xs text-slate-400 mt-2">Promedio bruto: 0.0%</div>
+            <div id="kpi-avance-ponderado" class="text-xl font-bold text-slate-800 mt-1">0.0%</div>
+            <div id="kpi-avance-ponderado-detalle" class="text-[10px] text-slate-500 mt-1">Ponderado por importancia estratégica</div>
           </div>
-
-          <!-- Tarjeta 2 -->
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 relative flex flex-col justify-between">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="text-xs font-semibold text-slate-500 uppercase">Actividades Evaluadas</div>
-                <div class="relative group inline-flex items-center shrink-0">
-                  <button type="button" aria-label="Información sobre Actividades Evaluadas"
-                    class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    ⓘ
-                  </button>
-                  <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                    Muestra el total de actividades programadas de las unidades seleccionadas e indica cuántas ya alcanzaron o superaron el 100% de su meta anual total al trimestre de corte.
-                  </div>
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Brecha acumulada</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre brecha acumulada"
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Promedio de la diferencia entre el plan acumulado al corte y la ejecución acumulada al corte, expresada como porcentaje del plan acumulado.
                 </div>
               </div>
-              <div id="kpi-total-act" class="text-3xl font-bold text-slate-800 mt-1">0</div>
             </div>
-            <div id="kpi-finalizadas" class="text-xs text-emerald-600 font-medium mt-2">0 finalizadas al 100%</div>
+            <div id="kpi-brecha-corte" class="text-xl font-bold text-rose-600 mt-1">0.0%</div>
+            <div id="kpi-brecha-corte-detalle" class="text-[10px] text-slate-500 mt-1">Promedio de la brecha al corte</div>
           </div>
-
-          <!-- Tarjeta 3 -->
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 relative flex flex-col justify-between">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="text-xs font-semibold text-slate-500 uppercase">En Curso / En Atención</div>
-                <div class="relative group inline-flex items-center shrink-0">
-                  <button type="button" aria-label="Información sobre En Curso / En Atención"
-                    class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    ⓘ
-                  </button>
-                  <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                    Contabiliza las actividades que aún no completan su meta anual, pero mantienen un ritmo de avance aceptable (entre 75% y 99%, o al día con su programación parcial).
-                  </div>
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Actividades con alerta</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades con alerta"
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades con al menos una alerta: retraso o sin registro, fecha vencida, riesgo alto o datos válidos sin evidencia.
                 </div>
               </div>
-              <div id="kpi-en-curso" class="text-3xl font-bold text-amber-500 mt-1">0</div>
             </div>
-            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span id="kpi-t3-en-curso" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">0 en curso</span>
-              <span id="kpi-t3-en-atencion" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">0 en atención</span>
-            </div>
-          </div>
-
-          <!-- Tarjeta 4 -->
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 relative flex flex-col justify-between">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="text-xs font-semibold text-slate-500 uppercase">Con retraso / Sin registro</div>
-                <div class="relative group inline-flex items-center shrink-0">
-                  <button type="button" aria-label="Información sobre Con retraso / Sin registro"
-                    class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    ⓘ
-                  </button>
-                  <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                    Identifica actividades cuyo avance acumulado está por debajo de lo esperado (&lt;75%) o que tienen meta programada en el período sin datos de ejecución registrados.
-                  </div>
-                </div>
-              </div>
-              <div id="kpi-retraso" class="text-3xl font-bold text-rose-600 mt-1">0</div>
-            </div>
-            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span id="kpi-t4-retraso" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">0 con retraso</span>
-              <span id="kpi-sin-registro" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700 border border-slate-300">0 sin registro</span>
-            </div>
+            <div id="kpi-actividades-criticas" class="text-xl font-bold text-amber-600 mt-1">0</div>
+            <div id="kpi-actividades-criticas-detalle" class="text-[10px] text-slate-500 mt-1">Retraso, vencimiento, riesgo o evidencia</div>
           </div>
         </div>
 
         <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col">
-            <h3 class="text-sm font-bold text-slate-800 mb-3">Distribución por Semáforo Oficial</h3>
-            <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
-              <canvas id="chart-semaforo" class="max-w-full max-h-full"></canvas>
+          <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-sm font-bold text-slate-800">Distribución por Semáforo Oficial</h3>
+              <select id="dashboard-semaforo-unidad"
+                aria-label="Filtrar gráfico de semáforo por unidad"
+                class="max-w-[145px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">
+                <option value="">Todas las unidades</option>
+              </select>
+            </div>
+            <div class="h-60 w-full flex items-center justify-center overflow-hidden">
+              <canvas id="chart-semaforo" class="!w-full !h-full block m-auto"></canvas>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[10px]">
+              <span class="font-semibold uppercase tracking-wide text-slate-500">Estado predominante</span>
+              <span class="flex items-center gap-1.5 font-bold text-slate-700">
+                <span id="dashboard-semaforo-dominante">Sin datos</span>
+                <span id="dashboard-semaforo-dominante-pct" class="text-sky-700"></span>
+              </span>
             </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-2 flex flex-col">
@@ -512,6 +575,226 @@
             <div id="chart-unidades-container" class="relative w-full min-h-[260px] flex-1">
               <canvas id="chart-unidades"></canvas>
             </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-sky-700"></i>
+              <h3 class="text-sm font-bold text-slate-800">Evidencia documental</h3>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3">
+              <div>
+                <div class="flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Cobertura de evidencia</div>
+                    <div id="dashboard-evidencia-cobertura" class="text-2xl font-bold text-emerald-700">0%</div>
+                  </div>
+                  <div class="text-right">
+                    <div id="dashboard-evidencia-sin" class="text-lg font-bold text-amber-700">0</div>
+                    <div class="text-[9px] text-amber-700">Actividades sin evidencia</div>
+                  </div>
+                </div>
+                <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                  <div id="dashboard-evidencia-barra" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-sky-50 border border-sky-200 px-3 py-2">
+                <i data-lucide="files" class="w-5 h-5 text-sky-700 shrink-0"></i>
+                <div>
+                  <div id="dashboard-evidencia-total" class="text-xl font-bold text-sky-800">0</div>
+                  <div class="text-[9px] text-sky-700">Evidencias registradas</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Distribución por tipo</span>
+                <span class="text-[9px] text-slate-400">Registros con archivo o enlace</span>
+              </div>
+              <div class="h-2.5 flex overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                <div id="dashboard-evidencia-barra-cumplimiento" class="bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-evidencia-barra-retraso" class="bg-rose-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-evidencia-barra-accion" class="bg-amber-500 transition-all duration-300" style="width:0%"></div>
+              </div>
+              <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Cumplimiento</span>
+                  </span>
+                  <strong id="dashboard-evidencia-cumplimiento" class="text-emerald-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-rose-50 border border-rose-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Justificación</span>
+                  </span>
+                  <strong id="dashboard-evidencia-retraso" class="text-rose-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Acción correctiva</span>
+                  </span>
+                  <strong id="dashboard-evidencia-accion" class="text-amber-700">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-rose-700"></i>
+              <h3 class="text-sm font-bold text-slate-800">Riesgos de la cartera</h3>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3">
+              <div>
+                <div class="flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Exposición alta</div>
+                    <div id="dashboard-riesgos-exposicion" class="text-2xl font-bold text-rose-700">0</div>
+                  </div>
+                  <div class="text-right">
+                    <div id="dashboard-riesgos-total" class="text-lg font-bold text-slate-700">0</div>
+                    <div class="text-[9px] text-slate-500">Riesgos evaluados</div>
+                  </div>
+                </div>
+                <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                  <div id="dashboard-riesgos-barra-exposicion" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <i data-lucide="circle-alert" class="w-5 h-5 text-amber-700 shrink-0"></i>
+                <div>
+                  <div id="dashboard-riesgos-sin-accion" class="text-xl font-bold text-amber-800">0</div>
+                  <div class="text-[9px] text-amber-700">Materializados sin acción</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Seguimiento de materialización</span>
+                <span class="text-[9px] text-slate-400">Estado de la cartera</span>
+              </div>
+              <div class="h-2.5 flex overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                <div id="dashboard-riesgos-barra-materializados" class="bg-amber-500 transition-all duration-300" style="width:0%"></div>
+                <div id="dashboard-riesgos-barra-sin-materializar" class="bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-2 text-[10px]">
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Materializados</span>
+                  </span>
+                  <strong id="dashboard-riesgos-materializados" class="text-amber-700">0</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-slate-600 truncate">Sin materializar</span>
+                  </span>
+                  <strong id="dashboard-riesgos-sin-materializar" class="text-emerald-700">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Acciones prioritarias</h3>
+              <p class="text-[11px] text-slate-500">Actividades ordenadas por brecha, importancia, urgencia y exposición.</p>
+            </div>
+            <span id="dashboard-acciones-conteo" class="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2.5 py-1">0 actividades</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px] table-fixed text-left text-xs">
+              <colgroup>
+                <col style="width:42.21%">
+                <col style="width:10.115%">
+                <col style="width:7%">
+                <col style="width:7%">
+                <col style="width:21.675%">
+                <col style="width:16%">
+              </colgroup>
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 whitespace-nowrap">Actividad / unidad</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
+                  <th class="px-4 py-3 text-right">Brecha</th>
+                  <th class="px-4 py-3 text-right">Prioridad</th>
+                  <th class="px-4 py-3 whitespace-nowrap">Acción requerida</th>
+                  <th class="px-4 py-3 text-center">Abrir</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-acciones-prioritarias" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-800">Desempeño por unidad</h3>
+            <p class="text-[11px] text-slate-500">Selecciona una unidad para llevar el filtro del dashboard a esa organización.</p>
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-3 py-2">Unidad</th>
+                    <th class="px-3 py-2 text-center">Actividades</th>
+                    <th class="px-3 py-2 text-right">Cumplimiento</th>
+                    <th class="px-3 py-2 text-right">Brecha</th>
+                    <th class="px-3 py-2 text-center">Críticas</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-unidades" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 pb-2 rounded-xl card-shadow border border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+              <div>
+                <h3 id="dashboard-tendencia-titulo" class="text-sm font-bold text-slate-800">Tendencia acumulada T1-T4</h3>
+                <p id="dashboard-tendencia-descripcion" class="text-[11px] text-slate-500">Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="dashboard-tendencia-modo" class="text-[10px] font-semibold text-slate-600">Vista:</label>
+                <select id="dashboard-tendencia-modo" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                  <option value="acumulada">Acumulada</option>
+                  <option value="unidad">Por unidad</option>
+                </select>
+                <select id="dashboard-tendencia-unidad" class="hidden px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                  <option value="">Selecciona una unidad</option>
+                </select>
+              </div>
+            </div>
+            <div class="h-[clamp(16rem,36vh,24rem)] w-full mt-3">
+              <canvas id="chart-tendencia"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-200">
+            <h3 class="text-sm font-bold text-slate-800">Pareto de causas de retraso</h3>
+            <p class="text-[11px] text-slate-500">Causas tipificadas en evidencias y justificaciones; el acumulado ayuda a priorizar las pocas causas con mayor impacto.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Causa</th>
+                  <th class="px-4 py-3 text-center">Actividades</th>
+                  <th class="px-4 py-3 text-right">Participación</th>
+                  <th class="px-4 py-3 text-right">Acumulado</th>
+                  <th class="px-4 py-3 text-right">Brecha promedio</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-pareto-causas" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -853,25 +1136,6 @@
                 <select id="filtro-ev-unidad" onchange="renderListaEvidencias()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
                   <option value="ALL">Todas las Unidades INS</option>
                 </select>
-              </div>
-            </div>
-
-            <div id="contador-evidencias" class="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-live="polite">
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-center">
-                <div id="contador-evidencias-total" class="text-lg font-bold text-slate-800">0</div>
-                <div class="text-[10px] font-semibold text-slate-500 uppercase">Total registros</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
-                <div id="contador-evidencias-cumplimiento" class="text-lg font-bold text-emerald-800">0</div>
-                <div class="text-[10px] font-semibold text-emerald-700 uppercase">Cumplimiento</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-center">
-                <div id="contador-evidencias-retraso" class="text-lg font-bold text-rose-800">0</div>
-                <div class="text-[10px] font-semibold text-rose-700 uppercase">Justificación retraso</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-center">
-                <div id="contador-evidencias-accion" class="text-lg font-bold text-amber-800">0</div>
-                <div class="text-[10px] font-semibold text-amber-700 uppercase">Acción correctiva</div>
               </div>
             </div>
 
@@ -2598,17 +2862,10 @@ function esReferenteEnEjecucion() {
       const cicloSel = document.getElementById('global-ciclo-select');
       cicloSel.innerHTML = ciclosList.map(c => `<option value="${escapeHtml(c.id)}">PAO ${escapeHtml(c.anio)} (${escapeHtml(c.estado)})</option>`).join('');
       if (ciclosList.length > 0) {
-        const cicloEnEjecucion = ciclosList.find(c => {
-          const estado = String(c.estado || '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .trim()
-            .toLowerCase()
-            .replace(/[\s-]+/g, '_');
-          return estado === 'en_ejecucion';
-        });
-        activeCicloId = (cicloEnEjecucion || ciclosList[0]).id;
-        cicloSel.value = activeCicloId;
+        const anioActualPc = new Date().getFullYear();
+        const cicloActualPc = ciclosList.find(c => Number(c.anio) === anioActualPc);
+        activeCicloId = (cicloActualPc || ciclosList[0]).id;
+        cicloSel.value = String(activeCicloId);
         actualizarEstadoCicloActivo();
       }
 
@@ -2732,10 +2989,11 @@ function esReferenteEnEjecucion() {
         loadEvidencias(),
         loadActividadesPOA()
       ]);
+      await loadRiesgos();
+      establecerCorteDashboard(obtenerTrimestreMasRecienteConAvances(actividadesCache));
       await Promise.all([
         loadDashboardAnual(),
         loadDashboardPlurianual(),
-        loadRiesgos(),
         loadFoda()
       ]);
     }
@@ -2776,6 +3034,14 @@ function esReferenteEnEjecucion() {
     }
 
     function seleccionarCorteTrimestre(val) {
+      establecerCorteDashboard(val);
+      loadDashboardAnual();
+      if (typeof renderTablaActividadesPOA === 'function') {
+        renderTablaActividadesPOA();
+      }
+    }
+
+    function establecerCorteDashboard(val) {
       const hiddenInput = document.getElementById('dash-trimestre-corte');
       if (hiddenInput) hiddenInput.value = String(val);
 
@@ -2800,11 +3066,17 @@ function esReferenteEnEjecucion() {
       if (matSel && matSel.value !== String(val)) {
         matSel.value = String(val);
       }
+    }
 
-      loadDashboardAnual();
-      if (typeof renderTablaActividadesPOA === 'function') {
-        renderTablaActividadesPOA();
+    function obtenerTrimestreMasRecienteConAvances(actividades) {
+      for (let trimestre = 4; trimestre >= 1; trimestre--) {
+        const tieneAvanceRegistrado = (actividades || []).some(actividad => {
+          const valor = actividad[`real_t${trimestre}`];
+          return valor !== null && valor !== undefined && String(valor).trim() !== '';
+        });
+        if (tieneAvanceRegistrado) return trimestre;
       }
+      return 4;
     }
 
     function sincronizarCorteTrimestral(val) {
@@ -3110,31 +3382,610 @@ function esReferenteEnEjecucion() {
       }
     }
 
-    function calcularPromediosCumplimiento(rows = []) {
-      const registros = rows.filter((row) => {
-        const bruto = Number(row?.pct_cumplimiento_corte);
-        const acotado = Number(row?.pct_cumplimiento_corte_acotado);
-        return row?.pct_cumplimiento_corte !== null
-          && row?.pct_cumplimiento_corte !== undefined
-          && Number.isFinite(bruto)
-          && Number.isFinite(acotado);
-      });
-      const cantidad = registros.length;
-      const sumaAcotada = registros.reduce(
-        (total, row) => total + Number(row.pct_cumplimiento_corte_acotado),
-        0
+    function obtenerDatosActividadDashboard(act) {
+      const productos = act?.consolida_desde_productos
+        ? (productosCicloCache || []).filter(p => p.actividad_poa_id === act.id)
+        : [];
+      const programacion = [];
+      const ejecucion = [];
+      const tieneReal = [];
+
+      for (let t = 1; t <= 4; t++) {
+        if (act?.consolida_desde_productos) {
+          programacion[t] = productos.reduce((sum, p) => sum + (Number(p[`prog_num_t${t}`]) || 0), 0);
+          ejecucion[t] = productos.reduce((sum, p) => sum + (Number(p[`real_num_t${t}`]) || 0), 0);
+          tieneReal[t] = productos.some(p => p[`real_num_t${t}`] !== null && p[`real_num_t${t}`] !== undefined && p[`real_num_t${t}`] !== '');
+        } else {
+          programacion[t] = Number(act?.[`prog_t${t}`] || 0);
+          const realRaw = act?.[`real_t${t}`];
+          ejecucion[t] = realRaw === null || realRaw === undefined || realRaw === '' ? 0 : Number(realRaw);
+          tieneReal[t] = realRaw !== null && realRaw !== undefined && realRaw !== '';
+        }
+      }
+
+      const metaAnual = programacion.slice(1).reduce((sum, value) => sum + value, 0);
+      const tendencia = [];
+      let planAcumulado = 0;
+      let ejecucionAcumulada = 0;
+
+      for (let t = 1; t <= 4; t++) {
+        planAcumulado += programacion[t];
+        ejecucionAcumulada += ejecucion[t];
+        tendencia.push({
+          trimestre: t,
+          plan_acumulado_pct: metaAnual > 0 ? (planAcumulado / metaAnual) * 100 : 0,
+          ejecucion_acumulada_pct: metaAnual > 0 ? (ejecucionAcumulada / metaAnual) * 100 : 0
+        });
+      }
+
+      return { programacion, ejecucion, tieneReal, metaAnual, tendencia };
+    }
+
+    function evidenciaTieneRespaldo(evidencia) {
+      return Boolean(
+        String(evidencia?.archivo_storage_path || '').trim()
+        || String(evidencia?.url_externa_drive || '').trim()
       );
-      const sumaBruta = registros.reduce(
-        (total, row) => total + Number(row.pct_cumplimiento_corte),
-        0
+    }
+
+    function crearContratoActividadDashboard(act, row, corte) {
+      const tCorte = parseInt(corte) || 4;
+      const datos = obtenerDatosActividadDashboard(act);
+      let planCorte = 0;
+      let ejecucionCorte = 0;
+      let tieneRealCorte = false;
+
+      for (let t = 1; t <= tCorte; t++) {
+        planCorte += datos.programacion[t] || 0;
+        ejecucionCorte += datos.ejecucion[t] || 0;
+        tieneRealCorte = tieneRealCorte || datos.tieneReal[t];
+      }
+
+      const actEvaluacion = act ? {
+        ...act,
+        prog_t1: datos.programacion[1],
+        prog_t2: datos.programacion[2],
+        prog_t3: datos.programacion[3],
+        prog_t4: datos.programacion[4],
+        real_t1: datos.tieneReal[1] ? datos.ejecucion[1] : null,
+        real_t2: datos.tieneReal[2] ? datos.ejecucion[2] : null,
+        real_t3: datos.tieneReal[3] ? datos.ejecucion[3] : null,
+        real_t4: datos.tieneReal[4] ? datos.ejecucion[4] : null
+      } : null;
+
+      const evaluacion = actEvaluacion
+        ? evaluarEstadoIrreversibleAlCorte(actEvaluacion, tCorte, row)
+        : {
+            semaforo: row?.semaforo_calculado || 'Sin registro',
+            pctAnualAlCorte: Number(row?.pct_anual_al_corte || 0),
+            pctCorteAcotado: row?.pct_cumplimiento_corte_acotado ?? null
+          };
+
+      const cumplimientoCorte = evaluacion.pctCorteAcotado ?? null;
+      const cumplimientoCorteBruto = row?.pct_cumplimiento_corte !== null
+        && row?.pct_cumplimiento_corte !== undefined
+        ? Number(row.pct_cumplimiento_corte)
+        : (act && planCorte > 0 ? (ejecucionCorte / planCorte) * 100 : null);
+      const brechaCorte = planCorte - ejecucionCorte;
+      const brechaPct = planCorte > 0 ? Math.max(0, (brechaCorte / planCorte) * 100) : 0;
+      const evidenciasAct = (evidenciasCache || []).filter(ev =>
+        ev.actividad_poa_id === act?.id && Number(ev.trimestre) <= tCorte
       );
+      const tieneEvidencia = evidenciasAct.some(evidenciaTieneRespaldo);
+      const causaRetraso = evidenciasAct.find(ev =>
+        ev.categoria === 'justificacion_retraso' && ev.causa_retraso_tipificada
+      )?.causa_retraso_tipificada || '';
+      const riesgosUnidad = (riesgosCache || []).filter(r => r.unidad_ins_id === act?.unidad_ins_id);
+      const riesgoExposicion = riesgosUnidad.reduce((max, riesgo) =>
+        Math.max(max, obtenerExposicionRiesgo(riesgo)), 0);
+      const riesgoMaterializado = riesgosUnidad.some(r => riesgoSeMaterializo(r));
+      const riesgoSinAccion = riesgosUnidad.some(r =>
+        riesgoSeMaterializo(r) && !String(r.acciones_tomadas_contingencia || '').trim()
+      );
+      const fechaFin = act?.fecha_fin || row?.fecha_fin || '';
+      const fechaFinMs = fechaFin ? new Date(fechaFin + 'T23:59:59').getTime() : NaN;
+      const vencida = evaluacion.semaforo !== 'Finalizada' &&
+        Number.isFinite(fechaFinMs) && fechaFinMs < Date.now();
+      const actividadCritica = ['Con retraso', 'Sin registro'].includes(evaluacion.semaforo) ||
+        vencida || riesgoExposicion >= 7 || (planCorte > 0 && tieneRealCorte && !tieneEvidencia);
+
+      const unidad = act?.unidades_ins?.nombre || row?.unidad_ins || unidadesList.find(u => u.id === act?.unidad_ins_id)?.nombre || 'Sin unidad';
+      const linea = lineasList.find(l => l.id === act?.linea_accion_id);
+      const estrategia = linea ? estrategiasList.find(e => e.id === linea.estrategia_id) : null;
+      const eje = estrategia ? ejesList.find(e => e.id === estrategia.eje_id) : null;
+      const fechaActualizacion = [act?.updated_at, act?.created_at, row?.updated_at]
+        .filter(Boolean)
+        .map(valor => new Date(valor).getTime())
+        .filter(Number.isFinite)
+        .reduce((max, valor) => Math.max(max, valor), 0);
 
       return {
-        registros,
-        cantidad,
-        promedioAcotado: cantidad ? sumaAcotada / cantidad : null,
-        promedioBruto: cantidad ? sumaBruta / cantidad : null,
+        actividad_id: act?.id || row?.actividad_id,
+        actividad: act?.actividad || row?.actividad || 'Actividad sin nombre',
+        unidad_id: act?.unidad_ins_id || row?.unidad_id || null,
+        unidad,
+        responsable: act?.responsable_nombre || row?.responsable_nombre || 'Sin responsable',
+        ponderacion: Number(act?.ponderacion || row?.ponderacion || 1),
+        pasa_poi: Boolean(act?.pasa_poi || row?.pasa_poi),
+        fecha_inicio: act?.fecha_inicio || row?.fecha_inicio || '',
+        fecha_fin: fechaFin,
+        eje: eje?.nombre || '',
+        estrategia: estrategia?.nombre || '',
+        linea_accion: linea?.nombre || '',
+        meta_anual: datos.metaAnual,
+        plan_corte: planCorte,
+        ejecucion_corte: ejecucionCorte,
+        brecha_corte: brechaCorte,
+        brecha_pct: brechaPct,
+        avance_anual: evaluacion.pctAnualAlCorte,
+        cumplimiento_corte: cumplimientoCorte,
+        cumplimiento_corte_bruto: cumplimientoCorteBruto,
+        estado: evaluacion.semaforo,
+        datos_validos: planCorte > 0 && tieneRealCorte,
+        tiene_evidencia: tieneEvidencia,
+        evidencias_registradas: evidenciasAct.length,
+        causa_retraso: causaRetraso,
+        riesgo_exposicion: riesgoExposicion,
+        riesgo_materializado: riesgoMaterializado,
+        riesgo_sin_accion: riesgoSinAccion,
+        vencida,
+        actividad_critica: actividadCritica,
+        tendencia: datos.tendencia,
+        ultima_actualizacion: fechaActualizacion || null,
+        prioridad_gestion: 0,
+        accion_requerida: '',
+        pct_cumplimiento_corte_acotado: cumplimientoCorte,
+        pct_cumplimiento_corte: cumplimientoCorteBruto,
+        pct_anual_al_corte: evaluacion.pctAnualAlCorte,
+        semaforo_calculado: evaluacion.semaforo,
+        unidad_ins: unidad
       };
+    }
+
+    function construirContratoDashboardAnual(rows, corte) {
+      const rowMap = new Map((rows || []).filter(r => r.actividad_id).map(r => [r.actividad_id, r]));
+      const actMap = new Map(actividadesCache.map(a => [a.id, a]));
+      const contrato = actividadesCache.map(act =>
+        crearContratoActividadDashboard(act, rowMap.get(act.id), corte)
+      );
+
+      (rows || []).forEach(row => {
+        if (!row.actividad_id || actMap.has(row.actividad_id)) return;
+        contrato.push(crearContratoActividadDashboard(null, row, corte));
+      });
+
+      const maxBrecha = contrato.reduce((max, item) => Math.max(max, item.brecha_pct), 0);
+      contrato.forEach(item => {
+        const brechaNorm = maxBrecha > 0 ? Math.min(1, item.brecha_pct / maxBrecha) : 0;
+        const ponderacionNorm = Math.min(1, item.ponderacion / 5);
+        let urgenciaNorm = 0.15;
+        if (item.vencida) {
+          urgenciaNorm = 1;
+        } else if (item.fecha_fin) {
+          const dias = (new Date(item.fecha_fin + 'T23:59:59').getTime() - Date.now()) / 86400000;
+          if (dias <= 30) urgenciaNorm = 0.75;
+          else if (dias <= 60) urgenciaNorm = 0.5;
+        }
+        const riesgoNorm = Math.min(1, item.riesgo_exposicion / 25);
+        const evidenciaNorm = item.datos_validos && !item.tiene_evidencia ? 0.5 : 0;
+        const riesgoEvidenciaNorm = Math.min(1, (riesgoNorm * 0.7) + (evidenciaNorm * 0.3));
+        item.prioridad_gestion = Math.round(
+          (brechaNorm * 40) + (ponderacionNorm * 25) + (urgenciaNorm * 20) + (riesgoEvidenciaNorm * 15)
+        );
+
+        if (item.estado === 'Sin registro') item.accion_requerida = 'Registrar avance';
+        else if (item.estado === 'Con retraso') item.accion_requerida = 'Analizar causa y activar acción';
+        else if (item.vencida) item.accion_requerida = 'Escalar vencimiento';
+        else if (item.riesgo_exposicion >= 7) item.accion_requerida = 'Revisar riesgo';
+        else if (item.datos_validos && !item.tiene_evidencia) item.accion_requerida = 'Adjuntar evidencia';
+        else item.accion_requerida = 'Monitorear';
+      });
+
+      return contrato;
+    }
+
+    function actualizarTextoDashboard(id, texto) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = texto;
+    }
+
+    function actualizarAnchoDashboard(id, porcentaje) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = `${Math.max(0, Math.min(100, porcentaje))}%`;
+    }
+
+    function renderDashboardGestion(rows, corte) {
+      const total = rows.length;
+      const validas = rows.filter(item => item.datos_validos);
+      const cumplimiento = validas.filter(item => item.cumplimiento_corte !== null);
+      const cumplimientoBruto = validas.filter(item => item.cumplimiento_corte_bruto !== null);
+      const cumplimientoCorte = cumplimiento.length
+        ? cumplimiento.reduce((sum, item) => sum + item.cumplimiento_corte, 0) / cumplimiento.length
+        : 0;
+      const cumplimientoBrutoPromedio = cumplimientoBruto.length
+        ? cumplimientoBruto.reduce((sum, item) => sum + item.cumplimiento_corte_bruto, 0) / cumplimientoBruto.length
+        : 0;
+      const brechaPromedio = validas.length
+        ? validas.reduce((sum, item) => sum + item.brecha_pct, 0) / validas.length
+        : 0;
+      const cobertura = total > 0 ? (validas.length / total) * 100 : 0;
+      const criticas = rows.filter(item => item.actividad_critica).length;
+      const finalizadas = rows.filter(item => item.estado === 'Finalizada').length;
+      const enCurso = rows.filter(item => item.estado === 'En curso').length;
+      const enAtencion = rows.filter(item => item.estado === 'En atención').length;
+      const conRetraso = rows.filter(item => item.estado === 'Con retraso').length;
+      const sinRegistro = rows.filter(item => item.estado === 'Sin registro').length;
+      const alertasRetraso = rows.filter(item =>
+        ['Con retraso', 'Sin registro'].includes(item.estado)
+      ).length;
+      const alertasVencidas = rows.filter(item => item.vencida).length;
+      const alertasRiesgo = rows.filter(item => item.riesgo_exposicion >= 7).length;
+      const alertasSinEvidencia = rows.filter(item =>
+        item.datos_validos && !item.tiene_evidencia
+      ).length;
+      const pesoTotal = validas.reduce((sum, item) => sum + item.ponderacion, 0);
+      const avancePonderado = pesoTotal > 0
+        ? validas.reduce((sum, item) => sum + (item.avance_anual * item.ponderacion), 0) / pesoTotal
+        : 0;
+
+      actualizarTextoDashboard('kpi-cumplimiento-corte', `${cumplimientoCorte.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-cumplimiento-corte-detalle', `Promedio bruto con sobreejecución: ${cumplimientoBrutoPromedio.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-actividades-evaluadas', String(validas.length));
+      actualizarTextoDashboard('kpi-actividades-evaluadas-detalle', `${finalizadas} finalizadas al 100% anual`);
+      actualizarTextoDashboard('kpi-en-curso', String(enCurso + enAtencion));
+      actualizarTextoDashboard('kpi-en-curso-detalle', `${enCurso} en curso · ${enAtencion} en atención`);
+      actualizarTextoDashboard('kpi-con-retraso', String(conRetraso + sinRegistro));
+      actualizarTextoDashboard('kpi-con-retraso-detalle', `${conRetraso} con retraso · ${sinRegistro} sin registro`);
+      actualizarTextoDashboard('kpi-brecha-corte', `${brechaPromedio.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-actividades-criticas', String(criticas));
+      actualizarTextoDashboard(
+        'kpi-actividades-criticas-detalle',
+        `${alertasRetraso} retraso/sin registro · ${alertasVencidas} vencidas · ${alertasRiesgo} riesgo alto · ${alertasSinEvidencia} sin evidencia`
+      );
+      actualizarTextoDashboard('kpi-avance-ponderado', `${avancePonderado.toFixed(1)}%`);
+      const ponderacionConfigurada = rows.some(item => item.ponderacion !== 1);
+      actualizarTextoDashboard(
+        'kpi-avance-ponderado-detalle',
+        ponderacionConfigurada
+          ? 'Ponderado por importancia estratégica'
+          : 'Ponderación no configurada: todas las actividades = 1.0'
+      );
+
+      const ciclo = ciclosList.find(c => String(c.id) === String(activeCicloId));
+      const unidadesConsideradas = new Set(rows.map(item => item.unidad_id).filter(Boolean)).size;
+      const ultimaFecha = rows.reduce((max, item) => Math.max(max, item.ultima_actualizacion || 0), 0);
+      actualizarTextoDashboard('dashboard-contexto-ciclo', ciclo ? `PAO ${ciclo.anio}` : '-');
+      actualizarTextoDashboard('dashboard-contexto-corte', `T${corte}`);
+      actualizarTextoDashboard('dashboard-contexto-unidades', `${unidadesConsideradas} unidades`);
+      actualizarTextoDashboard('dashboard-contexto-actividades', `${total} actividades`);
+      actualizarTextoDashboard('dashboard-contexto-cobertura', `${cobertura.toFixed(1)}% (${validas.length}/${total})`);
+      actualizarTextoDashboard('dashboard-contexto-actualizacion', ultimaFecha
+        ? new Date(ultimaFecha).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' })
+        : '-');
+
+      renderChartsAnual(rows);
+      renderAccionesDashboard(rows);
+      renderUnidadesDashboard(rows);
+      renderTendenciaDashboard(rows);
+      renderParetoDashboard(rows);
+      renderEvidenciaRiesgosDashboard(rows);
+    }
+
+    function renderAccionesDashboard(rows) {
+      const tbody = document.getElementById('dashboard-acciones-prioritarias');
+      if (!tbody) return;
+      const prioridad = [...rows].sort((a, b) => b.prioridad_gestion - a.prioridad_gestion);
+      actualizarTextoDashboard('dashboard-acciones-conteo', `${prioridad.length} actividades`);
+      if (!prioridad.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-5 text-center text-slate-400">No hay actividades en el alcance seleccionado.</td></tr>';
+        return;
+      }
+
+      const badgeClasses = {
+        'Finalizada': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'En curso': 'bg-sky-100 text-sky-800 border-sky-200',
+        'En atención': 'bg-amber-100 text-amber-800 border-amber-200',
+        'Con retraso': 'bg-rose-100 text-rose-800 border-rose-200',
+        'Sin registro': 'bg-slate-200 text-slate-700 border-slate-300',
+        'Sin programación al corte': 'bg-slate-100 text-slate-500 border-slate-200'
+      };
+
+      tbody.innerHTML = prioridad.slice(0, 10).map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(item.actividad)}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(item.unidad)} · ${escapeHtml(item.responsable)}</div>
+          </td>
+          <td class="px-4 py-3 text-center">
+            <span class="inline-flex whitespace-nowrap px-1.5 py-0.5 rounded-full border text-[9px] font-semibold ${badgeClasses[item.estado] || 'bg-slate-100 text-slate-600 border-slate-200'}">${escapeHtml(item.estado)}</span>
+          </td>
+          <td class="px-4 py-3 text-right font-bold ${item.brecha_pct > 0 ? 'text-rose-700' : 'text-emerald-700'}">${item.brecha_pct.toFixed(1)}%</td>
+          <td class="px-4 py-3 text-right font-bold text-slate-800">${item.prioridad_gestion}</td>
+          <td class="px-4 py-3 text-slate-600">${escapeHtml(item.accion_requerida)}</td>
+          <td class="px-4 py-3 text-center">
+            <button type="button" onclick="${escapeHtml(`abrirActividadDesdeDashboard(${JSON.stringify(item.actividad_id)})`)}"
+              class="px-2 py-1 rounded border border-sky-200 bg-sky-50 text-sky-800 font-semibold hover:bg-sky-100">Abrir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderUnidadesDashboard(rows) {
+      const tbody = document.getElementById('dashboard-unidades');
+      if (!tbody) return;
+      const porUnidad = new Map();
+      rows.forEach(item => {
+        const key = item.unidad_id || item.unidad;
+        if (!porUnidad.has(key)) {
+          porUnidad.set(key, { id: item.unidad_id, nombre: item.unidad, items: [] });
+        }
+        porUnidad.get(key).items.push(item);
+      });
+      const resumen = [...porUnidad.values()].map(grupo => {
+        const validas = grupo.items.filter(item => item.datos_validos);
+        const cumplimiento = validas.filter(item => item.cumplimiento_corte !== null);
+        return {
+          ...grupo,
+          total: grupo.items.length,
+          cobertura: grupo.items.length ? (validas.length / grupo.items.length) * 100 : 0,
+          cumplimiento: cumplimiento.length
+            ? cumplimiento.reduce((sum, item) => sum + item.cumplimiento_corte, 0) / cumplimiento.length
+            : 0,
+          brecha: validas.length
+            ? validas.reduce((sum, item) => sum + item.brecha_pct, 0) / validas.length
+            : 0,
+          criticas: grupo.items.filter(item => item.actividad_critica).length
+        };
+      }).sort((a, b) => a.cumplimiento - b.cumplimiento);
+
+      if (!resumen.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin unidades en el alcance.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = resumen.map(grupo => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2">
+            <button type="button" onclick="${escapeHtml(`filtrarUnidadDesdeDashboard(${JSON.stringify(grupo.id)})`)}"
+              class="text-left font-semibold text-sky-800 hover:underline">${escapeHtml(grupo.nombre)}</button>
+            <div class="text-[9px] text-slate-400">${grupo.cobertura.toFixed(0)}% cobertura</div>
+          </td>
+          <td class="px-3 py-2 text-center">${grupo.total}</td>
+          <td class="px-3 py-2 text-right font-bold">${grupo.cumplimiento.toFixed(1)}%</td>
+          <td class="px-3 py-2 text-right ${grupo.brecha > 0 ? 'text-rose-700' : 'text-emerald-700'}">${grupo.brecha.toFixed(1)}%</td>
+          <td class="px-3 py-2 text-center font-bold text-amber-700">${grupo.criticas}</td>
+        </tr>
+      `).join('');
+    }
+
+    function configurarSelectorTendenciaDashboard() {
+      const modo = document.getElementById('dashboard-tendencia-modo');
+      const unidad = document.getElementById('dashboard-tendencia-unidad');
+      if (!modo || !unidad || modo.dataset.dashboardBound === 'true') return;
+
+      modo.dataset.dashboardBound = 'true';
+      modo.addEventListener('change', () => {
+        unidad.classList.toggle('hidden', modo.value !== 'unidad');
+        renderTendenciaDashboard(dashDataCache);
+      });
+      unidad.addEventListener('change', () => {
+        renderTendenciaDashboard(dashDataCache);
+      });
+    }
+
+    function renderTendenciaDashboard(rows) {
+      if (!window.Chart) return;
+      configurarSelectorTendenciaDashboard();
+
+      const modo = document.getElementById('dashboard-tendencia-modo');
+      const unidadSelect = document.getElementById('dashboard-tendencia-unidad');
+      const titulo = document.getElementById('dashboard-tendencia-titulo');
+      const descripcion = document.getElementById('dashboard-tendencia-descripcion');
+      const vista = modo?.value || 'acumulada';
+      const unidades = new Map();
+
+      rows.forEach(item => {
+        const key = String(item.unidad_id || item.unidad || '');
+        if (!key || unidades.has(key)) return;
+        unidades.set(key, item.unidad || 'Unidad sin nombre');
+      });
+
+      if (unidadSelect) {
+        const seleccionado = unidadSelect.value;
+        unidadSelect.innerHTML = '<option value="">Selecciona una unidad</option>' +
+          [...unidades.entries()].map(([id, nombre]) =>
+            `<option value="${escapeHtml(id)}">${escapeHtml(nombre)}</option>`
+          ).join('');
+        unidadSelect.value = unidades.has(seleccionado) ? seleccionado : (unidades.keys().next().value || '');
+        unidadSelect.classList.toggle('hidden', vista !== 'unidad');
+      }
+
+      const unidadSeleccionada = unidadSelect?.value || '';
+      const filasVista = vista === 'unidad' && unidadSeleccionada
+        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        : rows;
+      const nombreUnidad = unidades.get(unidadSeleccionada) || '';
+
+      if (titulo) {
+        titulo.textContent = vista === 'unidad' && nombreUnidad
+          ? `Tendencia acumulada — ${nombreUnidad}`
+          : 'Tendencia acumulada T1-T4';
+      }
+      if (descripcion) {
+        descripcion.textContent = vista === 'unidad'
+          ? 'Plan y ejecución acumulados de la unidad seleccionada.'
+          : 'Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.';
+      }
+
+      const plan = [];
+      const ejecucion = [];
+      for (let t = 0; t < 4; t++) {
+        const valores = filasVista.map(item => item.tendencia[t]).filter(Boolean);
+        plan.push(valores.length
+          ? valores.reduce((sum, item) => sum + item.plan_acumulado_pct, 0) / valores.length
+          : 0);
+        ejecucion.push(valores.length
+          ? valores.reduce((sum, item) => sum + item.ejecucion_acumulada_pct, 0) / valores.length
+          : 0);
+      }
+      const maxValor = Math.max(100, ...plan, ...ejecucion);
+      const yMax = maxValor > 100
+        ? Math.ceil(maxValor / 25) * 25
+        : 100;
+      if (charts.tendencia) charts.tendencia.destroy();
+      charts.tendencia = new Chart(document.getElementById('chart-tendencia'), {
+        type: 'line',
+        data: {
+          labels: ['T1', 'T2', 'T3', 'T4'],
+          datasets: [
+            { label: 'Plan acumulado', data: plan, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.18)', tension: 0.25, fill: true },
+            { label: 'Ejecución acumulada', data: ejecucion, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.18)', tension: 0.25, fill: true }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: yMax,
+              ticks: {
+                stepSize: 25,
+                callback: value => `${value}%`
+              }
+            }
+          },
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function renderParetoDashboard(rows) {
+      const tbody = document.getElementById('dashboard-pareto-causas');
+      if (!tbody) return;
+      const causas = new Map();
+      rows.forEach(item => {
+        if (!item.causa_retraso) return;
+        if (!causas.has(item.causa_retraso)) causas.set(item.causa_retraso, { count: 0, brecha: 0 });
+        const causa = causas.get(item.causa_retraso);
+        causa.count += 1;
+        causa.brecha += item.brecha_pct;
+      });
+      const datos = [...causas.entries()].map(([causa, valor]) => ({
+        causa,
+        count: valor.count,
+        brecha: valor.count ? valor.brecha / valor.count : 0
+      })).sort((a, b) => b.count - a.count);
+      const total = datos.reduce((sum, item) => sum + item.count, 0);
+      let acumulado = 0;
+      if (!datos.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay causas tipificadas en el alcance seleccionado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = datos.map(item => {
+        const participacion = total > 0 ? (item.count / total) * 100 : 0;
+        acumulado += participacion;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(item.causa)}</td>
+            <td class="px-4 py-3 text-center">${item.count}</td>
+            <td class="px-4 py-3 text-right">${participacion.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-right font-bold">${acumulado.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-right text-rose-700">${item.brecha.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderEvidenciaRiesgosDashboard(rows) {
+      const total = rows.length;
+      const conEvidencia = rows.filter(item => item.tiene_evidencia).length;
+      const cobertura = total > 0 ? (conEvidencia / total) * 100 : 0;
+      actualizarTextoDashboard('dashboard-evidencia-cobertura', `${cobertura.toFixed(1)}%`);
+      actualizarTextoDashboard('dashboard-evidencia-sin', String(total - conEvidencia));
+      actualizarAnchoDashboard('dashboard-evidencia-barra', cobertura);
+
+      const corteActual = parseInt(document.getElementById('dash-trimestre-corte')?.value || '4');
+      const actividadIds = new Set(rows.map(item => String(item.actividad_id || '')).filter(Boolean));
+      const evidenciasAlCorte = (evidenciasCache || []).filter(ev =>
+        actividadIds.has(String(ev.actividad_poa_id || ''))
+        && Number(ev.trimestre) <= corteActual
+        && evidenciaTieneRespaldo(ev)
+      );
+      const conteosCategoria = {
+        evidencia_cumplimiento: 0,
+        justificacion_retraso: 0,
+        accion_correctiva: 0
+      };
+      evidenciasAlCorte.forEach(ev => {
+        if (Object.prototype.hasOwnProperty.call(conteosCategoria, ev.categoria)) {
+          conteosCategoria[ev.categoria]++;
+        }
+      });
+      actualizarTextoDashboard('dashboard-evidencia-total', String(evidenciasAlCorte.length));
+      actualizarTextoDashboard('dashboard-evidencia-cumplimiento', String(conteosCategoria.evidencia_cumplimiento));
+      actualizarTextoDashboard('dashboard-evidencia-retraso', String(conteosCategoria.justificacion_retraso));
+      actualizarTextoDashboard('dashboard-evidencia-accion', String(conteosCategoria.accion_correctiva));
+      const totalEvidencias = evidenciasAlCorte.length;
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-cumplimiento',
+        totalEvidencias > 0 ? (conteosCategoria.evidencia_cumplimiento / totalEvidencias) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-retraso',
+        totalEvidencias > 0 ? (conteosCategoria.justificacion_retraso / totalEvidencias) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-evidencia-barra-accion',
+        totalEvidencias > 0 ? (conteosCategoria.accion_correctiva / totalEvidencias) * 100 : 0
+      );
+
+      const unidadesEnAlcance = new Set(
+        [...selectedDashUnitIds].map(id => String(id))
+      );
+      const riesgos = (riesgosCache || []).filter(r =>
+        unidadesEnAlcance.has(String(r.unidad_ins_id))
+      ).sort((a, b) =>
+        obtenerExposicionRiesgo(b) - obtenerExposicionRiesgo(a)
+      );
+      const exposicionAlta = riesgos.filter(r => obtenerExposicionRiesgo(r) >= 7).length;
+      const materializados = riesgos.filter(r => riesgoSeMaterializo(r)).length;
+      const sinAccion = riesgos.filter(r =>
+        riesgoSeMaterializo(r) && !String(r.acciones_tomadas_contingencia || '').trim()
+      ).length;
+      const sinMaterializar = riesgos.length - materializados;
+      actualizarTextoDashboard('dashboard-riesgos-exposicion', String(exposicionAlta));
+      actualizarTextoDashboard('dashboard-riesgos-total', String(riesgos.length));
+      actualizarTextoDashboard('dashboard-riesgos-materializados', String(materializados));
+      actualizarTextoDashboard('dashboard-riesgos-sin-accion', String(sinAccion));
+      actualizarTextoDashboard('dashboard-riesgos-sin-materializar', String(sinMaterializar));
+      const totalRiesgos = riesgos.length;
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-exposicion',
+        totalRiesgos > 0 ? (exposicionAlta / totalRiesgos) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-materializados',
+        totalRiesgos > 0 ? (materializados / totalRiesgos) * 100 : 0
+      );
+      actualizarAnchoDashboard(
+        'dashboard-riesgos-barra-sin-materializar',
+        totalRiesgos > 0 ? (sinMaterializar / totalRiesgos) * 100 : 0
+      );
+
+    }
+
+    function filtrarUnidadDesdeDashboard(unidadId) {
+      if (!unidadId) return;
+      selectedDashUnitIds = new Set([unidadId]);
+      const q = document.getElementById('dash-unidad-search')?.value || '';
+      renderArbolUnidadesDash(q);
+      actualizarBotonResumenUnidadesDash();
+      loadDashboardAnual();
+    }
+
+    function abrirActividadDesdeDashboard(actividadId) {
+      if (!actividadId) return;
+      abrirGestionProductos(actividadId);
     }
 
     async function loadDashboardAnual() {
@@ -3143,17 +3994,8 @@ function esReferenteEnEjecucion() {
 
       if (unidadesList.length > 0 && selectedDashUnitIds.size === 0 && !(esOperativoReferente() && currentProfile?.unidad_id)) {
         dashDataCache = [];
-        document.getElementById('kpi-cumplimiento-acotado').textContent = '0.0%';
-        document.getElementById('kpi-cumplimiento-bruto').textContent = 'Promedio bruto (con brotes): 0.0%';
-        document.getElementById('kpi-total-act').textContent = '0';
-        document.getElementById('kpi-finalizadas').textContent = '0 finalizadas al 100% anual';
-        document.getElementById('kpi-en-curso').textContent = '0';
-        document.getElementById('kpi-t3-en-curso').textContent = '0 en curso';
-        document.getElementById('kpi-t3-en-atencion').textContent = '0 en atención';
-        document.getElementById('kpi-retraso').textContent = '0';
-        document.getElementById('kpi-t4-retraso').textContent = '0 con retraso';
-        document.getElementById('kpi-sin-registro').textContent = '0 sin registro';
-        renderChartsAnual([]);
+        document.getElementById('dashboard-error')?.classList.add('hidden');
+        renderDashboardGestion([], corte);
         return;
       }
 
@@ -3168,92 +4010,176 @@ function esReferenteEnEjecucion() {
         query = query.in('unidad_id', [...selectedDashUnitIds]);
       }
 
-      const { data } = await query;
+      let data;
+      let error;
+      try {
+        const respuesta = await query;
+        data = respuesta.data;
+        error = respuesta.error;
+      } catch (err) {
+        error = err;
+      }
+      if (error) {
+        const errorEl = document.getElementById('dashboard-error');
+        if (errorEl) {
+          errorEl.textContent = `No se pudo cargar el dashboard anual: ${error?.message || String(error)}`;
+          errorEl.classList.remove('hidden');
+        }
+        dashDataCache = [];
+        renderDashboardGestion([], corte);
+        return;
+      }
       let rowsDash = data || [];
       if (esAuditorMinsal() && actividadesCache.length > 0) {
         const idsPoi = new Set(actividadesCache.filter(a => Boolean(a.pasa_poi)).map(a => a.id));
         rowsDash = rowsDash.filter(r => !r.actividad_id || idsPoi.has(r.actividad_id));
       }
 
-      const actMap = new Map(actividadesCache.map(a => [a.id, a]));
-      rowsDash = rowsDash.map(r => {
-        const actObj = actMap.get(r.actividad_id);
-        if (!actObj) {
-          const semClean = r.semaforo_calculado === 'Finalizada' ? 'En curso' : r.semaforo_calculado;
-          return { ...r, semaforo_calculado: semClean };
-        }
-        const evalIrrev = evaluarEstadoIrreversibleAlCorte(actObj, corte, r);
-        return {
-          ...r,
-          semaforo_calculado: evalIrrev.semaforo,
-          pct_anual_al_corte: evalIrrev.pctAnualAlCorte
-        };
+      dashDataCache = construirContratoDashboardAnual(rowsDash, corte);
+      document.getElementById('dashboard-error')?.classList.add('hidden');
+      renderDashboardGestion(dashDataCache, corte);
+    }
+
+    function configurarSelectorSemaforoDashboard() {
+      const unidad = document.getElementById('dashboard-semaforo-unidad');
+      if (!unidad || unidad.dataset.dashboardBound === 'true') return;
+
+      unidad.dataset.dashboardBound = 'true';
+      unidad.addEventListener('change', () => {
+        renderChartsAnual(dashDataCache);
       });
-      dashDataCache = rowsDash;
-
-      // Tarjeta 1: Mantiene el ritmo de avance al corte (acotado al 100%)
-      const metricasPromedio = calcularPromediosCumplimiento(dashDataCache);
-      const avgAcotado = metricasPromedio.promedioAcotado ?? 0;
-      const avgBruto = metricasPromedio.promedioBruto ?? 0;
-
-      // Tarjetas 2, 3 y 4: Conteo bajo regla de irreversibilidad anual
-      const finalizadas = dashDataCache.filter(d => d.semaforo_calculado === 'Finalizada').length;
-      const soloEnCurso = dashDataCache.filter(d => d.semaforo_calculado === 'En curso').length;
-      const soloEnAtencion = dashDataCache.filter(d => d.semaforo_calculado === 'En atención').length;
-      const enCurso = soloEnCurso + soloEnAtencion;
-      const retraso = dashDataCache.filter(d => d.semaforo_calculado === 'Con retraso').length;
-      const sinReg = dashDataCache.filter(d => d.semaforo_calculado === 'Sin registro').length;
-
-      document.getElementById('kpi-cumplimiento-acotado').textContent = avgAcotado.toFixed(1) + '%';
-      document.getElementById('kpi-cumplimiento-bruto').textContent = `Promedio bruto (con brotes): ${avgBruto.toFixed(1)}%`;
-      document.getElementById('kpi-total-act').textContent = dashDataCache.length;
-      document.getElementById('kpi-finalizadas').textContent = `${finalizadas} finalizadas al 100% anual`;
-      document.getElementById('kpi-en-curso').textContent = enCurso;
-      document.getElementById('kpi-t3-en-curso').textContent = `${soloEnCurso} en curso`;
-      document.getElementById('kpi-t3-en-atencion').textContent = `${soloEnAtencion} en atención`;
-      document.getElementById('kpi-retraso').textContent = retraso;
-      document.getElementById('kpi-t4-retraso').textContent = `${retraso} con retraso`;
-      document.getElementById('kpi-sin-registro').textContent = `${sinReg} sin registro`;
-
-      renderChartsAnual(dashDataCache);
     }
 
     function renderChartsAnual(rows) {
       if (!window.Chart) return;
+      configurarSelectorSemaforoDashboard();
+
+      const unidadSelect = document.getElementById('dashboard-semaforo-unidad');
+      const unidades = new Map();
+      rows.forEach(item => {
+        const key = String(item.unidad_id || item.unidad || '');
+        if (!key || unidades.has(key)) return;
+        unidades.set(key, item.unidad || 'Unidad sin nombre');
+      });
+
+      if (unidadSelect) {
+        const seleccionado = unidadSelect.value;
+        unidadSelect.innerHTML = '<option value="">Todas las unidades</option>' +
+          [...unidades.entries()].map(([id, nombre]) =>
+            `<option value="${escapeHtml(id)}">${escapeHtml(nombre)}</option>`
+          ).join('');
+        unidadSelect.value = unidades.has(seleccionado) ? seleccionado : '';
+      }
+
+      const unidadSeleccionada = unidadSelect?.value || '';
+      const filasVista = unidadSeleccionada
+        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        : rows;
       const estados = ['Finalizada', 'En curso', 'En atención', 'Con retraso', 'Sin registro', 'Sin programación al corte'];
       const colores = ['#059669', '#0284c7', '#f59e0b', '#e11d48', '#64748b', '#cbd5e1'];
-      const conteos = estados.map(e => rows.filter(r => r.semaforo_calculado === e).length);
+      const datosSemaforo = estados.map((estado, indice) => ({
+        estado,
+        color: colores[indice],
+        cantidad: filasVista.filter(r => r.semaforo_calculado === estado).length
+      })).filter(item => item.cantidad > 0).sort((a, b) => b.cantidad - a.cantidad);
+      const totalSemaforo = datosSemaforo.reduce((sum, item) => sum + item.cantidad, 0);
+      const dominante = datosSemaforo[0];
+      actualizarTextoDashboard('dashboard-semaforo-dominante', dominante?.estado || 'Sin datos');
+      actualizarTextoDashboard(
+        'dashboard-semaforo-dominante-pct',
+        dominante ? `${((dominante.cantidad / totalSemaforo) * 100).toFixed(1)}%` : ''
+      );
+
+      const pluginCentroSemaforo = {
+        id: 'centroSemaforo',
+        afterDraw(chart) {
+          const total = chart.data.datasets[0]?.data.reduce((sum, valor) => sum + Number(valor || 0), 0) || 0;
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return;
+
+          const centroX = (chartArea.left + chartArea.right) / 2;
+          const centroY = (chartArea.top + chartArea.bottom) / 2;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 26px Inter, system-ui, sans-serif';
+          ctx.fillText(String(total), centroX, centroY - 7);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 10px Inter, system-ui, sans-serif';
+          ctx.fillText('ACTIVIDADES', centroX, centroY + 12);
+          ctx.restore();
+        }
+      };
 
       if (charts.semaforo) charts.semaforo.destroy();
       charts.semaforo = new Chart(document.getElementById('chart-semaforo'), {
-        type: 'pie',
+        type: 'doughnut',
         data: {
-          labels: estados,
+          labels: datosSemaforo.map(item => item.estado),
           datasets: [{
-            data: conteos,
-            backgroundColor: colores,
+            data: datosSemaforo.map(item => item.cantidad),
+            backgroundColor: datosSemaforo.map(item => item.color),
             borderColor: '#ffffff',
-            borderWidth: 3,
-            hoverOffset: 12
+            borderWidth: 4,
+            borderRadius: 8,
+            spacing: 2,
+            hoverOffset: 6,
+            radius: '90%'
           }]
         },
+        plugins: [pluginCentroSemaforo],
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: { padding: 8 },
+          layout: {
+            padding: 0
+          },
+          cutout: '64%',
+          rotation: -90,
+          animation: {
+            duration: 650,
+            easing: 'easeOutQuart'
+          },
           plugins: {
             legend: {
-              position: 'bottom',
+              display: true,
+              position: 'right',
+              align: 'center',
               labels: {
-                boxWidth: 12,
-                padding: 14,
                 usePointStyle: true,
                 pointStyle: 'circle',
-                color: '#334155',
-                font: { size: 11, weight: '600' }
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 8,
+                font: { size: 9, weight: '700' },
+                color: '#475569',
+                generateLabels(chart) {
+                  const dataset = chart.data.datasets[0];
+                  const total = dataset.data.reduce((sum, valor) => sum + Number(valor || 0), 0);
+                  return chart.data.labels.map((label, index) => {
+                    const valor = Number(dataset.data[index] || 0);
+                    const porcentaje = total > 0 ? ((valor / total) * 100).toFixed(1) : '0.0';
+                    return {
+                      text: `${label}: ${valor} (${porcentaje}%)`,
+                      fillStyle: dataset.backgroundColor[index],
+                      strokeStyle: '#ffffff',
+                      lineWidth: 2,
+                      hidden: false,
+                      index,
+                      pointStyle: 'circle'
+                    };
+                  });
+                }
               }
             },
             tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#e0f2fe',
+              bodyColor: '#ffffff',
+              padding: 10,
+              cornerRadius: 8,
+              displayColors: true,
               callbacks: {
                 label: function(context) {
                   const dataset = context.dataset.data || [];
@@ -3276,14 +4202,14 @@ function esReferenteEnEjecucion() {
           mapU[r.unidad_ins].push(Number(r.pct_cumplimiento_corte_acotado));
         }
       });
-      const datosU = Object.keys(mapU)
-        .map(u => ({
-          unidad: u,
-          promedio: mapU[u].reduce((a, b) => a + b, 0) / mapU[u].length
+      const unidadesOrdenadas = Object.keys(mapU)
+        .map(unidad => ({
+          unidad,
+          valor: Number((mapU[unidad].reduce((a, b) => a + b, 0) / mapU[unidad].length).toFixed(1))
         }))
-        .sort((a, b) => b.promedio - a.promedio);
-      const labelsU = datosU.map(d => d.unidad);
-      const valsU = datosU.map(d => d.promedio.toFixed(1));
+        .sort((a, b) => b.valor - a.valor);
+      const labelsU = unidadesOrdenadas.map(item => item.unidad);
+      const valsU = unidadesOrdenadas.map(item => item.valor);
 
       // Dividir etiquetas muy extensas en múltiples líneas sin truncar ninguna palabra
       const formatearEtiquetaMultilinea = (texto, maxChars = 42) => {
@@ -5206,14 +6132,17 @@ function esReferenteEnEjecucion() {
       renderListaEvidencias();
     }
 
-    function obtenerEvidenciasBaseFiltradas() {
+    function obtenerEvidenciasFiltradas() {
       const corteMax = parseInt(document.getElementById('filtro-ev-corte')?.value || '4');
+      const catFilter = document.getElementById('filtro-ev-categoria')?.value || 'ALL';
       const unitFilter = document.getElementById('filtro-ev-unidad')?.value || 'ALL';
 
       const allowedActIds = new Set(actividadesCache.map(a => a.id));
       return evidenciasCache.filter(ev => {
         if (actividadesCache.length > 0 && !allowedActIds.has(ev.actividad_poa_id)) return false;
         if (Number(ev.trimestre) > corteMax) return false;
+        if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
+        if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
 
         if (unitFilter !== 'ALL') {
           const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
@@ -5223,34 +6152,10 @@ function esReferenteEnEjecucion() {
       });
     }
 
-    function obtenerEvidenciasFiltradas() {
-      const catFilter = document.getElementById('filtro-ev-categoria')?.value || 'ALL';
-      return obtenerEvidenciasBaseFiltradas().filter((ev) => {
-        if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
-        if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
-        return true;
-      });
-    }
-
-    function actualizarContadorEvidencias(registros = []) {
-      const conteo = {
-        total: registros.length,
-        cumplimiento: registros.filter(ev => ev.categoria === 'evidencia_cumplimiento').length,
-        retraso: registros.filter(ev => ev.categoria === 'justificacion_retraso').length,
-        accion: registros.filter(ev => ev.categoria === 'accion_correctiva').length,
-      };
-
-      document.getElementById('contador-evidencias-total').textContent = conteo.total;
-      document.getElementById('contador-evidencias-cumplimiento').textContent = conteo.cumplimiento;
-      document.getElementById('contador-evidencias-retraso').textContent = conteo.retraso;
-      document.getElementById('contador-evidencias-accion').textContent = conteo.accion;
-    }
-
     function renderListaEvidencias() {
       const cont = document.getElementById('lista-evidencias');
       if (!cont) return;
 
-      actualizarContadorEvidencias(obtenerEvidenciasBaseFiltradas());
       const filtradas = obtenerEvidenciasFiltradas();
       if (filtradas.length === 0) {
         cont.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">No hay evidencias ni justificaciones registradas para el período y criterios seleccionados.</div>`;
@@ -8353,20 +9258,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       font-size: 9.5pt;
       color: #1f2937;
       margin: 0;
-      padding: 24px 16px;
-      background: #e2e8f0;
+      padding: 0;
       text-align: justify;
-    }
-    .document-page {
-      box-sizing: border-box;
-      width: calc(100% - 32px);
-      max-width: 8.5in;
-      min-height: 11in;
-      margin: 0 auto;
-      padding: 0.7in;
-      background: #ffffff;
-      border: 1px solid #94a3b8;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
     }
     h1 { mso-style-name: "Heading 1"; mso-outline-level: 1; }
     h2 { mso-style-name: "Heading 2"; mso-outline-level: 2; }
@@ -8384,25 +9277,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       mso-margin-top-alt: 0 !important;
       mso-margin-bottom-alt: 0 !important;
     }
-    @media print {
-      body {
-        padding: 0;
-        background: #ffffff;
-      }
-      .document-page {
-        width: auto;
-        max-width: none;
-        min-height: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        box-shadow: none;
-      }
-    }
   </style>
 </head>
 <body>
-  <main class="document-page">
   <div style="border-bottom: 1.5pt solid #0f294a; padding-bottom: 6pt; margin-bottom: 10pt;">
     <div style="font-size: 8.5pt; font-weight: bold; color: #1e4e79; letter-spacing: 0.5pt; text-transform: uppercase;">
       Instituto Nacional de Salud (INS) &bull; Ministerio de Salud (MINSAL) &bull; El Salvador
@@ -8423,7 +9300,6 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   <div style="margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #cbd5e1; font-size: 8.5pt; color: #6b7280;">
     Documento generado desde el módulo POA INS &bull; Control de Gestión y Planificación Operativa
   </div>
-  </main>
 </body>
 </html>`;
 
@@ -9420,7 +10296,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         : tipoGrafica === "semaforo"
           ? "La aplicación insertará una gráfica real de actividades por estado de semáforo, calculada desde el resumen estructurado. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
           : "No se solicitó insertar una gráfica en este informe.",
-      "En el apartado de avances y medios de verificación, usa exclusivamente `conteo_registros_documentales` del resumen estructurado para informar el total y el desglose por tipo. No confundas evidencias de cumplimiento con justificaciones o acciones correctivas.",
       "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas."
     ].join("\n");
   }
@@ -9457,72 +10332,11 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     return /conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal);
   }
 
-  function construirRecomendacionesRespaldoGerencial(resumen) {
-    const metricas = resumen.metricas_cumplimiento || {};
-    const criticas = (resumen.matriz_cumplimiento_por_unidad || [])
-      .filter((fila) => ["Con retraso", "En atención"].includes(fila.estado));
-    const riesgos = resumen.riesgos_sistema || [];
-
-    return [
-      metricas.total_registros_evaluados === 0
-        ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
-        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
-      criticas.length
-        ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
-        : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
-      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
-    ];
-  }
-
-  function repararSeccionRecomendacionesInformeGerencial(texto, resumen) {
-    const textoOriginal = String(texto || "");
-    const inicioEncabezado = textoOriginal.search(/^##\s+recomendaciones(?:\s+prioritarias)?\s*$/im);
-    if (inicioEncabezado < 0) return textoOriginal;
-
-    const inicioContenido = textoOriginal.indexOf("\n", inicioEncabezado);
-    if (inicioContenido < 0) return textoOriginal;
-    const siguienteEncabezado = textoOriginal.slice(inicioContenido + 1).search(/^#{1,3}\s+/m);
-    const finContenido = siguienteEncabezado < 0
-      ? textoOriginal.length
-      : inicioContenido + 1 + siguienteEncabezado;
-    const seccion = textoOriginal.slice(inicioContenido + 1, finContenido);
-    const candidatos = seccion.split(/\r?\n/)
-      .map((linea) => linea.trim())
-      .filter((linea) => /^\s*(?:\d+[.)]|[-*•])\s+/.test(linea)
-        || /^recomendaci[oó]n\s+\d+\s*:/i.test(linea));
-    const recomendacionesValidas = candidatos.filter((linea) => {
-      const contenido = linea
-        .replace(/^\s*(?:\d+[.)]|[-*•])\s+/, "")
-        .replace(/^recomendaci[oó]n\s+\d+\s*:\s*/i, "")
-        .replace(/[*_`>#]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-      return contenido.length >= 10;
-    });
-
-    if (candidatos.length >= 3 && recomendacionesValidas.length === candidatos.length) {
-      return textoOriginal;
-    }
-
-    const recomendaciones = construirRecomendacionesRespaldoGerencial(resumen);
-    const reemplazo = [
-      "## Recomendaciones prioritarias",
-      ...recomendaciones.map((textoRecomendacion, indice) =>
-        `${indice + 1}. **Recomendación ${indice + 1}:** ${textoRecomendacion}`
-      ),
-    ].join("\n") + "\n";
-    return `${textoOriginal.slice(0, inicioEncabezado)}${reemplazo}${textoOriginal.slice(finContenido)}`;
-  }
-
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
     const tCorte = parseInt(trim, 10) || 4;
     const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
       ? new Map(actividadesCache.map((a) => [a.id, a]))
       : new Map();
-    const eventosDelCorte = (evData || []).filter((evento) => {
-      const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
-      return actMap.size === 0 || (actividadId && actMap.has(actividadId));
-    });
 
     const rowsNormalizadas = (evalData || []).map((row) => {
       const actId = row?.actividad_id ?? row?.id;
@@ -9544,6 +10358,12 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         semaforo_calculado: semClean,
       };
     });
+
+    const extraerPctAcotado = (row) => {
+      const raw = row?.pct_cumplimiento_corte_acotado ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
+      const num = Number(raw);
+      return Number.isFinite(num) ? Math.min(Math.max(num, 0), 100) : 0;
+    };
 
     const extraerPctBruto = (row) => {
       const raw = row?.pct_cumplimiento_corte ?? row?.avance_pct ?? row?.porcentaje_avance ?? row?.cumplimiento_pct ?? row?.pct_avance ?? row?.avance ?? 0;
@@ -9578,20 +10398,30 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         tieneCoberturaEvaluacionCompleta(fila),
       ])
     );
-    const metricasPromedio = calcularPromediosCumplimiento(rowsNormalizadas);
-    const validas = metricasPromedio.registros;
+    const validas = rowsNormalizadas.filter((r) =>
+      r?.pct_cumplimiento_corte !== null
+      && r?.pct_cumplimiento_corte !== undefined
+      && r?.pct_cumplimiento_corte_acotado !== null
+      && r?.pct_cumplimiento_corte_acotado !== undefined
+      && Number.isFinite(Number(r.pct_cumplimiento_corte))
+      && Number.isFinite(Number(r.pct_cumplimiento_corte_acotado))
+      && !["Sin registro", "Pendiente", "Sin programación al corte"].includes(r?.semaforo_calculado)
+      && coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
+    );
+    const acotados = validas.map(extraerPctAcotado);
+    const brutos = validas.map(extraerPctBruto);
 
     const sobrecumplimientos = rowsNormalizadas
       .map((row) => ({ row, pct: extraerPctBruto(row) }))
       .filter((item) => item.pct > 100);
 
-    const promedioAcotado = metricasPromedio.promedioAcotado === null
-      ? null
-      : Number(metricasPromedio.promedioAcotado.toFixed(1));
+    const promedioAcotado = acotados.length
+      ? Number((acotados.reduce((acc, n) => acc + n, 0) / acotados.length).toFixed(1))
+      : null;
 
-    const promedioSinAcotar = metricasPromedio.promedioBruto === null
-      ? null
-      : Number(metricasPromedio.promedioBruto.toFixed(1));
+    const promedioSinAcotar = brutos.length
+      ? Number((brutos.reduce((acc, n) => acc + n, 0) / brutos.length).toFixed(1))
+      : null;
 
     const semaforos = {
       finalizadas_100_anual: 0,
@@ -9631,7 +10461,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       }
     }
 
-    const desviaciones = eventosDelCorte
+    const desviaciones = (evData || [])
       .filter((ev) => ev?.categoria !== "evidencia_cumplimiento")
       .map((ev) => ({
         actividad_id: ev?.actividad_poa_id || ev?.actividades_poa?.id || null,
@@ -9642,16 +10472,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "No registrada",
         evidencia: ev?.titulo || ev?.archivo_nombre || ev?.medio_verificacion || "Registrada en sistema",
       }));
-    const conteoRegistrosDocumentales = {
-      total: eventosDelCorte.length,
-      evidencia_cumplimiento: eventosDelCorte.filter(ev => ev?.categoria === "evidencia_cumplimiento").length,
-      justificacion_retraso: eventosDelCorte.filter(ev => ev?.categoria === "justificacion_retraso").length,
-      accion_correctiva: eventosDelCorte.filter(ev => ev?.categoria === "accion_correctiva").length,
-    };
-    conteoRegistrosDocumentales.otros = conteoRegistrosDocumentales.total
-      - conteoRegistrosDocumentales.evidencia_cumplimiento
-      - conteoRegistrosDocumentales.justificacion_retraso
-      - conteoRegistrosDocumentales.accion_correctiva;
 
     const numeroProgramado = (valor) => {
       const numero = Number(valor);
@@ -9690,7 +10510,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       rowsNormalizadas.map((row) => [String(row?.actividad_id ?? row?.id ?? ""), row])
     );
     const eventosPorActividad = new Map();
-    for (const evento of eventosDelCorte) {
+    for (const evento of evData || []) {
       const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
       if (!actividadId) continue;
       const id = String(actividadId);
@@ -9888,7 +10708,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       trimestre: tCorte,
       ciclo_id: cicloId,
       periodo,
-      conteo_registros_documentales: conteoRegistrosDocumentales,
       enfoque_especial: enfoque.trim(),
       marco_normativo_referencial: obtenerMarcoNormativoInforme(),
       marco_estrategico_referencial: [
@@ -9947,7 +10766,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
   function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
     const m = resumen.metricas_cumplimiento;
-    const conteoDocumental = resumen.conteo_registros_documentales || {};
     const matriz = resumen.matriz_cumplimiento_por_unidad || [];
     const actividades = resumen.actividades_planificadas || [];
     const alertas = resumen.alertas_tempranas || [];
@@ -10053,7 +10871,15 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       : m.promedio_acotado_100 === null
         ? `El promedio de cumplimiento no es determinable con los datos recibidos (${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance).`
         : `El promedio simple acumulado al corte es ${m.promedio_acotado_100}%, calculado sobre ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido.`;
-    const recomendaciones = construirRecomendacionesRespaldoGerencial(resumen);
+    const recomendaciones = [
+      m.total_registros_evaluados === 0
+        ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
+        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
+      criticas.length
+        ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
+        : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
+      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
+    ];
     const marco = (resumen.marco_normativo_referencial || [])
       .map((item) => `• **${item.titulo}:** ${safeCell(item.descripcion, 110)}`)
       .join("\n");
@@ -10101,7 +10927,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       "",
       "# 3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA",
       `Corte trimestral T${resumen.trimestre}; acumulado T1–T${resumen.trimestre}. La matriz muestra hasta ocho actividades priorizadas por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
-      `**Registros documentales acumulados al corte:** ${conteoDocumental.total || 0} total; ${conteoDocumental.evidencia_cumplimiento || 0} evidencias de cumplimiento; ${conteoDocumental.justificacion_retraso || 0} justificaciones de retraso; ${conteoDocumental.accion_correctiva || 0} acciones correctivas o de reprogramación${conteoDocumental.otros ? `; ${conteoDocumental.otros} con categoría no clasificada` : ""}.`,
       "| Unidad / actividad | Meta acumulada | Ejecución acumulada | Cumpl. T / acum. | Estado / brecha | Gestión recomendada / verificación |",
       "|---|---|---|---|---|---|",
       ...filasMatriz,
@@ -10158,62 +10983,6 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
     const data = await resp.json();
     return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
-  }
-
-  function tieneSeccionesFinalesInformeGerencial(texto) {
-    const contenido = String(texto || "");
-    return /^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im.test(contenido)
-      && /^#\s*7\.\s*(?:[ÍI]NDICE|ÃNDICE|INDICE)\s+DE\s+ANEXOS\s*$/im.test(contenido);
-  }
-
-  function extraerSeccionesFinalesInformeGerencial(texto) {
-    const contenido = String(texto || "");
-    const inicio = contenido.search(/^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im);
-    if (inicio < 0) return "";
-    return contenido.slice(inicio).trim();
-  }
-
-  function unirSeccionesFinalesInformeGerencial(texto, seccionesFinales) {
-    const contenido = String(texto || "").trimEnd();
-    const inicioSeccion6 = contenido.search(/^#\s*6\.\s*CONCLUSIONES\s+y\s+RECOMENDACIONES\s*$/im);
-    const base = inicioSeccion6 >= 0 ? contenido.slice(0, inicioSeccion6).trimEnd() : contenido;
-    const lineas = base.split(/\r?\n/);
-    const ultimaLinea = lineas[lineas.length - 1]?.trim() || "";
-
-    if (ultimaLinea && !/[.!?;:]$/.test(ultimaLinea) && !/^#{1,3}\s/.test(ultimaLinea)) {
-      lineas.pop();
-    }
-
-    return `${lineas.join("\n").trimEnd()}\n\n${String(seccionesFinales || "").trim()}`;
-  }
-
-  async function completarSeccionesFinalesInformeGerencial(payloadTrimestre) {
-    const payloadFinal = {
-      trimestre: payloadTrimestre.trimestre,
-      ciclo_id: payloadTrimestre.ciclo_id,
-      anio: payloadTrimestre.anio,
-      institucion: payloadTrimestre.institucion,
-      fecha_entrega: payloadTrimestre.fecha_entrega,
-      enfoque_especial: payloadTrimestre.enfoque_especial,
-      guia_editorial_base: payloadTrimestre.guia_editorial_base,
-      resumen_estructurado: payloadTrimestre.resumen_estructurado,
-      evaluacionOperativa: payloadTrimestre.evaluacionOperativa,
-      evidenciasPOA: payloadTrimestre.evidenciasPOA,
-      productosPOA: payloadTrimestre.productosPOA,
-      instrucciones_estructura:
-        "Produce exclusivamente las secciones finales del informe: # 6. CONCLUSIONES Y RECOMENDACIONES y # 7. ÍNDICE DE ANEXOS. "
-        + "No incluyas datos generales, resumen ejecutivo, matriz, desviaciones ni riesgos. "
-        + "Incluye exactamente cuatro conclusiones y tres recomendaciones breves, priorizadas y sustentadas en los datos recibidos. "
-        + "El índice debe listar únicamente los anexos seleccionados en resumen_estructurado.anexos_seleccionados."
-    };
-
-    const respuestaFinal = await llamarAsistentePoaIA(payloadFinal);
-    const seccionesFinales = extraerSeccionesFinalesInformeGerencial(respuestaFinal);
-    if (!seccionesFinales
-      || !/^#\s*7\.\s*(?:[ÍI]NDICE|ÃNDICE|INDICE)\s+DE\s+ANEXOS\s*$/im.test(seccionesFinales)) {
-      throw new Error("La solicitud enfocada no devolvió las secciones finales completas.");
-    }
-    return seccionesFinales;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -10288,7 +11057,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           sb.from("evidencias_poa")
             .select("*, actividades_poa(actividad)")
             .eq("ciclo_id", cicloActual)
-            .lte("trimestre", trim)
+            .eq("trimestre", trim)
         ]);
         if (evalError || evError) {
           const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join("; ");
@@ -10392,34 +11161,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           ? limpiarTextoAntesDeSeccion1(borradorIA)
           : "";
         if (borradorLimpio.trim()) {
-          let borradorCompleto = borradorLimpio;
-          let seccionesFinalesCompletadas = false;
-          if (!tieneSeccionesFinalesInformeGerencial(borradorCompleto)) {
-            const seccionesFinales = await completarSeccionesFinalesInformeGerencial(payloadTrimestre);
-            borradorCompleto = unirSeccionesFinalesInformeGerencial(
-              borradorCompleto,
-              seccionesFinales
-            );
-            seccionesFinalesCompletadas = true;
-          }
-          const borradorReparado = repararSeccionRecomendacionesInformeGerencial(
-            borradorCompleto,
-            resumenEstructurado
-          );
-          editorInforme.value = borradorReparado;
-          if (seccionesFinalesCompletadas) {
-            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
-            mostrarEstadoInformeIA(
-              "revision",
-              `La IA truncó el informe antes de las conclusiones; se completaron las secciones finales con una segunda solicitud enfocada.${avisoGuia ? ` ${avisoGuia}` : ""}`
-            );
-          } else if (borradorReparado !== borradorCompleto) {
-            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
-            mostrarEstadoInformeIA(
-              "revision",
-              `La IA generó recomendaciones incompletas; se reemplazaron con recomendaciones basadas en los datos estructurados.${avisoGuia ? ` ${avisoGuia}` : ""}`
-            );
-          } else if (cumpleEstructuraInformeGerencial(borradorReparado)) {
+          editorInforme.value = borradorLimpio;
+          if (cumpleEstructuraInformeGerencial(borradorLimpio)) {
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
               "exito",

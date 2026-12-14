@@ -1,0 +1,3 @@
+fecha,ciclo,estado_ciclo,corte,unidades,rol,cumplimiento_acotado,cumplimiento_bruto,total_actividades,finalizadas,en_curso,en_atencion,retraso,sin_registro,captura
+2026-12-11,PAO 2027,formulacion,T4,Todas las unidades,admin_planificacion,0.0%,0.0%,46,0,0,0,0,46,01-dashboard-t4-todas-unidades.png
+2026-12-11,PAO 2026,en ejecucion,T4,Todas las unidades,admin_planificacion,72.4%,88.4%,92,48,9,8,35,0,01-dashboard-t4-todas-unidades_2.png

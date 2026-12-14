@@ -444,90 +444,107 @@
         <div id="dashboard-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"></div>
 
         <!-- KPIs Ejecutivos -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-1 xl:row-start-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Cumplimiento al corte (máx. 100%)</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">Ejecución acotada (máx. 100%)</div>
               <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre cumplimiento al corte"
+                <button type="button" aria-label="Información sobre ejecución acotada"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
                   Promedio de ejecución acumulada al corte ÷ plan acumulado al corte. Cada actividad se limita a 100% para evitar que una sobreejecución oculte retrasos. Debajo se muestra el promedio bruto sin acotar.
-                    </div>
-                  </div>
                 </div>
+              </div>
+            </div>
             <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
             <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-3 xl:row-start-1">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Cobertura de datos de ejecución</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">Actividades evaluadas</div>
               <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre cobertura de datos"
+                <button type="button" aria-label="Información sobre actividades evaluadas"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Porcentaje de actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado. No significa que el dato tenga evidencia, aprobación o confirmación documental.
+                  Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado.
                 </div>
               </div>
             </div>
-            <div id="kpi-cobertura-datos" class="text-3xl font-bold text-emerald-700 mt-1">0.0%</div>
-            <div id="kpi-cobertura-datos-detalle" class="text-xs text-slate-500 mt-2">0 de 0 actividades con datos válidos</div>
+            <div id="kpi-actividades-evaluadas" class="text-3xl font-bold text-emerald-700 mt-1">0</div>
+            <div id="kpi-actividades-evaluadas-detalle" class="text-xs text-slate-500 mt-2">0 finalizadas al 100% anual</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-2 xl:row-start-2">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Avance ponderado</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">En curso / en atención</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades en curso o en atención"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades con estado operativo En curso o En atención al corte seleccionado.
+                </div>
+              </div>
+            </div>
+            <div id="kpi-en-curso" class="text-3xl font-bold text-amber-600 mt-1">0</div>
+            <div id="kpi-en-curso-detalle" class="text-xs text-slate-500 mt-2">0 en curso · 0 en atención</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Con retraso / sin registro</div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Información sobre actividades con retraso o sin registro"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  Actividades cuyo estado operativo es Con retraso o Sin registro al corte seleccionado.
+                </div>
+              </div>
+            </div>
+            <div id="kpi-con-retraso" class="text-3xl font-bold text-rose-600 mt-1">0</div>
+            <div id="kpi-con-retraso-detalle" class="text-xs text-slate-500 mt-2">0 con retraso · 0 sin registro</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Avance ponderado</div>
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Información sobre avance ponderado"
-                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Promedio del avance real acumulado ponderado por la importancia estratégica registrada en cada actividad. Si todas tienen ponderación 1.0, coincide con el avance simple.
+                  Promedio del avance real acumulado ponderado por la importancia estratégica registrada en cada actividad.
                 </div>
               </div>
             </div>
-            <div id="kpi-avance-ponderado" class="text-3xl font-bold text-slate-800 mt-1">0.0%</div>
-            <div id="kpi-avance-ponderado-detalle" class="text-xs text-slate-500 mt-2">Ponderado por importancia estratégica</div>
+            <div id="kpi-avance-ponderado" class="text-xl font-bold text-slate-800 mt-1">0.0%</div>
+            <div id="kpi-avance-ponderado-detalle" class="text-[10px] text-slate-500 mt-1">Ponderado por importancia estratégica</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-1 xl:row-start-2">
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">AVANCE ACUMULADO (SIN ACOTAR)</div>
-              <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre avance acumulado sin acotar"
-                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
-                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Ejecución acumulada al corte ÷ meta anual completa, sin limitar ninguna actividad a 100%. Puede superar 100% cuando existen sobreejecuciones.
-                </div>
-              </div>
-            </div>
-            <div id="kpi-avance-anual" class="text-3xl font-bold text-sky-700 mt-1">0.0%</div>
-            <div id="kpi-avance-anual-detalle" class="text-xs text-slate-500 mt-2">Ejecución al corte / meta anual</div>
-          </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-2 xl:row-start-1">
-            <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Brecha acumulada</div>
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Brecha acumulada</div>
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Información sobre brecha acumulada"
-                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
                   Promedio de la diferencia entre el plan acumulado al corte y la ejecución acumulada al corte, expresada como porcentaje del plan acumulado.
                 </div>
               </div>
             </div>
-            <div id="kpi-brecha-corte" class="text-3xl font-bold text-rose-600 mt-1">0.0%</div>
-            <div id="kpi-brecha-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio de la brecha al corte</div>
+            <div id="kpi-brecha-corte" class="text-xl font-bold text-rose-600 mt-1">0.0%</div>
+            <div id="kpi-brecha-corte-detalle" class="text-[10px] text-slate-500 mt-1">Promedio de la brecha al corte</div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 xl:col-start-3 xl:row-start-2">
+          <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Alertas críticas</div>
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Actividades con alerta</div>
               <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre alertas críticas"
-                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <button type="button" aria-label="Información sobre actividades con alerta"
+                  class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Actividades con al menos una alerta: retraso o sin registro, fecha vencida, riesgo alto o datos válidos sin evidencia. Una actividad puede aparecer en varias categorías.
+                  Actividades con al menos una alerta: retraso o sin registro, fecha vencida, riesgo alto o datos válidos sin evidencia.
                 </div>
               </div>
             </div>
-            <div id="kpi-actividades-criticas" class="text-3xl font-bold text-amber-600 mt-1">0</div>
-            <div id="kpi-actividades-criticas-detalle" class="text-xs text-slate-500 mt-2">Retraso, vencimiento, riesgo o evidencia</div>
+            <div id="kpi-actividades-criticas" class="text-xl font-bold text-amber-600 mt-1">0</div>
+            <div id="kpi-actividades-criticas-detalle" class="text-[10px] text-slate-500 mt-1">Retraso, vencimiento, riesgo o evidencia</div>
           </div>
         </div>
 
@@ -3582,9 +3599,6 @@ function esReferenteEnEjecucion() {
       const validas = rows.filter(item => item.datos_validos);
       const cumplimiento = validas.filter(item => item.cumplimiento_corte !== null);
       const cumplimientoBruto = validas.filter(item => item.cumplimiento_corte_bruto !== null);
-      const avanceAnual = validas.length
-        ? validas.reduce((sum, item) => sum + item.avance_anual, 0) / validas.length
-        : 0;
       const cumplimientoCorte = cumplimiento.length
         ? cumplimiento.reduce((sum, item) => sum + item.cumplimiento_corte, 0) / cumplimiento.length
         : 0;
@@ -3596,6 +3610,11 @@ function esReferenteEnEjecucion() {
         : 0;
       const cobertura = total > 0 ? (validas.length / total) * 100 : 0;
       const criticas = rows.filter(item => item.actividad_critica).length;
+      const finalizadas = rows.filter(item => item.estado === 'Finalizada').length;
+      const enCurso = rows.filter(item => item.estado === 'En curso').length;
+      const enAtencion = rows.filter(item => item.estado === 'En atención').length;
+      const conRetraso = rows.filter(item => item.estado === 'Con retraso').length;
+      const sinRegistro = rows.filter(item => item.estado === 'Sin registro').length;
       const alertasRetraso = rows.filter(item =>
         ['Con retraso', 'Sin registro'].includes(item.estado)
       ).length;
@@ -3609,12 +3628,15 @@ function esReferenteEnEjecucion() {
         ? validas.reduce((sum, item) => sum + (item.avance_anual * item.ponderacion), 0) / pesoTotal
         : 0;
 
-      actualizarTextoDashboard('kpi-avance-anual', `${avanceAnual.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-cumplimiento-corte', `${cumplimientoCorte.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-cumplimiento-corte-detalle', `Promedio bruto con sobreejecución: ${cumplimientoBrutoPromedio.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-actividades-evaluadas', String(validas.length));
+      actualizarTextoDashboard('kpi-actividades-evaluadas-detalle', `${finalizadas} finalizadas al 100% anual`);
+      actualizarTextoDashboard('kpi-en-curso', String(enCurso + enAtencion));
+      actualizarTextoDashboard('kpi-en-curso-detalle', `${enCurso} en curso · ${enAtencion} en atención`);
+      actualizarTextoDashboard('kpi-con-retraso', String(conRetraso + sinRegistro));
+      actualizarTextoDashboard('kpi-con-retraso-detalle', `${conRetraso} con retraso · ${sinRegistro} sin registro`);
       actualizarTextoDashboard('kpi-brecha-corte', `${brechaPromedio.toFixed(1)}%`);
-      actualizarTextoDashboard('kpi-cobertura-datos', `${cobertura.toFixed(1)}%`);
-      actualizarTextoDashboard('kpi-cobertura-datos-detalle', `${validas.length} de ${total} actividades con datos válidos`);
       actualizarTextoDashboard('kpi-actividades-criticas', String(criticas));
       actualizarTextoDashboard(
         'kpi-actividades-criticas-detalle',

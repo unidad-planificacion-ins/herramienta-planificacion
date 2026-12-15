@@ -1748,10 +1748,10 @@
           <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full max-w-4xl rounded-lg border px-3 py-2 text-xs text-center"></p>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
             <div class="mb-1.5 flex items-center gap-2">
-              <label for="inf-enfoque-ia" class="text-xs font-semibold text-slate-700">Enfoque particular de este informe (opcional)</label>
+              <label for="inf-enfoque-ia" class="text-xs font-semibold text-slate-700">Enfoque particular de este informe (siempre disponible)</label>
               <span class="help-tip">
                 <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre el enfoque particular">i</button>
-                <span role="tooltip" class="help-tip-content">Indica qué quieres destacar en este informe. Puedes solicitar análisis, comparaciones o una visualización; las cifras y recomendaciones se basarán en los datos disponibles.</span>
+                <span role="tooltip" class="help-tip-content">Indica qué quieres destacar en este informe. Puedes solicitar análisis, comparaciones o una visualización; las cifras y recomendaciones se basarán en los datos disponibles. Este campo no se oculta y se aplica además de la guía editorial.</span>
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -1942,11 +1942,24 @@
               <h3 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h3>
               <span class="help-tip">
                 <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la guía base editorial">i</button>
-                <span role="tooltip" class="help-tip-content">La guía se incorpora en cada solicitud de informe. Solo Planificación puede editar la versión institucional; si no está disponible la tabla de configuración, se usará una copia local o la guía predeterminada con un aviso.</span>
-              </span>              git switch main
-              git status              git switch main
-              git status
+                <span role="tooltip" class="help-tip-content">La guía es el contrato editorial principal. Define apartados, tono, amplitud y prioridades. Solo Planificación puede editar la versión institucional.</span>
+              </span>
             </div>
+            <p class="text-[11px] text-slate-600">
+              Escribe aquí el índice estructurado y las instrucciones editoriales. La guía controla el contenido y la forma del informe; el sistema conserva únicamente las reglas técnicas de evidencia y datos disponibles.
+            </p>
+            <details class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+              <summary class="cursor-pointer font-semibold text-slate-700">Guía de ejemplo y reglas para redactar esta guía</summary>
+              <div class="mt-3 space-y-3 text-slate-600">
+                <p><strong>Puede definir:</strong> apartados incluidos, nombres de secciones, tono, longitud o amplitud, qué datos priorizar, qué información remitir a anexos y qué aspectos destacar para la Dirección.</p>
+                <p><strong>No puede:</strong> inventar datos, afirmar controles o resultados no registrados, usar información fuera del dashboard o de los módulos disponibles, ocultar una limitación de datos ni indicar que una referencia constituye certificación.</p>
+                <p><strong>Formato recomendado:</strong> comience con <code>ÍNDICE ESTRUCTURADO</code>, enumere los apartados y agregue después las reglas de tono, amplitud y prioridad. Use una línea por apartado.</p>
+                <pre id="ejemplo-guia-editorial" class="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-[11px] leading-relaxed text-slate-700"></pre>
+                <button type="button" id="btn-cargar-ejemplo-guia-base" class="hidden rounded-lg border border-sky-300 bg-white px-3 py-2 font-semibold text-sky-800 hover:bg-sky-50">
+                  Cargar ejemplo en el campo
+                </button>
+              </div>
+            </details>
             <textarea id="inf-guia-base-editorial" rows="8" maxlength="5000" readonly
               class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800"
               aria-describedby="inf-guia-base-estado"></textarea>
@@ -9966,6 +9979,30 @@ En gestión de riesgos, no presentes tablas ni filas con N/D si el corte no incl
 Usa lenguaje claro y directo, evita repeticiones y generalidades. No uses frases vagas como «dar seguimiento»; especifica qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
 
 Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. Cuando exista cumplimiento acumulado válido en al menos dos unidades, interpreta la gráfica de cumplimiento por unidad que se insertará desde datos estructurados del sistema.`;
+  const GUIA_BASE_EDITORIAL_EJEMPLO = `ÍNDICE ESTRUCTURADO
+1. Datos generales e introducción | amplitud: bloque compacto de 5 líneas; explicar el corte acumulativo.
+2. Panorama ejecutivo | amplitud: máximo 5 puntos; decisiones, brechas, logros y riesgos.
+3. Cumplimiento institucional | amplitud: 4 indicadores y máximo 5 asuntos priorizados.
+4. Análisis de desviaciones | amplitud: máximo 5 desviaciones; evidencia, causa, consecuencia y acción.
+5. Gestión de riesgos | amplitud: solo riesgos con exposición, control y contingencia; si faltan, indicar limitación.
+6. Conclusiones | amplitud: exactamente 4 conclusiones.
+7. Recomendaciones | amplitud: exactamente 3 recomendaciones accionables.
+8. Índice de anexos | amplitud: solo anexos seleccionados.
+
+TONO Y ESTILO
+Redacta en español con tono profesional, institucional, objetivo y gerencial. Dirige el informe a la Dirección del INS. Prioriza decisiones, causas, consecuencias, responsables por función, plazos sugeridos, indicadores y evidencias.
+
+AMPLITUD Y PRIORIDAD
+No conviertas el informe en un inventario técnico. Usa párrafos analíticos y sintetiza la información. Prioriza decisiones requeridas, brechas, riesgos, acciones de recuperación y logros verificables. Remite el detalle completo de actividades, justificaciones y riesgos a los anexos.
+
+REGLAS DE CONTENIDO
+Distingue hechos comprobados, ausencia de datos e hipótesis. No inventes cifras, causas, responsables, fechas, evidencias ni controles. Cuando un dato no esté disponible, indícalo como no disponible y explica qué debe verificarse. No afirmes cumplimiento jurídico ni certificación.
+
+REGLAS DE VISUALIZACIÓN
+Incluye una gráfica solo si facilita interpretar datos reales. Usa fuente, período, unidades y cobertura. No inventes cifras ni presentes gráficos sin dato válido.
+
+ENFOQUE PARTICULAR
+El campo “Enfoque particular de este informe” puede hacer una priorización fina para el corte actual. Debe respetar este índice y las reglas de evidencia.`;
   const GUIA_BASE_EDITORIAL_LOCAL_KEY = "ins_guia_editorial_informe_local";
   let guiaBaseEditorialInforme = "";
   let guiaBaseEditorialInformeCargada = false;
@@ -9981,6 +10018,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const textarea = document.getElementById("inf-guia-base-editorial");
     const estado = document.getElementById("inf-guia-base-estado");
     const botonGuardar = document.getElementById("btn-guardar-guia-base-editorial");
+    const botonEjemplo = document.getElementById("btn-cargar-ejemplo-guia-base");
+    const ejemplo = document.getElementById("ejemplo-guia-editorial");
     const primeraCarga = !guiaBaseEditorialInformeCargada;
     if (!guiaBaseEditorialInformeCargada) {
       try {
@@ -10025,6 +10064,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       textarea.classList.toggle("bg-white", puedeEditar);
     }
     if (botonGuardar) botonGuardar.classList.toggle("hidden", !puedeEditar);
+    if (botonEjemplo) botonEjemplo.classList.toggle("hidden", !puedeEditar);
+    if (ejemplo) ejemplo.textContent = GUIA_BASE_EDITORIAL_EJEMPLO;
     if (estado) {
       if (guiaBaseEditorialInformeFuente === "supabase") {
         estado.textContent = puedeEditar
@@ -10329,6 +10370,27 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     ];
   }
 
+  function extraerApartadosGuiaEditorial(guiaBase) {
+    const texto = String(guiaBase || "").replace(/\r\n/g, "\n");
+    const bloque = texto.match(
+      /(?:^|\n)\s*ÍNDICE\s+ESTRUCTURADO\s*:?\s*\n([\s\S]*?)(?=\n\s*(?:TONO|AMPLITUD|REGLAS|ENFOQUE|INSTRUCCIONES)\b|$)/i
+    )?.[1] || "";
+    return bloque
+      .split("\n")
+      .map((linea) => linea.trim())
+      .map((linea) => {
+        const coincidencia = linea.match(/^(\d+)[.)]\s+(.+)$/);
+        if (!coincidencia) return null;
+        const [titulo, ...amplitud] = coincidencia[2].split("|").map((parte) => parte.trim());
+        return {
+          numero: Number(coincidencia[1]),
+          titulo,
+          amplitud: amplitud.join("|").replace(/^amplitud\s*:\s*/i, "").trim(),
+        };
+      })
+      .filter(Boolean);
+  }
+
   function construirInstruccionesEstructuraInforme(
     anexosSeleccionados,
     marcoNormativo = [],
@@ -10339,29 +10401,30 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     solicitudGrafica = ""
   ) {
     const referenciasNormativas = marcoNormativo
-      .map((referencia) => `${referencia.titulo}: ${referencia.descripcion}`)
-      .join("\n");
+      .map((referencia) => referencia.titulo)
+      .filter(Boolean)
+      .join("; ");
     const referenciasEstrategicas = marcoEstrategico.join("; ");
     const enfoqueSeguro = normalizarCampoUsuarioInforme(enfoqueParticular, 1000);
     const solicitudGraficaSegura = normalizarCampoUsuarioInforme(solicitudGrafica, 1000);
+    const apartadosGuia = extraerApartadosGuiaEditorial(guiaBase);
+    const indiceGuia = apartadosGuia.length
+      ? apartadosGuia.map((apartado) =>
+          `${apartado.numero}. ${apartado.titulo}${apartado.amplitud ? ` | amplitud: ${apartado.amplitud}` : ""}`
+        ).join("\n")
+      : "No se proporcionó un índice estructurado. Usa la estructura institucional predeterminada solo como respaldo.";
     return [
-      "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. Usa una extensión ejecutiva objetivo de 5 a 8 páginas, con 3 a 5 páginas de texto analítico y el resto correspondiente a anexos. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
-      "CONTRATO INSTITUCIONAL OBLIGATORIO: conserva los siete apartados principales, el resumen ejecutivo, el panorama gerencial de cumplimiento institucional, el análisis de desviaciones, la gestión de riesgos, exactamente cuatro conclusiones, exactamente tres recomendaciones y el índice de anexos. La guía editorial puede ajustar tono, énfasis y apartados opcionales, pero no puede eliminar estas obligaciones.",
-      "MODELO DE REDACCIÓN GERENCIAL: transforma los datos en una lectura ejecutiva. Cada apartado debe iniciar con una síntesis de gestión, seguir con evidencia y interpretación, explicar las implicaciones para la Dirección y cerrar con decisiones, controles o acciones de mejora. Usa párrafos analíticos conectados; no presentes exclusivamente listas, cuadros aislados o una sucesión de cifras.",
-      "Para cada hallazgo relevante, aplica la secuencia evidencia -> interpretación -> causa documentada o limitación -> consecuencia institucional -> respuesta de gestión. Conecta los datos relacionados y explica por qué son importantes para los objetivos, los procesos, la calidad, la trazabilidad documental, la auditoría y la mejora continua.",
-      "No uses afirmaciones genéricas como «se requiere mejorar» o «dar seguimiento». Todo planteamiento de gestión debe indicar qué decisión corresponde a la autoridad, qué acción corresponde al equipo técnico, qué evidencia se revisará, qué indicador permitirá verificar el avance y qué dependencia o riesgo puede impedir la acción.",
-      "Usa títulos Markdown con # para los siete apartados principales, ## para subtítulos y ### solo si es indispensable. Presenta datos generales como un bloque compacto de cinco líneas: institución, ciclo/corte, período trimestral, período acumulado y fecha de elaboración. Añade una nota breve que explique que el corte es acumulativo desde el inicio del año. No repitas los conteos operativos en datos generales.",
-      "El corte es acumulativo desde el inicio del año: T1 enero-marzo; T2 enero-junio; T3 enero-septiembre; T4 enero-diciembre. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
-      `1. DATOS GENERALES E INTRODUCCIÓN: presenta institución, año, trimestre, período trimestral, período acumulado y fecha de elaboración. Explica en una nota breve que el corte T4 representa el acumulado T1–T4 y que el período trimestral identifica el intervalo del cuarto trimestre. Resume las referencias normativas y estratégicas en una sola línea de marco de referencia; no copies descripciones extensas. Referencias proporcionadas:\n${referenciasNormativas}\nReferencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
-      "2. RESUMEN EJECUTIVO: máximo 5 viñetas centradas en promedio simple acumulado, cobertura, 2–3 logros verificables, alertas críticas y decisiones requeridas. Si no hay evaluaciones con avance válido, informa el promedio como no disponible; si solo hay programación, no atribuyas porcentajes, semáforos ni logros ejecutados.",
-      "3. CUMPLIMIENTO INSTITUCIONAL — PANORAMA GERENCIAL: inicia con una síntesis de gestión y cuatro indicadores principales: cumplimiento acumulado, cobertura de avance, actividades críticas y unidades con desviaciones. Luego presenta como máximo cinco asuntos priorizados, no toda la base. Usa exactamente tres columnas: Unidad / asunto; Resultado / estado; Decisión / acción / evidencia / indicador. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado. Conserva unidades originales, aclara la cobertura y remite la matriz completa de actividades al módulo o anexo. Si hay al menos dos unidades con dato válido, interpreta la gráfica de cumplimiento acumulado por unidad que la aplicación inserta; no inventes valores.",
-      "4. ANÁLISIS DE DESVIACIONES: describe como máximo las 5 desviaciones prioritarias, con causa documentada, consecuencia para la meta y acción correctiva o decisión requerida. Distingue lo documentado de lo inferido; si responsable o plazo no constan, propón asignarlos explícitamente. No conviertas supuestos de actividad en riesgos institucionales. Integra una lectura de causa y efecto: qué proceso o dependencia explica la desviación, qué impacto tiene en el resultado, qué evidencia falta y qué decisión de gestión permite corregirla.",
-      "5. GESTIÓN DE RIESGOS DEL SISTEMA: si el payload incluye exposición, control clave y acción de contingencia, presenta como máximo cinco riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Si esos detalles no están disponibles, no generes filas ni tablas con N/D; informa cuántos riesgos están registrados y que debe consultarse la matriz del ciclo. No inventes controles ni des por mitigado un riesgo sin evidencia. Relaciona los riesgos con continuidad operativa, trazabilidad, control interno, calidad y capacidad de demostrar gestión ante auditoría.",
-      "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. Etiqueta cada conclusión como «Conclusión 1:» a «Conclusión 4:» y cada recomendación como «Recomendación 1:» a «Recomendación 3:». No agregues ejecución presupuestaria.",
-      `7. ÍNDICE DE ANEXOS: lista solo los anexos seleccionados y aclara que se imprimen/exportan por separado: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
+      "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS.",
+      "LA GUÍA BASE EDITORIAL ES EL CONTRATO PRINCIPAL: usa su índice estructurado para decidir cuáles apartados se incluyen, sus nombres, su orden, su amplitud y su prioridad. No agregues apartados que la guía no haya incluido ni elimines los que haya definido.",
+      `ÍNDICE ESTRUCTURADO DE LA GUÍA BASE:\n${indiceGuia}`,
+      "Si la guía define una amplitud, respétala. Si define una cantidad máxima, no la excedas. Si indica que un asunto debe remitirse a un anexo, no reproduzcas el detalle completo en el cuerpo.",
+      "Usa títulos Markdown con # para los apartados definidos por la guía. Usa ## para subtítulos opcionales y ### solo si la guía lo solicita.",
+      "El corte es acumulativo desde el inicio del año. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
+      `Marco normativo proporcionado por MINSAL (solo títulos): ${referenciasNormativas || "no especificados"}. Referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. La guía decide si se mencionan, cómo se sintetizan y qué nivel de detalle se incluye.`,
+      `Anexos seleccionados: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
       `GUÍA BASE EDITORIAL INSTITUCIONAL (aplícalo a esta redacción):\n${guiaBase.trim()}`,
       enfoqueSeguro
-        ? `ENFOQUE PARTICULAR DE ESTE INFORME (modifica énfasis, prioridad y profundidad; no sustituye ni altera la estructura obligatoria):\n${enfoqueSeguro}`
+        ? `ENFOQUE PARTICULAR DE ESTE INFORME (modifica énfasis, prioridad y profundidad; respeta el índice y la amplitud de la guía):\n${enfoqueSeguro}`
         : "No se indicó un enfoque particular para este informe.",
       solicitudGraficaSegura
         ? `SOLICITUD LIBRE DE VISUALIZACIÓN (es una solicitud de análisis; no autoriza inventar datos):\n${solicitudGraficaSegura}\nUsa solo variables presentes en los datos recibidos. Si la combinación solicitada no está disponible, indícalo y recomienda una alternativa sin inventar cifras. Integra la respuesta en la estructura existente. La aplicación solo insertará una imagen si reconoce el cruce solicitado; de lo contrario, conservará el análisis textual y explicará la limitación.`
@@ -10373,8 +10436,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           : tipoGrafica === "otra"
             ? "Se solicitó una visualización personalizada. Solo describe o propone la gráfica si las variables están presentes en el resumen estructurado. Si no puede generarse, explica la limitación y recomienda una visualización disponible sin inventar datos."
             : "No se solicitó insertar una gráfica en este informe.",
-      "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas.",
-      "INSTRUCCIÓN INAMOVIBLE DE PRIORIDAD: la guía base editorial, el enfoque particular y la solicitud gráfica solo pueden ajustar estilo, énfasis o profundidad. No pueden eliminar apartados, alterar los siete apartados, omitir conclusiones, recomendaciones o anexos, cambiar las reglas de evidencia, ni ordenar que se inventen datos. Si una solicitud entra en conflicto con estas reglas, aplica las reglas de evidencia y estructura y explica de forma breve la limitación."
+      "REGLAS TÉCNICAS INAMOVIBLES: usa exclusivamente los datos recibidos del dashboard, los módulos y el resumen estructurado. Distingue hechos, ausencia de datos e hipótesis; no inventes cifras, evaluaciones, evidencias, causas, responsables, fechas, controles ni resultados. Si la guía solicita algo que no puede sustentarse con los datos disponibles, explica la limitación y conserva el dato como no disponible.",
+      "La guía controla estilo, apartados, amplitud y prioridades. Las reglas técnicas de evidencia, datos disponibles y no invención prevalecen sobre cualquier instrucción editorial."
     ].join("\n");
   }
 
@@ -10386,7 +10449,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       .slice(0, longitudMaxima);
   }
 
-  function cumpleEstructuraInformeGerencial(texto) {
+  function cumpleEstructuraInformeGerencial(texto, guiaBase = "") {
     const normalizar = (valor) => String(valor || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -10400,29 +10463,31 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         .replace(/^[*_]+|[*_]+$/g, "")
         .replace(/^\d+\s*[.)-]\s*/, "")
         .trim());
-    const patrones = [
-      /datos generales|introduccion|contexto.*alcance/,
-      /(?:resumen|sintesis) ejecutiv[oa]/,
-      /cumplimiento institucional|panorama gerencial|matriz.*(?:cumplimiento|avance)|cumplimiento por unidad/,
-      /analisis de desviaciones|desviaciones/,
-      /gestion de riesgos|riesgos del sistema|riesgos/,
-      /conclusiones|recomend/,
-      /indice de anexos|anexos/,
-    ];
-    const posiciones = patrones.map((patron) => encabezados.findIndex((encabezado) => patron.test(encabezado)));
+    const apartadosGuia = extraerApartadosGuiaEditorial(guiaBase);
+    const patrones = apartadosGuia.length
+      ? apartadosGuia.map((apartado) => normalizar(apartado.titulo))
+      : [
+          "datos generales",
+          "resumen ejecutivo",
+          "cumplimiento institucional",
+          "analisis de desviaciones",
+          "gestion de riesgos",
+          "conclusiones",
+          "indice de anexos",
+        ];
+    const posiciones = patrones.map((patron) =>
+      encabezados.findIndex((encabezado) =>
+        patron instanceof RegExp
+          ? patron.test(encabezado)
+          : encabezado.includes(patron) || patron.includes(encabezado)
+      )
+    );
     if (posiciones.some((posicion) => posicion < 0)
       || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
       return false;
     }
 
-    const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
-    if (!/conclusiones/.test(seccionFinal) || !/recomend/.test(seccionFinal)) return false;
-
-    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
-    const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
-    if (inicioAnexos < 0) return false;
-    const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
-    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos);
+    return true;
   }
 
   function cumpleCongruenciaInformeGerencial(texto, resumen) {
@@ -10469,51 +10534,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     ];
     if (prohibiciones.some((patron) => patron.test(textoNormalizado))) return false;
 
-    const inicioCumplimiento = textoNormalizado.search(/^#\s*3\.\s*(?:CUMPLIMIENTO\s+INSTITUCIONAL|PANORAMA\s+GERENCIAL)\b/im);
-    const inicioDesviaciones = textoNormalizado.search(/^#\s*4\.\s*AN(?:Á|A)LISIS\s+DE\s+DESVIACIONES\b/im);
-    const contenidoCumplimiento = inicioCumplimiento >= 0 && inicioDesviaciones > inicioCumplimiento
-      ? textoNormalizado.slice(inicioCumplimiento, inicioDesviaciones)
-      : "";
-    const encabezadoCumplimiento = contenidoCumplimiento.match(/^\|.*Unidad\s*\/\s*asunto.*\|.*$/im)?.[0] || "";
-    const columnasCumplimiento = encabezadoCumplimiento
-      .replace(/^\|/, "")
-      .replace(/\|$/, "")
-      .split("|")
-      .map((columna) => columna.trim());
-    if (columnasCumplimiento.length !== 3
-      || !/Unidad\s*\/\s*asunto/i.test(columnasCumplimiento[0])
-      || !/Resultado\s*\/\s*estado/i.test(columnasCumplimiento[1])
-      || !/Decisi[oó]n\s*\/\s*acci[oó]n\s*\/\s*evidencia\s*\/\s*indicador/i.test(columnasCumplimiento[2])) {
-      return false;
-    }
-
-    const inicioRiesgos = textoNormalizado.search(/^#\s*5\.\s*GESTI[oó]N\s+DE\s+RIESGOS\b/im);
-    const inicioConclusiones = textoNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
-    const contenidoRiesgos = inicioRiesgos >= 0 && inicioConclusiones > inicioRiesgos
-      ? textoNormalizado.slice(inicioRiesgos, inicioConclusiones)
-      : "";
-    const tieneTablaRiesgos = /^\|.*\|.*$/m.test(contenidoRiesgos);
-    if (tieneTablaRiesgos && /N\/D|no disponible/i.test(contenidoRiesgos)) return false;
-
-    const conclusiones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Conclusi[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
-    const recomendaciones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Recomendaci[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
-    if (conclusiones.length !== 4 || recomendaciones.length !== 3) return false;
-
-    const inicioSeccion6 = textoNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
-    const contenidoSeccion6 = inicioSeccion6 >= 0 ? textoNormalizado.slice(inicioSeccion6) : "";
-    const bloquesRecomendacion = contenidoSeccion6
-      .split(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Recomendaci[oó]n\s+\d+(?:[.:*—–-]|\s)/gim)
-      .filter((bloque) => bloque.trim());
-    if (bloquesRecomendacion.length < 3) return false;
-    const recomendacionesConAccion = bloquesRecomendacion
-      .filter((bloque) =>
-        /(?:acci[oó]n|decisi[oó]n)/i.test(bloque)
-        && /responsable/i.test(bloque)
-        && /plazo/i.test(bloque)
-        && /indicador/i.test(bloque)
-        && /evidencia/i.test(bloque)
-      );
-    return recomendacionesConAccion.length >= 3;
+    return true;
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -11109,9 +11130,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
       `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
     ];
-    const marco = (resumen.marco_normativo_referencial || [])
-      .map((item) => `• **${item.titulo}:** ${safeCell(item.descripcion, 110)}`)
-      .join("\n");
+    const marco = "Marco normativo proporcionado por MINSAL; se presenta solo como encuadre y no constituye certificación o declaración de cumplimiento.";
     const marcoEstrategico = (resumen.marco_estrategico_referencial || [])
       .map((item) => `• ${item}`)
       .join("\n");
@@ -11233,18 +11252,22 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
   }
 
   function construirPayloadFinalizacionInforme(payloadTrimestre, borradorIncompleto) {
+    const apartadosGuia = extraerApartadosGuiaEditorial(payloadTrimestre.guia_editorial_base);
+    const indiceGuia = apartadosGuia.length
+      ? apartadosGuia.map((apartado) =>
+          `${apartado.numero}. ${apartado.titulo}${apartado.amplitud ? ` | amplitud: ${apartado.amplitud}` : ""}`
+        ).join("\n")
+      : "Usa la estructura institucional predeterminada.";
     return {
       ...payloadTrimestre,
       resumenActualEditor: borradorIncompleto,
       instrucciones_estructura: [
         "FINALIZACIÓN OBLIGATORIA DEL INFORME GERENCIAL.",
-        "El borrador recibido quedó incompleto al final. Conserva todo el contenido anterior y completa exclusivamente las secciones finales.",
-        "Devuelve desde el encabezado '# 6. CONCLUSIONES Y RECOMENDACIONES' hasta el final, incluyendo '# 7. ÍNDICE DE ANEXOS'.",
-        "Incluye exactamente cuatro conclusiones y tres recomendaciones breves, priorizadas y sustentadas en los datos recibidos.",
-        "Etiqueta cada conclusión como «Conclusión 1:» a «Conclusión 4:» y cada recomendación como «Recomendación 1:» a «Recomendación 3:».",
-        "Lista únicamente los anexos seleccionados en el resumen estructurado y aclara que se imprimen/exportan por separado.",
-        "No repitas secciones anteriores, no inventes datos y no agregues texto fuera de las secciones 6 y 7.",
-        "Si el borrador ya contiene parte de las conclusiones, continúa desde el punto exacto sin duplicar contenido."
+        "El borrador recibido quedó incompleto. Conserva todo el contenido anterior y completa únicamente los apartados que falten.",
+        `Índice estructurado de la guía base:\n${indiceGuia}`,
+        "Devuelve desde el primer apartado faltante hasta el final. Respeta los nombres, el orden y la amplitud definidos por la guía.",
+        "No repitas apartados anteriores, no inventes datos y no agregues texto fuera del índice estructurado.",
+        "Si el borrador ya contiene parte de una sección, continúa desde el punto exacto sin duplicar contenido."
       ].join("\n")
     };
   }
@@ -11270,13 +11293,45 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     return "";
   }
 
-  function combinarBorradorConSeccionesFinales(borrador, continuacion) {
+  function combinarBorradorConSeccionesFinales(borrador, continuacion, guiaBase = "") {
     const borradorNormalizado = String(borrador || "").replace(/\r\n/g, "\n").trim();
     const continuacionNormalizada = String(continuacion || "").replace(/\r\n/g, "\n").trim();
     if (!borradorNormalizado || !continuacionNormalizada) return borradorNormalizado;
 
-    if (cumpleEstructuraInformeGerencial(continuacionNormalizada)) {
+    if (cumpleEstructuraInformeGerencial(continuacionNormalizada, guiaBase)) {
       return continuacionNormalizada;
+    }
+
+    const apartadosGuia = extraerApartadosGuiaEditorial(guiaBase);
+    if (apartadosGuia.length) {
+      const normalizarTitulo = (valor) => String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase("es")
+        .replace(/\s+/g, " ")
+        .trim();
+      const encabezadosContinuacion = continuacionNormalizada.split("\n")
+        .map((linea, indice) => ({ linea, indice }))
+        .filter(({ linea }) => /^#{1,6}\s+/.test(linea.trim()));
+      const primerApartado = apartadosGuia.find((apartado) =>
+        encabezadosContinuacion.some(({ linea }) =>
+          normalizarTitulo(linea).includes(normalizarTitulo(apartado.titulo))
+        )
+      );
+      if (primerApartado) {
+        const inicioContinuacion = encabezadosContinuacion.find(({ linea }) =>
+          normalizarTitulo(linea).includes(normalizarTitulo(primerApartado.titulo))
+        )?.indice;
+        const inicioBorrador = borradorNormalizado.split("\n").findIndex((linea) =>
+          /^#{1,6}\s+/.test(linea.trim())
+          && normalizarTitulo(linea).includes(normalizarTitulo(primerApartado.titulo))
+        );
+        if (inicioContinuacion >= 0 && inicioBorrador >= 0) {
+          const base = borradorNormalizado.split("\n").slice(0, inicioBorrador).join("\n").trimEnd();
+          const final = continuacionNormalizada.split("\n").slice(inicioContinuacion).join("\n").trim();
+          return `${base}\n\n${final}`.trim();
+        }
+      }
     }
 
     const inicioSeccion6 = borradorNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
@@ -11298,9 +11353,17 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const selectTrimestre = document.getElementById("inf-trimestre");
     const editorInforme = document.getElementById("informe-editor");
     const btnGuardarGuia = document.getElementById("btn-guardar-guia-base-editorial");
+    const btnCargarEjemploGuia = document.getElementById("btn-cargar-ejemplo-guia-base");
     const btnConfiguracion = document.querySelector('[data-tab="configuracion"]');
 
     btnGuardarGuia?.addEventListener("click", guardarGuiaBaseEditorialInforme);
+    btnCargarEjemploGuia?.addEventListener("click", () => {
+      const textareaGuia = document.getElementById("inf-guia-base-editorial");
+      if (!textareaGuia || textareaGuia.readOnly) return;
+      if (!window.confirm("¿Deseas reemplazar el campo actual con la guía de ejemplo?")) return;
+      textareaGuia.value = GUIA_BASE_EDITORIAL_EJEMPLO;
+      textareaGuia.focus();
+    });
     btnConfiguracion?.addEventListener("click", () => {
       cargarGuiaBaseEditorialInforme().catch((error) => {
         console.error("No se pudo cargar la guía editorial institucional:", error);
@@ -11492,7 +11555,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         let recuperacionFinalizacion = false;
 
         if (borradorLimpio.trim()
-          && !(cumpleEstructuraInformeGerencial(borradorLimpio)
+          && !(cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
             && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
             && cumpleContratoEditorialInformeGerencial(borradorLimpio))) {
           recuperacionFinalizacion = true;
@@ -11503,13 +11566,14 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           const continuacionIA = await llamarAsistentePoaIA(payloadFinalizacion);
           borradorLimpio = combinarBorradorConSeccionesFinales(
             borradorLimpio,
-            typeof continuacionIA === "string" ? continuacionIA : ""
+            typeof continuacionIA === "string" ? continuacionIA : "",
+            guiaBase
           );
         }
 
         if (borradorLimpio.trim()) {
           editorInforme.value = borradorLimpio;
-          if (cumpleEstructuraInformeGerencial(borradorLimpio)
+          if (cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
             && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
             && cumpleContratoEditorialInformeGerencial(borradorLimpio)) {
             mostrarEstadoInformeIA(

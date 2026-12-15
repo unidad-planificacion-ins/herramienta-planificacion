@@ -32,7 +32,7 @@ CREATE POLICY informe_guia_editorial_update
 REVOKE ALL ON TABLE public.informe_guia_editorial FROM PUBLIC, anon;
 GRANT SELECT, UPDATE ON TABLE public.informe_guia_editorial TO authenticated;
 
-INSERT INTO public.informe_guia_editorial (id, guia_base)
+INSERT INTO public.informe_guia_editorial (id, guia_base, actualizado_en)
 VALUES (1, $guia$
 Redacta con tono profesional, institucional, objetivo y analítico, propio de la Jefatura de Planificación del INS y con enfoque de ingeniería industrial: gestión por resultados, procesos, indicadores, análisis de brechas y mejora continua.
 

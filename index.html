@@ -1725,7 +1725,7 @@
             <h2 class="text-lg font-bold text-slate-800">Generador de Informes Gerenciales Trimestrales</h2>
             <span class="help-tip help-tip-report-header">
               <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre la generación del informe">i</button>
-              <span role="tooltip" class="help-tip-content">El informe presenta programación, ejecución, desviaciones y riesgos. Si la IA no está disponible, el sistema intentará crear un borrador de respaldo con los datos consultados y avisará cuál modo utilizó.</span>
+              <span role="tooltip" class="help-tip-content">El informe presenta programación, ejecución, desviaciones y riesgos. Si la IA no está disponible, el sistema generará un informe determinista con datos verificados y indicará que no se utilizó texto de IA.</span>
             </span>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-2 w-full">
@@ -1755,17 +1755,26 @@
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2 mb-2">
-              <button type="button" data-chip-enfoque="Resalta y detalla las acciones de ajuste necesarias para superar los retrasos." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Acciones ante retrasos
+              <button type="button" data-chip-enfoque="Prioriza el panorama ejecutivo, las decisiones que requiere la Dirección y los acuerdos que deben quedar registrados." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Panorama y decisiones
               </button>
-              <button type="button" data-chip-enfoque="Enfatiza la capacidad resolutiva de laboratorios y vigilancia ante brotes o alta demanda (>100%)." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Capacidad ante brotes / >100%
+              <button type="button" data-chip-enfoque="Analiza el cumplimiento y las brechas por unidad, explicando patrones, causas documentadas y acciones diferenciadas." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Cumplimiento por unidad
               </button>
-              <button type="button" data-chip-enfoque="Prioriza el seguimiento de entregables normativos, evidencias pendientes y metas próximas a vencer." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                + Entregables y próximos a vencer
+              <button type="button" data-chip-enfoque="Prioriza actividades sin dato, sin evidencia o sin justificación, distinguiendo ausencia de registro de incumplimiento." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Datos y evidencia pendientes
+              </button>
+              <button type="button" data-chip-enfoque="Enfatiza riesgos, continuidad operativa, controles disponibles, contingencias y trazabilidad ante auditoría." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Riesgos y controles
+              </button>
+              <button type="button" data-chip-enfoque="Analiza la tendencia de gestión acumulada T1 a T4 y explica cambios relevantes, sin extrapolar datos ausentes." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Tendencia T1–T4
+              </button>
+              <button type="button" data-chip-enfoque="Prioriza entregables, evidencias pendientes, decisiones próximas al cierre y responsables por función." class="chip-enfoque-ia text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+                + Entregables y cierre
               </button>
             </div>
-            <textarea id="inf-enfoque-ia" rows="2" maxlength="1000" placeholder="Ej.: Resalta y detalla las acciones de ajuste necesarias para superar los retrasos..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
+            <textarea id="inf-enfoque-ia" rows="2" maxlength="1000" placeholder="Ej.: Prioriza decisiones de Dirección sobre las brechas de cumplimiento y explica qué evidencia debe revisarse..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
           </div>
           <details id="informe-opciones-adicionales" class="w-full border-t border-slate-200 pt-2">
             <summary class="cursor-pointer select-none rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
@@ -1775,27 +1784,28 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <div class="mb-1 flex items-center gap-2">
-                    <label for="inf-solicitud-grafica" class="text-xs font-semibold text-slate-700">Solicitud libre de gráfica (opcional)</label>
+                    <label for="inf-grafica-tipo" class="text-xs font-semibold text-slate-700">Visualización para el informe</label>
                     <span class="help-tip">
-                      <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre solicitudes de gráficas">i</button>
-                      <span role="tooltip" class="help-tip-content">Describe el tipo de gráfica, variables, período, agrupación y comparación que buscas. La IA recibirá la solicitud; la inserción automática en Word está disponible para los dos tipos de datos del selector contiguo. Para otros cruces, el informe podrá describir la recomendación, pero no dibujará datos que el sistema no tenga.</span>
-                    </span>
-                  </div>
-                  <textarea id="inf-solicitud-grafica" rows="2" maxlength="1000" placeholder="Ej.: barras horizontales de cumplimiento acumulado por unidad, ordenadas de menor a mayor..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
-                </div>
-                <div>
-                  <div class="mb-1 flex items-center gap-2">
-                    <label for="inf-grafica-tipo" class="text-xs font-semibold text-slate-700">Gráfica visual para insertar en Word</label>
-                    <span class="help-tip">
-                      <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre gráficas automáticas">i</button>
-                      <span role="tooltip" class="help-tip-content">Elige una visualización que se calculará desde datos estructurados reales. Si no hay datos suficientes, el Word indicará que no pudo generarla.</span>
+                      <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre visualizaciones">i</button>
+                      <span role="tooltip" class="help-tip-content">Selecciona una visualización calculada con datos reales. Para otro cruce, describe la solicitud; el sistema solo generará la gráfica si reconoce las variables disponibles.</span>
                     </span>
                   </div>
                   <select id="inf-grafica-tipo" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
                     <option value="">No incluir gráfica</option>
-                    <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades con menor avance)</option>
+                    <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades)</option>
                     <option value="semaforo">Actividades por estado del semáforo</option>
+                    <option value="otra">Otra visualización solicitada</option>
                   </select>
+                </div>
+                <div id="inf-solicitud-grafica-contenedor" class="hidden">
+                  <div class="mb-1 flex items-center gap-2">
+                    <label for="inf-solicitud-grafica" class="text-xs font-semibold text-slate-700">Solicitud de visualización personalizada</label>
+                    <span class="help-tip">
+                      <button type="button" class="help-tip-trigger" aria-label="Ayuda sobre visualizaciones personalizadas">i</button>
+                      <span role="tooltip" class="help-tip-content">Indica variables, período, agrupación y comparación. El sistema verificará si los datos están disponibles antes de insertar una gráfica.</span>
+                    </span>
+                  </div>
+                  <textarea id="inf-solicitud-grafica" rows="2" maxlength="1000" placeholder="Ej.: barras horizontales de cumplimiento acumulado por unidad, ordenadas de menor a mayor..." class="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800"></textarea>
                 </div>
               </div>
               <fieldset class="w-full">
@@ -1821,7 +1831,7 @@
           <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Vista Previa Editable del Informe Gerencial INS</label>
           <textarea id="informe-editor" rows="22"
             class="w-full p-5 rounded-xl border border-slate-300 text-sm font-serif leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-600"
-            placeholder="Selecciona el trimestre y presiona «Redactar con IA». Si la IA no está disponible, se preparará un borrador de respaldo con los datos consultados."></textarea>
+            placeholder="Selecciona el trimestre y presiona «Redactar con IA». Si la IA no está disponible, se generará un informe determinista con datos verificados."></textarea>
         </div>
       </section>
 
@@ -9927,17 +9937,19 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   <script>
   const GUIA_BASE_EDITORIAL_PREDETERMINADA = `Redacta con tono profesional, institucional, objetivo y analítico, propio de la Jefatura de Planificación del INS y con enfoque de ingeniería industrial: gestión por resultados, procesos, indicadores, análisis de brechas y mejora continua.
 
+Dirige el informe a la Dirección del INS y, cuando corresponda, a las jefaturas de las dependencias. El propósito es informar, sustentar decisiones y dejar historial gerencial por corte. Prioriza panorama ejecutivo, decisiones requeridas, brechas, riesgos y acciones de recuperación; no conviertas el informe en un inventario técnico.
+
+Mantén la estructura institucional obligatoria: datos generales e introducción; resumen ejecutivo; matriz ejecutiva de cumplimiento por unidad; análisis de desviaciones; gestión de riesgos; conclusiones y recomendaciones; e índice de anexos. Puedes ajustar el énfasis y añadir subtítulos opcionales, pero no elimines estos apartados.
+
 Explica el contexto de cada hallazgo con período, meta, resultado, cobertura y fuente disponibles. Analiza su relevancia para los objetivos institucionales, las causas documentadas, sus consecuencias y los datos faltantes. Distingue hechos comprobados de hipótesis y no inventes causas, responsables, plazos ni resultados.
 
-Formula conclusiones vinculadas a la evidencia y recomendaciones accionables. Distingue las decisiones que corresponden a las autoridades de las acciones del equipo técnico. Para cada iniciativa, indica el problema que atiende, la acción concreta, el responsable por función (si no está identificado, señala que debe asignarse), el plazo sugerido, el indicador de seguimiento, la evidencia esperada y las dependencias o riesgos relevantes. Prioriza por impacto, urgencia y factibilidad.
+Construye cada hallazgo con esta secuencia: evidencia verificable -> interpretación -> causa documentada o limitación -> consecuencia para el resultado institucional -> implicación de gestión -> decisión o acción requerida. Integra hallazgos relacionados en párrafos de síntesis; no uses viñetas como sustituto del análisis.
 
-El informe debe parecer una lectura gerencial analizada, no una lista de datos. Construye cada hallazgo con esta secuencia: evidencia verificable -> interpretación -> causa documentada o limitación -> consecuencia para el resultado institucional -> implicación de gestión -> decisión o acción requerida. Integra los hallazgos relacionados en párrafos de síntesis; no uses viñetas como sustituto del análisis.
+Formula exactamente cuatro conclusiones y tres recomendaciones. Distingue decisiones de autoridad de acciones del equipo técnico. Para cada recomendación indica problema, acción concreta, responsable por función, plazo sugerido, indicador, evidencia esperada y dependencia o riesgo. Si el dato no está identificado, indica que debe asignarse.
 
-En el análisis operativo, explica qué significa el desempeño para la institución, qué brechas forman patrones, qué procesos podrían estar afectando el resultado y qué información falta para establecer una causa con mayor certeza. En riesgos, distingue exposición, controles existentes, materialización, contingencia y seguimiento. Cuando existan datos aplicables, vincula el análisis con trazabilidad documental, control interno, gestión de calidad, auditoría, mejora continua y prevención de soborno; no afirmes que existen controles o riesgos que no estén respaldados.
+Usa lenguaje claro y directo, evita repeticiones y generalidades. No uses frases vagas como «dar seguimiento»; especifica qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
 
-Usa lenguaje claro y directo, evita repeticiones, generalidades y recomendaciones vagas como «dar seguimiento» sin especificar qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
-
-Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. La gráfica solicitada para cada informe se insertará a partir de datos estructurados del sistema.`;
+Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. La gráfica solicitada se insertará desde datos estructurados del sistema.`;
   const GUIA_BASE_EDITORIAL_LOCAL_KEY = "ins_guia_editorial_informe_local";
   let guiaBaseEditorialInforme = "";
   let guiaBaseEditorialInformeCargada = false;
@@ -10204,6 +10216,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       }
       titulo = "Actividades por estado del semáforo";
       pie = "Conteos del corte seleccionado. Las actividades sin programación al corte no se incluyen en estas categorías.";
+    } else if (tipoGrafica === "otra") {
+      return "";
     } else {
       return sinDatos("el tipo de gráfica solicitado no está soportado.");
     }
@@ -10316,6 +10330,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const solicitudGraficaSegura = normalizarCampoUsuarioInforme(solicitudGrafica, 1000);
     return [
       "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. Usa una extensión ejecutiva objetivo de 5 a 8 páginas, con 3 a 5 páginas de texto analítico y el resto correspondiente a anexos. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
+      "CONTRATO INSTITUCIONAL OBLIGATORIO: conserva los siete apartados principales, el resumen ejecutivo, la matriz ejecutiva, el análisis de desviaciones, la gestión de riesgos, exactamente cuatro conclusiones, exactamente tres recomendaciones y el índice de anexos. La guía editorial puede ajustar tono, énfasis y apartados opcionales, pero no puede eliminar estas obligaciones.",
       "MODELO DE REDACCIÓN GERENCIAL: transforma los datos en una lectura ejecutiva. Cada apartado debe iniciar con una síntesis de gestión, seguir con evidencia y interpretación, explicar las implicaciones para la Dirección y cerrar con decisiones, controles o acciones de mejora. Usa párrafos analíticos conectados; no presentes exclusivamente listas, cuadros aislados o una sucesión de cifras.",
       "Para cada hallazgo relevante, aplica la secuencia evidencia -> interpretación -> causa documentada o limitación -> consecuencia institucional -> respuesta de gestión. Conecta los datos relacionados y explica por qué son importantes para los objetivos, los procesos, la calidad, la trazabilidad documental, la auditoría y la mejora continua.",
       "No uses afirmaciones genéricas como «se requiere mejorar» o «dar seguimiento». Todo planteamiento de gestión debe indicar qué decisión corresponde a la autoridad, qué acción corresponde al equipo técnico, qué evidencia se revisará, qué indicador permitirá verificar el avance y qué dependencia o riesgo puede impedir la acción.",
@@ -10323,23 +10338,25 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       "El corte es acumulativo desde el inicio del año: T1 enero-marzo; T2 enero-junio; T3 enero-septiembre; T4 enero-diciembre. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
       `1. DATOS GENERALES E INTRODUCCIÓN: institución, año, trimestre, período y fecha de elaboración; incorpora los títulos de las referencias normativas proporcionadas por MINSAL y una síntesis muy breve de su relación con el PAO (no copies extensamente las descripciones):\n${referenciasNormativas}\nIncluye aparte las referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
       "2. RESUMEN EJECUTIVO: máximo 5 viñetas centradas en promedio simple acumulado, cobertura, 2–3 logros verificables, alertas críticas y decisiones requeridas. Si no hay evaluaciones con avance válido, informa el promedio como no disponible; si solo hay programación, no atribuyas porcentajes, semáforos ni logros ejecutados.",
-      "3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA: incluye como máximo 8 filas priorizadas, no toda la base. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado; ante empate, favorece mayor impacto estratégico solo si el dato está disponible. Columnas: Unidad / actividad; Meta acumulada; Ejecución acumulada; Cumpl. T / acum.; Estado / brecha; Gestión recomendada / verificación. Conserva unidades originales, aclara cobertura y usa N/D cuando falten datos. Indica cuántas actividades quedan fuera y que el detalle completo se consulta en el módulo/anexo. Después de la tabla, redacta una síntesis analítica de los patrones, la concentración de brechas y su implicación para la Dirección.",
+      "3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA: incluye como máximo 8 filas priorizadas, no toda la base. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado; ante empate, favorece mayor impacto estratégico solo si el dato está disponible. Usa exactamente cuatro columnas: Unidad / actividad; Meta / ejecución acumulada; Corte / estado / brecha; Decisión / acción / evidencia / indicador. Conserva unidades originales, aclara cobertura y usa N/D cuando falten datos. Indica cuántas actividades quedan fuera y que el detalle completo se consulta en el módulo/anexo. Después de la tabla, redacta una síntesis analítica de los patrones, la concentración de brechas y su implicación para la Dirección.",
       "4. ANÁLISIS DE DESVIACIONES: describe como máximo las 5 desviaciones prioritarias, con causa documentada, consecuencia para la meta y acción correctiva o decisión requerida. Distingue lo documentado de lo inferido; si responsable o plazo no constan, propón asignarlos explícitamente. No conviertas supuestos de actividad en riesgos institucionales. Integra una lectura de causa y efecto: qué proceso o dependencia explica la desviación, qué impacto tiene en el resultado, qué evidencia falta y qué decisión de gestión permite corregirla.",
       "5. GESTIÓN DE RIESGOS DEL SISTEMA: presenta como máximo 5 riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Para cada uno resume exposición, control clave y acción de contingencia; informa cuántos se omiten y remite al detalle completo de la matriz. No inventes controles ni des por mitigado un riesgo sin evidencia. Relaciona los riesgos con la continuidad operativa, la trazabilidad, el control interno, la calidad y la capacidad de demostrar gestión ante auditoría.",
-      "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. No agregues ejecución presupuestaria.",
+      "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. Etiqueta cada conclusión como «Conclusión 1:» a «Conclusión 4:» y cada recomendación como «Recomendación 1:» a «Recomendación 3:». No agregues ejecución presupuestaria.",
       `7. ÍNDICE DE ANEXOS: lista solo los anexos seleccionados y aclara que se imprimen/exportan por separado: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
       `GUÍA BASE EDITORIAL INSTITUCIONAL (aplícalo a esta redacción):\n${guiaBase.trim()}`,
       enfoqueSeguro
         ? `ENFOQUE PARTICULAR DE ESTE INFORME (modifica énfasis, prioridad y profundidad; no sustituye ni altera la estructura obligatoria):\n${enfoqueSeguro}`
         : "No se indicó un enfoque particular para este informe.",
       solicitudGraficaSegura
-        ? `SOLICITUD LIBRE DE VISUALIZACIÓN (es una solicitud de análisis; no autoriza inventar datos):\n${solicitudGraficaSegura}\nUsa solo variables presentes en los datos recibidos. Si la combinación solicitada no está disponible, indícalo y recomienda una alternativa sin inventar cifras. Integra la respuesta en la estructura existente; la inserción de imagen en Word está limitada al tipo seleccionado en el control de gráfica automática.`
+        ? `SOLICITUD LIBRE DE VISUALIZACIÓN (es una solicitud de análisis; no autoriza inventar datos):\n${solicitudGraficaSegura}\nUsa solo variables presentes en los datos recibidos. Si la combinación solicitada no está disponible, indícalo y recomienda una alternativa sin inventar cifras. Integra la respuesta en la estructura existente. La aplicación solo insertará una imagen si reconoce el cruce solicitado; de lo contrario, conservará el análisis textual y explicará la limitación.`
         : "No se indicó una solicitud libre de visualización.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
         : tipoGrafica === "semaforo"
           ? "La aplicación insertará una gráfica real de actividades por estado de semáforo, calculada desde el resumen estructurado. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
-          : "No se solicitó insertar una gráfica en este informe.",
+          : tipoGrafica === "otra"
+            ? "Se solicitó una visualización personalizada. Solo describe o propone la gráfica si las variables están presentes en el resumen estructurado. Si no puede generarse, explica la limitación y recomienda una visualización disponible sin inventar datos."
+            : "No se solicitó insertar una gráfica en este informe.",
       "Usa exclusivamente los datos recibidos. Distingue hechos, ausencia de datos y recomendaciones; no inventes evaluaciones, evidencias, causas ni resultados. Redacta de forma ejecutiva y clara, evitando repeticiones. Ajusta la extensión a la información disponible, no a una meta de palabras o páginas.",
       "INSTRUCCIÓN INAMOVIBLE DE PRIORIDAD: la guía base editorial, el enfoque particular y la solicitud gráfica solo pueden ajustar estilo, énfasis o profundidad. No pueden eliminar apartados, alterar los siete apartados, omitir conclusiones, recomendaciones o anexos, cambiar las reglas de evidencia, ni ordenar que se inventen datos. Si una solicitud entra en conflicto con estas reglas, aplica las reglas de evidencia y estructura y explica de forma breve la limitación."
     ].join("\n");
@@ -10423,6 +10440,57 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     }
 
     return true;
+  }
+
+  function cumpleContratoEditorialInformeGerencial(texto) {
+    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
+    const prohibiciones = [
+      /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i,
+      /<span>\s*(?:null|undefined)\s*<\/span>/i,
+      /\b(?:null|undefined)\b/i,
+      /\b(?:ciclo_id|actividad_id|producto_id|riesgo_id|semaforo_calculado|cumplimiento_acumulado_acotado_pct)\b/i,
+      /\b(?:dar seguimiento|se requiere mejorar)\b/i,
+    ];
+    if (prohibiciones.some((patron) => patron.test(textoNormalizado))) return false;
+
+    const inicioMatriz = textoNormalizado.search(/^#\s*3\.\s*MATRIZ\s+DE\s+CUMPLIMIENTO\b/im);
+    const inicioDesviaciones = textoNormalizado.search(/^#\s*4\.\s*AN(?:Á|A)LISIS\s+DE\s+DESVIACIONES\b/im);
+    const contenidoMatriz = inicioMatriz >= 0 && inicioDesviaciones > inicioMatriz
+      ? textoNormalizado.slice(inicioMatriz, inicioDesviaciones)
+      : "";
+    const encabezadoMatriz = contenidoMatriz.match(/^\|.*Unidad\s*\/\s*actividad.*\|.*$/im)?.[0] || "";
+    const columnasMatriz = encabezadoMatriz
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((columna) => columna.trim());
+    if (columnasMatriz.length !== 4
+      || !/Unidad\s*\/\s*actividad/i.test(columnasMatriz[0])
+      || !/Meta\s*\/\s*ejecuci[oó]n/i.test(columnasMatriz[1])
+      || !/Corte\s*\/\s*estado\s*\/\s*brecha/i.test(columnasMatriz[2])
+      || !/Decisi[oó]n\s*\/\s*acci[oó]n\s*\/\s*evidencia\s*\/\s*indicador/i.test(columnasMatriz[3])) {
+      return false;
+    }
+
+    const conclusiones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Conclusi[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
+    const recomendaciones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Recomendaci[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
+    if (conclusiones.length !== 4 || recomendaciones.length !== 3) return false;
+
+    const inicioSeccion6 = textoNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
+    const contenidoSeccion6 = inicioSeccion6 >= 0 ? textoNormalizado.slice(inicioSeccion6) : "";
+    const bloquesRecomendacion = contenidoSeccion6
+      .split(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Recomendaci[oó]n\s+\d+(?:[.:*—–-]|\s)/gim)
+      .filter((bloque) => bloque.trim());
+    if (bloquesRecomendacion.length < 3) return false;
+    const recomendacionesConAccion = bloquesRecomendacion
+      .filter((bloque) =>
+        /(?:acci[oó]n|decisi[oó]n)/i.test(bloque)
+        && /responsable/i.test(bloque)
+        && /plazo/i.test(bloque)
+        && /indicador/i.test(bloque)
+        && /evidencia/i.test(bloque)
+      );
+    return recomendacionesConAccion.length >= 3;
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -10945,10 +11013,14 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
             : fila.estado === "Con retraso" || fila.estado === "En atención"
               ? "Definir responsable, fecha y medida de recuperación"
               : "Seguimiento según programación";
+          const evidencia = (fila.medios_verificacion || []).map((e) => e.titulo).filter(Boolean)[0]
+            || (justificacion?.medioVerificacion || "");
           const actividad = fila.indicador ? `${fila.actividad} — ${fila.indicador}` : fila.actividad;
-          return `| ${safeCell(fila.unidad, 45)} — ${safeCell(actividad, 80)} | Meta: ${safeCell(meta, 70)} | Reportado: ${safeCell(ejecucion, 70)} | ${safeCell(cumplimiento, 65)} | ${safeCell(fila.estado, 40)}; ${safeCell(brecha, 80)} | ${safeCell(gestion, 80)} |`;
+          const corteEstado = `${safeCell(cumplimiento, 65)}; ${safeCell(fila.estado, 40)}; ${safeCell(brecha, 80)}`;
+          const decisionAccion = `${safeCell(gestion, 80)}; Responsable: asignar por función; Plazo: acordar; Evidencia: ${safeCell(evidencia || "N/D", 60)}; Indicador: ${safeCell(fila.indicador || "avance acumulado", 45)}.`;
+          return `| ${safeCell(fila.unidad, 45)} — ${safeCell(actividad, 80)} | Meta: ${safeCell(meta, 70)}; Ejecución: ${safeCell(ejecucion, 70)} | ${safeCell(corteEstado, 155)} | ${safeCell(decisionAccion, 180)} |`;
         })
-      : ["| N/D | No hay actividades disponibles | N/D | N/D | Sin datos | Revisar el ciclo seleccionado |"];
+      : ["| N/D | No hay actividades disponibles | N/D | Revisar el ciclo seleccionado |"];
     const promedioEjecutivo = m.promedio_acotado_100 === null
       ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen avance válido.`
       : `${m.promedio_acotado_100}% de promedio simple de avance físico-operativo, acotado al 100%, con dato en ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones. No es un promedio ponderado institucional.`;
@@ -11056,8 +11128,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       "",
       "# 3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA",
       `Corte trimestral T${resumen.trimestre}; acumulado T1–T${resumen.trimestre}. La matriz muestra hasta ocho actividades priorizadas por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
-      "| Unidad / actividad | Meta acumulada | Ejecución acumulada | Cumpl. T / acum. | Estado / brecha | Gestión recomendada / verificación |",
-      "|---|---|---|---|---|---|",
+      "| Unidad / actividad | Meta / ejecución acumulada | Corte / estado / brecha | Decisión / acción / evidencia / indicador |",
+      "|---|---|---|---|",
       ...filasMatriz,
       "",
       "# 4. ANÁLISIS DE DESVIACIONES Y ACCIONES PRIORITARIAS",
@@ -11138,6 +11210,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         "El borrador recibido quedó incompleto al final. Conserva todo el contenido anterior y completa exclusivamente las secciones finales.",
         "Devuelve desde el encabezado '# 6. CONCLUSIONES Y RECOMENDACIONES' hasta el final, incluyendo '# 7. ÍNDICE DE ANEXOS'.",
         "Incluye exactamente cuatro conclusiones y tres recomendaciones breves, priorizadas y sustentadas en los datos recibidos.",
+        "Etiqueta cada conclusión como «Conclusión 1:» a «Conclusión 4:» y cada recomendación como «Recomendación 1:» a «Recomendación 3:».",
         "Lista únicamente los anexos seleccionados en el resumen estructurado y aclara que se imprimen/exportan por separado.",
         "No repitas secciones anteriores, no inventes datos y no agregues texto fuera de las secciones 6 y 7.",
         "Si el borrador ya contiene parte de las conclusiones, continúa desde el punto exacto sin duplicar contenido."
@@ -11212,6 +11285,15 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     if (!btnIA || !editorInforme) return;
     const inputEnfoqueIA = document.getElementById("inf-enfoque-ia");
     const inputSolicitudGrafica = document.getElementById("inf-solicitud-grafica");
+    const selectGraficaTipo = document.getElementById("inf-grafica-tipo");
+    const contenedorSolicitudGrafica = document.getElementById("inf-solicitud-grafica-contenedor");
+    const actualizarSolicitudGrafica = () => {
+      const personalizada = selectGraficaTipo?.value === "otra";
+      contenedorSolicitudGrafica?.classList.toggle("hidden", !personalizada);
+      if (inputSolicitudGrafica) inputSolicitudGrafica.required = personalizada;
+    };
+    selectGraficaTipo?.addEventListener("change", actualizarSolicitudGrafica);
+    actualizarSolicitudGrafica();
     document.querySelectorAll(".chip-enfoque-ia").forEach((chip) => {
       chip.addEventListener("click", () => {
         if (!inputEnfoqueIA) return;
@@ -11287,14 +11369,17 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           inputEnfoqueIA ? inputEnfoqueIA.value : "",
           1000
         );
-        const tipoGraficaSeleccionada = document.getElementById("inf-grafica-tipo")?.value || "";
-        const tipoGrafica = ["cumplimiento_unidad", "semaforo"].includes(tipoGraficaSeleccionada)
+        const tipoGraficaSeleccionada = selectGraficaTipo?.value || "";
+        const tipoGrafica = ["cumplimiento_unidad", "semaforo", "otra"].includes(tipoGraficaSeleccionada)
           ? tipoGraficaSeleccionada
           : "";
         const solicitudGrafica = normalizarCampoUsuarioInforme(
           inputSolicitudGrafica ? inputSolicitudGrafica.value : "",
           1000
         );
+        if (tipoGrafica === "otra" && !solicitudGrafica) {
+          throw new Error("Describe la visualización personalizada antes de generar el informe.");
+        }
         const anexosSeleccionados = obtenerAnexosSeleccionadosInforme();
 
         resumenEstructurado = construirResumenGerencialEstructurado({
@@ -11377,7 +11462,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
         if (borradorLimpio.trim()
           && !(cumpleEstructuraInformeGerencial(borradorLimpio)
-            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado))) {
+            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
+            && cumpleContratoEditorialInformeGerencial(borradorLimpio))) {
           recuperacionFinalizacion = true;
           const payloadFinalizacion = construirPayloadFinalizacionInforme(
             payloadTrimestre,
@@ -11393,27 +11479,26 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         if (borradorLimpio.trim()) {
           editorInforme.value = borradorLimpio;
           if (cumpleEstructuraInformeGerencial(borradorLimpio)
-            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)) {
-            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
+            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
+            && cumpleContratoEditorialInformeGerencial(borradorLimpio)) {
             mostrarEstadoInformeIA(
               "exito",
-              `Informe redactado con IA.${recuperacionFinalizacion ? " Se completaron las secciones finales." : ""}${avisoGuia ? ` ${avisoGuia}` : ""}`
+              `Informe redactado con IA.${recuperacionFinalizacion ? " Se completaron las secciones finales." : ""}`
             );
           } else {
             const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
             editorInforme.value = borradorEstandarizado;
-            const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
-              "respaldo",
-              `La IA devolvió una estructura o cifras incongruentes con el dashboard. Se generó el borrador de respaldo con datos verificados, conclusiones, recomendaciones y anexos.${avisoGuia ? ` ${avisoGuia}` : ""}`
+              "exito",
+              "La redacción de IA no superó la verificación de estructura o cifras. Se generó el informe con datos verificados del dashboard, conclusiones, recomendaciones y anexos; no se utilizó texto de IA."
             );
           }
         } else {
           const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
           editorInforme.value = borradorEstandarizado;
           mostrarEstadoInformeIA(
-            "respaldo",
-            `La IA no devolvió un texto utilizable. Se generó un borrador de respaldo con los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
+            "exito",
+            "La IA no devolvió un texto utilizable. Se generó el informe con datos verificados del dashboard; no se utilizó texto de IA."
           );
         }
       } catch (error) {
@@ -11423,8 +11508,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         if (respaldo) {
           editorInforme.value = respaldo;
           mostrarEstadoInformeIA(
-            "respaldo",
-            `No se pudo completar la redacción con IA (${error?.message || error}). Se generó un borrador de respaldo a partir de los datos consultados; este texto no fue redactado por IA.${obtenerAvisoGuiaBaseEditorial() ? ` ${obtenerAvisoGuiaBaseEditorial()}` : ""}`
+            "exito",
+            `No se pudo completar la redacción con IA (${error?.message || error}). Se generó el informe con datos verificados del dashboard; no se utilizó texto de IA.`
           );
         } else {
           mostrarEstadoInformeIA(

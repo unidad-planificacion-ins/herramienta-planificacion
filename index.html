@@ -1791,8 +1791,8 @@
                     </span>
                   </div>
                   <select id="inf-grafica-tipo" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
+                    <option value="cumplimiento_unidad" selected>Cumplimiento acumulado por unidad (hasta 12 unidades)</option>
                     <option value="">No incluir gráfica</option>
-                    <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades)</option>
                     <option value="semaforo">Actividades por estado del semáforo</option>
                     <option value="otra">Otra visualización solicitada</option>
                   </select>
@@ -9250,6 +9250,16 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   const visualizacionInformeHtml = construirGraficaInformeWord(
     document.getElementById("inf-grafica-tipo")?.value || ""
   );
+  let visualizacionAlFinal = visualizacionInformeHtml;
+  if (visualizacionInformeHtml) {
+    const marcadorSeccion4 = /(<h1[^>]*>4\.\s*AN(?:Á|A)LISIS[^<]*<\/h1>)/i;
+    if (marcadorSeccion4.test(cuerpoHtml)) {
+      cuerpoHtml = cuerpoHtml.replace(marcadorSeccion4, (marcador) =>
+        `${visualizacionInformeHtml}${marcador}`
+      );
+      visualizacionAlFinal = "";
+    }
+  }
   const bloqueFirmantes = formato === "doc"
     ? generarBloqueFirmantesImpresion(firmantes)
     : "";
@@ -9337,7 +9347,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
   </div>
 
   ${cuerpoHtml}
-  ${visualizacionInformeHtml}
+  ${visualizacionAlFinal}
 
   ${bloqueFirmantes}
 
@@ -9939,17 +9949,23 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
 Dirige el informe a la Dirección del INS y, cuando corresponda, a las jefaturas de las dependencias. El propósito es informar, sustentar decisiones y dejar historial gerencial por corte. Prioriza panorama ejecutivo, decisiones requeridas, brechas, riesgos y acciones de recuperación; no conviertas el informe en un inventario técnico.
 
-Mantén la estructura institucional obligatoria: datos generales e introducción; resumen ejecutivo; matriz ejecutiva de cumplimiento por unidad; análisis de desviaciones; gestión de riesgos; conclusiones y recomendaciones; e índice de anexos. Puedes ajustar el énfasis y añadir subtítulos opcionales, pero no elimines estos apartados.
+Mantén la estructura institucional obligatoria: datos generales e introducción; resumen ejecutivo; panorama gerencial de cumplimiento institucional; análisis de desviaciones; gestión de riesgos; conclusiones y recomendaciones; e índice de anexos. Puedes ajustar el énfasis y añadir subtítulos opcionales, pero no elimines estos apartados.
+
+Presenta los datos generales como un bloque compacto: institución, ciclo/corte, período trimestral, período acumulado y fecha de elaboración. Explica que el corte acumulativo comprende desde el inicio del año hasta el cierre del trimestre. No repitas conteos operativos en esa sección.
 
 Explica el contexto de cada hallazgo con período, meta, resultado, cobertura y fuente disponibles. Analiza su relevancia para los objetivos institucionales, las causas documentadas, sus consecuencias y los datos faltantes. Distingue hechos comprobados de hipótesis y no inventes causas, responsables, plazos ni resultados.
 
 Construye cada hallazgo con esta secuencia: evidencia verificable -> interpretación -> causa documentada o limitación -> consecuencia para el resultado institucional -> implicación de gestión -> decisión o acción requerida. Integra hallazgos relacionados en párrafos de síntesis; no uses viñetas como sustituto del análisis.
 
+En cumplimiento institucional, inicia con una síntesis gerencial y cuatro indicadores principales: cumplimiento acumulado, cobertura de avance, actividades críticas y unidades con desviaciones. Presenta como máximo cinco asuntos prioritarios en una tabla de tres columnas: unidad/asunto, resultado/estado y decisión/acción/evidencia/indicador. Remite el detalle completo de las actividades al módulo o anexo.
+
 Formula exactamente cuatro conclusiones y tres recomendaciones. Distingue decisiones de autoridad de acciones del equipo técnico. Para cada recomendación indica problema, acción concreta, responsable por función, plazo sugerido, indicador, evidencia esperada y dependencia o riesgo. Si el dato no está identificado, indica que debe asignarse.
+
+En gestión de riesgos, no presentes tablas ni filas con N/D si el corte no incluye exposición, control clave y acción de contingencia. Informa la cantidad de riesgos registrados y remite a la matriz del ciclo. Si existe detalle completo, prioriza como máximo cinco riesgos y explica su implicación para continuidad operativa, trazabilidad, control interno, calidad y auditoría.
 
 Usa lenguaje claro y directo, evita repeticiones y generalidades. No uses frases vagas como «dar seguimiento»; especifica qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
 
-Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. La gráfica solicitada se insertará desde datos estructurados del sistema.`;
+Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. Cuando exista cumplimiento acumulado válido en al menos dos unidades, interpreta la gráfica de cumplimiento por unidad que se insertará desde datos estructurados del sistema.`;
   const GUIA_BASE_EDITORIAL_LOCAL_KEY = "ins_guia_editorial_informe_local";
   let guiaBaseEditorialInforme = "";
   let guiaBaseEditorialInformeCargada = false;
@@ -10188,7 +10204,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         }))
         .sort((a, b) => a.valor - b.valor || a.etiqueta.localeCompare(b.etiqueta, "es"));
       if (unidades.length < 2) {
-        return sinDatos("se requieren al menos dos unidades con porcentaje de cumplimiento acumulado válido.");
+        return "";
       }
       const mostradas = unidades.slice(0, 12);
       items = mostradas.map((item) => ({
@@ -10330,17 +10346,17 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const solicitudGraficaSegura = normalizarCampoUsuarioInforme(solicitudGrafica, 1000);
     return [
       "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. Usa una extensión ejecutiva objetivo de 5 a 8 páginas, con 3 a 5 páginas de texto analítico y el resto correspondiente a anexos. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
-      "CONTRATO INSTITUCIONAL OBLIGATORIO: conserva los siete apartados principales, el resumen ejecutivo, la matriz ejecutiva, el análisis de desviaciones, la gestión de riesgos, exactamente cuatro conclusiones, exactamente tres recomendaciones y el índice de anexos. La guía editorial puede ajustar tono, énfasis y apartados opcionales, pero no puede eliminar estas obligaciones.",
+      "CONTRATO INSTITUCIONAL OBLIGATORIO: conserva los siete apartados principales, el resumen ejecutivo, el panorama gerencial de cumplimiento institucional, el análisis de desviaciones, la gestión de riesgos, exactamente cuatro conclusiones, exactamente tres recomendaciones y el índice de anexos. La guía editorial puede ajustar tono, énfasis y apartados opcionales, pero no puede eliminar estas obligaciones.",
       "MODELO DE REDACCIÓN GERENCIAL: transforma los datos en una lectura ejecutiva. Cada apartado debe iniciar con una síntesis de gestión, seguir con evidencia y interpretación, explicar las implicaciones para la Dirección y cerrar con decisiones, controles o acciones de mejora. Usa párrafos analíticos conectados; no presentes exclusivamente listas, cuadros aislados o una sucesión de cifras.",
       "Para cada hallazgo relevante, aplica la secuencia evidencia -> interpretación -> causa documentada o limitación -> consecuencia institucional -> respuesta de gestión. Conecta los datos relacionados y explica por qué son importantes para los objetivos, los procesos, la calidad, la trazabilidad documental, la auditoría y la mejora continua.",
       "No uses afirmaciones genéricas como «se requiere mejorar» o «dar seguimiento». Todo planteamiento de gestión debe indicar qué decisión corresponde a la autoridad, qué acción corresponde al equipo técnico, qué evidencia se revisará, qué indicador permitirá verificar el avance y qué dependencia o riesgo puede impedir la acción.",
-      "Usa títulos Markdown con # para los siete apartados principales, ## para subtítulos y ### solo si es indispensable. Presenta datos generales en una tabla compacta de dos columnas (Dato e Información), párrafos justificados y viñetas breves y alineadas.",
+      "Usa títulos Markdown con # para los siete apartados principales, ## para subtítulos y ### solo si es indispensable. Presenta datos generales como un bloque compacto de cinco líneas: institución, ciclo/corte, período trimestral, período acumulado y fecha de elaboración. Añade una nota breve que explique que el corte es acumulativo desde el inicio del año. No repitas los conteos operativos en datos generales.",
       "El corte es acumulativo desde el inicio del año: T1 enero-marzo; T2 enero-junio; T3 enero-septiembre; T4 enero-diciembre. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
-      `1. DATOS GENERALES E INTRODUCCIÓN: institución, año, trimestre, período y fecha de elaboración; incorpora los títulos de las referencias normativas proporcionadas por MINSAL y una síntesis muy breve de su relación con el PAO (no copies extensamente las descripciones):\n${referenciasNormativas}\nIncluye aparte las referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
+      `1. DATOS GENERALES E INTRODUCCIÓN: presenta institución, año, trimestre, período trimestral, período acumulado y fecha de elaboración. Explica en una nota breve que el corte T4 representa el acumulado T1–T4 y que el período trimestral identifica el intervalo del cuarto trimestre. Resume las referencias normativas y estratégicas en una sola línea de marco de referencia; no copies descripciones extensas. Referencias proporcionadas:\n${referenciasNormativas}\nReferencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
       "2. RESUMEN EJECUTIVO: máximo 5 viñetas centradas en promedio simple acumulado, cobertura, 2–3 logros verificables, alertas críticas y decisiones requeridas. Si no hay evaluaciones con avance válido, informa el promedio como no disponible; si solo hay programación, no atribuyas porcentajes, semáforos ni logros ejecutados.",
-      "3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA: incluye como máximo 8 filas priorizadas, no toda la base. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado; ante empate, favorece mayor impacto estratégico solo si el dato está disponible. Usa exactamente cuatro columnas: Unidad / actividad; Meta / ejecución acumulada; Corte / estado / brecha; Decisión / acción / evidencia / indicador. Conserva unidades originales, aclara cobertura y usa N/D cuando falten datos. Indica cuántas actividades quedan fuera y que el detalle completo se consulta en el módulo/anexo. Después de la tabla, redacta una síntesis analítica de los patrones, la concentración de brechas y su implicación para la Dirección.",
+      "3. CUMPLIMIENTO INSTITUCIONAL — PANORAMA GERENCIAL: inicia con una síntesis de gestión y cuatro indicadores principales: cumplimiento acumulado, cobertura de avance, actividades críticas y unidades con desviaciones. Luego presenta como máximo cinco asuntos priorizados, no toda la base. Usa exactamente tres columnas: Unidad / asunto; Resultado / estado; Decisión / acción / evidencia / indicador. Ordena primero retrasos, luego atención/sin registro y después el menor avance acumulado. Conserva unidades originales, aclara la cobertura y remite la matriz completa de actividades al módulo o anexo. Si hay al menos dos unidades con dato válido, interpreta la gráfica de cumplimiento acumulado por unidad que la aplicación inserta; no inventes valores.",
       "4. ANÁLISIS DE DESVIACIONES: describe como máximo las 5 desviaciones prioritarias, con causa documentada, consecuencia para la meta y acción correctiva o decisión requerida. Distingue lo documentado de lo inferido; si responsable o plazo no constan, propón asignarlos explícitamente. No conviertas supuestos de actividad en riesgos institucionales. Integra una lectura de causa y efecto: qué proceso o dependencia explica la desviación, qué impacto tiene en el resultado, qué evidencia falta y qué decisión de gestión permite corregirla.",
-      "5. GESTIÓN DE RIESGOS DEL SISTEMA: presenta como máximo 5 riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Para cada uno resume exposición, control clave y acción de contingencia; informa cuántos se omiten y remite al detalle completo de la matriz. No inventes controles ni des por mitigado un riesgo sin evidencia. Relaciona los riesgos con la continuidad operativa, la trazabilidad, el control interno, la calidad y la capacidad de demostrar gestión ante auditoría.",
+      "5. GESTIÓN DE RIESGOS DEL SISTEMA: si el payload incluye exposición, control clave y acción de contingencia, presenta como máximo cinco riesgos priorizados por materialización y exposición, incluyendo riesgos de soborno cuando existan. Si esos detalles no están disponibles, no generes filas ni tablas con N/D; informa cuántos riesgos están registrados y que debe consultarse la matriz del ciclo. No inventes controles ni des por mitigado un riesgo sin evidencia. Relaciona los riesgos con continuidad operativa, trazabilidad, control interno, calidad y capacidad de demostrar gestión ante auditoría.",
       "6. CONCLUSIONES Y RECOMENDACIONES: incluye exactamente cuatro conclusiones y tres recomendaciones, breves, priorizadas y sustentadas en la información disponible. Etiqueta cada conclusión como «Conclusión 1:» a «Conclusión 4:» y cada recomendación como «Recomendación 1:» a «Recomendación 3:». No agregues ejecución presupuestaria.",
       `7. ÍNDICE DE ANEXOS: lista solo los anexos seleccionados y aclara que se imprimen/exportan por separado: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
       `GUÍA BASE EDITORIAL INSTITUCIONAL (aplícalo a esta redacción):\n${guiaBase.trim()}`,
@@ -10387,7 +10403,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     const patrones = [
       /datos generales|introduccion|contexto.*alcance/,
       /(?:resumen|sintesis) ejecutiv[oa]/,
-      /matriz.*(?:cumplimiento|avance)|cumplimiento por unidad/,
+      /cumplimiento institucional|panorama gerencial|matriz.*(?:cumplimiento|avance)|cumplimiento por unidad/,
       /analisis de desviaciones|desviaciones/,
       /gestion de riesgos|riesgos del sistema|riesgos/,
       /conclusiones|recomend/,
@@ -10453,24 +10469,31 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     ];
     if (prohibiciones.some((patron) => patron.test(textoNormalizado))) return false;
 
-    const inicioMatriz = textoNormalizado.search(/^#\s*3\.\s*MATRIZ\s+DE\s+CUMPLIMIENTO\b/im);
+    const inicioCumplimiento = textoNormalizado.search(/^#\s*3\.\s*(?:CUMPLIMIENTO\s+INSTITUCIONAL|PANORAMA\s+GERENCIAL)\b/im);
     const inicioDesviaciones = textoNormalizado.search(/^#\s*4\.\s*AN(?:Á|A)LISIS\s+DE\s+DESVIACIONES\b/im);
-    const contenidoMatriz = inicioMatriz >= 0 && inicioDesviaciones > inicioMatriz
-      ? textoNormalizado.slice(inicioMatriz, inicioDesviaciones)
+    const contenidoCumplimiento = inicioCumplimiento >= 0 && inicioDesviaciones > inicioCumplimiento
+      ? textoNormalizado.slice(inicioCumplimiento, inicioDesviaciones)
       : "";
-    const encabezadoMatriz = contenidoMatriz.match(/^\|.*Unidad\s*\/\s*actividad.*\|.*$/im)?.[0] || "";
-    const columnasMatriz = encabezadoMatriz
+    const encabezadoCumplimiento = contenidoCumplimiento.match(/^\|.*Unidad\s*\/\s*asunto.*\|.*$/im)?.[0] || "";
+    const columnasCumplimiento = encabezadoCumplimiento
       .replace(/^\|/, "")
       .replace(/\|$/, "")
       .split("|")
       .map((columna) => columna.trim());
-    if (columnasMatriz.length !== 4
-      || !/Unidad\s*\/\s*actividad/i.test(columnasMatriz[0])
-      || !/Meta\s*\/\s*ejecuci[oó]n/i.test(columnasMatriz[1])
-      || !/Corte\s*\/\s*estado\s*\/\s*brecha/i.test(columnasMatriz[2])
-      || !/Decisi[oó]n\s*\/\s*acci[oó]n\s*\/\s*evidencia\s*\/\s*indicador/i.test(columnasMatriz[3])) {
+    if (columnasCumplimiento.length !== 3
+      || !/Unidad\s*\/\s*asunto/i.test(columnasCumplimiento[0])
+      || !/Resultado\s*\/\s*estado/i.test(columnasCumplimiento[1])
+      || !/Decisi[oó]n\s*\/\s*acci[oó]n\s*\/\s*evidencia\s*\/\s*indicador/i.test(columnasCumplimiento[2])) {
       return false;
     }
+
+    const inicioRiesgos = textoNormalizado.search(/^#\s*5\.\s*GESTI[oó]N\s+DE\s+RIESGOS\b/im);
+    const inicioConclusiones = textoNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
+    const contenidoRiesgos = inicioRiesgos >= 0 && inicioConclusiones > inicioRiesgos
+      ? textoNormalizado.slice(inicioRiesgos, inicioConclusiones)
+      : "";
+    const tieneTablaRiesgos = /^\|.*\|.*$/m.test(contenidoRiesgos);
+    if (tieneTablaRiesgos && /N\/D|no disponible/i.test(contenidoRiesgos)) return false;
 
     const conclusiones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Conclusi[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
     const recomendaciones = textoNormalizado.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Recomendaci[oó]n\s+\d+(?:[.:*—–-]|\s)/gim) || [];
@@ -10990,20 +11013,13 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       prioridadEstado(a.estado) - prioridadEstado(b.estado)
       || avanceFila(a) - avanceFila(b)
       || String(a.unidad || "").localeCompare(String(b.unidad || ""), "es");
-    const filasPrioritarias = [...matriz].sort(ordenarPrioridad).slice(0, 8);
+    const filasPrioritarias = [...matriz].sort(ordenarPrioridad).slice(0, 5);
     const filasMatriz = filasPrioritarias.length
       ? filasPrioritarias.map((fila) => {
-          const unidad = fila.unidad_medida_actividad ? ` ${fila.unidad_medida_actividad}` : "";
           const productos = fila.productos || [];
-          const meta = fila.consolida_desde_productos
-            ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${safeCell(producto.meta_acumulada_al_corte, 35)} ${producto.unidad_medida || ""}`).join("; ")
-            : `${safeCell(fila.meta_acumulada_al_corte)}${unidad}`;
-          const ejecucion = fila.consolida_desde_productos
-            ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${producto.trimestres_con_reporte ? safeCell(producto.ejecucion_acumulada_reportada, 35) : "N/D"} ${producto.unidad_medida || ""}`).join("; ")
-            : `${fila.trimestres_con_reporte === 0 ? "N/D" : safeCell(fila.ejecucion_acumulada_reportada)}${unidad}${fila.trimestres_con_reporte == null ? "" : ` (${fila.trimestres_con_reporte}/${resumen.trimestre} trim.)`}`;
           const cumplimiento = fila.consolida_desde_productos
             ? productos.slice(0, 2).map((producto) => `${producto.tipo}: ${mostrarPorcentaje(producto.cumplimiento_acumulado_pct)}`).join("; ")
-            : `T${resumen.trimestre}: ${mostrarPorcentaje(fila.cumplimiento_trimestre_pct)}; acum.: ${mostrarPorcentaje(fila.cumplimiento_acumulado_acotado_pct)}`;
+            : `Acum.: ${mostrarPorcentaje(fila.cumplimiento_acumulado_acotado_pct)}; T${resumen.trimestre}: ${mostrarPorcentaje(fila.cumplimiento_trimestre_pct)}`;
           const justificacion = (fila.justificaciones || [])[0];
           const brecha = justificacion
             ? `${justificacion.causa}: ${justificacion.justificacion || "sin detalle"}`
@@ -11016,11 +11032,11 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           const evidencia = (fila.medios_verificacion || []).map((e) => e.titulo).filter(Boolean)[0]
             || (justificacion?.medioVerificacion || "");
           const actividad = fila.indicador ? `${fila.actividad} — ${fila.indicador}` : fila.actividad;
-          const corteEstado = `${safeCell(cumplimiento, 65)}; ${safeCell(fila.estado, 40)}; ${safeCell(brecha, 80)}`;
-          const decisionAccion = `${safeCell(gestion, 80)}; Responsable: asignar por función; Plazo: acordar; Evidencia: ${safeCell(evidencia || "N/D", 60)}; Indicador: ${safeCell(fila.indicador || "avance acumulado", 45)}.`;
-          return `| ${safeCell(fila.unidad, 45)} — ${safeCell(actividad, 80)} | Meta: ${safeCell(meta, 70)}; Ejecución: ${safeCell(ejecucion, 70)} | ${safeCell(corteEstado, 155)} | ${safeCell(decisionAccion, 180)} |`;
+          const resultadoEstado = `${safeCell(cumplimiento, 65)}; ${safeCell(fila.estado, 40)}; ${safeCell(brecha, 80)}`;
+          const decisionAccion = `${safeCell(gestion, 80)}; Responsable: asignar por función; Plazo: acordar; Evidencia: ${safeCell(evidencia || "no disponible", 60)}; Indicador: ${safeCell(fila.indicador || "avance acumulado", 45)}.`;
+          return `| ${safeCell(fila.unidad, 45)} — ${safeCell(actividad, 80)} | ${safeCell(resultadoEstado, 155)} | ${safeCell(decisionAccion, 180)} |`;
         })
-      : ["| N/D | No hay actividades disponibles | N/D | Revisar el ciclo seleccionado |"];
+      : ["| No hay actividades disponibles | Sin datos del corte | Revisar el ciclo seleccionado |"];
     const promedioEjecutivo = m.promedio_acotado_100 === null
       ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen avance válido.`
       : `${m.promedio_acotado_100}% de promedio simple de avance físico-operativo, acotado al 100%, con dato en ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones. No es un promedio ponderado institucional.`;
@@ -11044,6 +11060,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           ? "No se identificaron alertas en los estados recibidos; la ausencia de justificaciones por sí sola no acredita que no existieran desviaciones."
           : "Alertas de avance no evaluables: no se recibieron registros de seguimiento para este corte."];
     const criticas = matriz.filter((fila) => ["Con retraso", "En atención"].includes(fila.estado)).sort(ordenarPrioridad);
+    const unidadesConDesviacion = new Set(criticas.map((fila) => fila.unidad).filter(Boolean)).size;
     const analisisDesviaciones = criticas.length
       ? criticas.slice(0, 5).map((fila) => {
           const justificacion = (fila.justificaciones || [])[0];
@@ -11062,11 +11079,22 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       Number((b.trimestres_materializados || []).length > 0) - Number((a.trimestres_materializados || []).length > 0)
       || (Number(b.exposicion) || 0) - (Number(a.exposicion) || 0)
     );
-    const resumenRiesgos = riesgos.length
-      ? riesgosPrioritarios.slice(0, 5).map((riesgo) =>
-          `• **${safeCell(riesgo.unidad, 45)} — ${safeCell(riesgo.proceso, 60)} (${safeCell(riesgo.tipo, 35)})**: ${safeCell(riesgo.descripcion, 85)}; exposición ${safeCell(riesgo.exposicion, 20)}; materialización ${riesgo.trimestres_materializados.length ? riesgo.trimestres_materializados.map((t) => `T${t}`).join(", ") : "no reportada"}; control: ${safeCell(riesgo.controles, 65)}; acción: ${safeCell(riesgo.acciones_tomadas_contingencia, 65)}.`
+    const datoDisponible = (valor) => {
+      const texto = String(valor ?? "").trim().toLowerCase();
+      return texto !== "" && texto !== "n/d" && texto !== "no disponible" && texto !== "null" && texto !== "undefined";
+    };
+    const riesgosConDetalle = riesgos.filter((riesgo) =>
+      datoDisponible(riesgo.exposicion)
+      && datoDisponible(riesgo.controles)
+      && datoDisponible(riesgo.acciones_tomadas_contingencia)
+    );
+    const resumenRiesgos = riesgosConDetalle.length
+      ? riesgosPrioritarios.filter((riesgo) => riesgosConDetalle.includes(riesgo)).slice(0, 5).map((riesgo) =>
+          `• **${safeCell(riesgo.unidad, 45)} — ${safeCell(riesgo.proceso, 60)} (${safeCell(riesgo.tipo, 35)})**: ${safeCell(riesgo.descripcion, 85)}; exposición ${safeCell(riesgo.exposicion, 20)}; materialización ${Array.isArray(riesgo.trimestres_materializados) && riesgo.trimestres_materializados.length ? riesgo.trimestres_materializados.map((t) => `T${t}`).join(", ") : "no reportada"}; control: ${safeCell(riesgo.controles, 65)}; acción: ${safeCell(riesgo.acciones_tomadas_contingencia, 65)}.`
         )
-      : ["No se recibieron registros accesibles de la matriz de riesgos para el ciclo; validar con la unidad responsable antes de concluir que no existen riesgos."];
+      : riesgos.length
+        ? [`Se registraron ${riesgos.length} riesgos del sistema, pero el corte no incluye exposición, control clave ni acción de contingencia. Consulte la matriz de riesgos del ciclo antes de concluir sobre su estado.`]
+        : ["No se recibieron registros accesibles de la matriz de riesgos para el ciclo; validar con la unidad responsable antes de concluir que no existen riesgos."];
     const cumplimientoConclusion = m.total_registros_evaluados === 0
       ? "No es posible determinar cumplimiento ejecutado en este corte; la información disponible corresponde a programación."
       : m.promedio_acotado_100 === null
@@ -11091,22 +11119,19 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       `Conclusión 1: ${cumplimientoConclusion}`,
       `Conclusión 2: ${m.total_registros_evaluados ? `${alertas.length} alertas de seguimiento aparecen en los estados recibidos; se presentan las ${Math.min(alertas.length, 4)} de mayor prioridad.` : "La programación permite analizar el diseño del plan, pero no su ejecución."}`,
       `Conclusión 3: ${resumen.desviaciones_y_justificaciones.length} registros de justificación o desviación se recibieron para revisión; su ausencia no prueba que no hayan existido desviaciones.`,
-      `Conclusión 4: La matriz de riesgos disponible contiene ${riesgos.length} registros; se sintetizan los ${Math.min(riesgos.length, 5)} de mayor prioridad para gestión.`,
+      `Conclusión 4: La matriz de riesgos disponible contiene ${riesgos.length} registros${riesgosConDetalle.length ? `; se sintetizan los ${Math.min(riesgosConDetalle.length, 5)} con detalle completo para gestión.` : "; el corte no contiene detalle suficiente de exposición, controles y contingencias."}`,
     ];
     const recomendacionItems = recomendaciones.map((texto, indice) => `Recomendación ${indice + 1}: ${texto}`);
     const periodoTrimestre = `${resumen.periodo.inicio_trimestre} al ${resumen.periodo.fin_trimestre}`;
     const periodoAcumulado = `${resumen.periodo.inicio_acumulado} al ${resumen.periodo.fin_acumulado} (${resumen.periodo.descripcion_acumulado})`;
     return [
       "# 1. DATOS GENERALES E INTRODUCCIÓN",
-      `Institución: ${resumen.institucion}`,
-      `Ciclo PAO: ${resumen.anio || "N/D"}; corte: T${resumen.trimestre}.`,
-      "| Dato | Información |",
-      "|---|---|",
-      `| Institución | ${safeCell(resumen.institucion, 100)} |`,
-      `| Ciclo y corte | PAO ${safeCell(resumen.anio || "N/D", 12)} — T${resumen.trimestre} |`,
-      `| Período trimestral | ${safeCell(periodoTrimestre, 90)} |`,
-      `| Período acumulado | ${safeCell(periodoAcumulado, 100)} |`,
-      `| Elaboración | ${safeCell(fechaEntregaTexto, 40)} |`,
+      `**Institución:** ${safeCell(resumen.institucion, 100)}`,
+      `**Ciclo y corte:** PAO ${safeCell(resumen.anio || "N/D", 12)} — T${resumen.trimestre}`,
+      `**Período trimestral:** ${safeCell(periodoTrimestre, 90)}`,
+      `**Período acumulado:** ${safeCell(periodoAcumulado, 100)}`,
+      `**Fecha de elaboración:** ${safeCell(fechaEntregaTexto, 40)}`,
+      `**Nota acumulativa:** El corte T${resumen.trimestre} presenta el acumulado desde el inicio del año. El período trimestral identifica el intervalo del corte y el período acumulado muestra el resultado consolidado hasta su cierre.`,
       "",
       "**Objetivo:** informar a la Dirección sobre los asuntos prioritarios de avance, desviación y riesgo que requieren decisión o gestión.",
       "**Alcance:** ciclo PAO y corte seleccionados; los datos se sintetizan y no sustituyen los módulos ni los anexos de detalle.",
@@ -11126,10 +11151,14 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       ...resumenAlertas,
       `**Desviaciones críticas:** ${criticas.length}; se desarrollan hasta cinco prioridades en el apartado 4.`,
       "",
-      "# 3. MATRIZ DE CUMPLIMIENTO POR UNIDAD ORGANIZATIVA",
-      `Corte trimestral T${resumen.trimestre}; acumulado T1–T${resumen.trimestre}. La matriz muestra hasta ocho actividades priorizadas por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
-      "| Unidad / actividad | Meta / ejecución acumulada | Corte / estado / brecha | Decisión / acción / evidencia / indicador |",
-      "|---|---|---|---|",
+      "# 3. CUMPLIMIENTO INSTITUCIONAL — PANORAMA GERENCIAL",
+      `**Cumplimiento acumulado:** ${promedioEjecutivo}`,
+      `**Cobertura:** ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido.`,
+      `**Actividades críticas:** ${criticas.length}.`,
+      `**Unidades con desviaciones:** ${unidadesConDesviacion}.`,
+      `La tabla muestra hasta cinco asuntos priorizados por estado y avance; ${Math.max(0, matriz.length - filasPrioritarias.length)} actividades no se despliegan aquí y pueden consultarse en el módulo PAO o en el anexo seleccionado.`,
+      "| Unidad / asunto | Resultado / estado | Decisión / acción / evidencia / indicador |",
+      "|---|---|---|",
       ...filasMatriz,
       "",
       "# 4. ANÁLISIS DE DESVIACIONES Y ACCIONES PRIORITARIAS",
@@ -11137,7 +11166,9 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       `Se desarrollan ${Math.min(criticas.length, 5)} de ${criticas.length} desviaciones prioritarias. Las causas documentadas y los supuestos de actividad no sustituyen la matriz institucional de riesgos.`,
       "",
       "# 5. GESTIÓN DE RIESGOS DEL SISTEMA",
-      `Se resumen hasta cinco de ${riesgos.length} riesgos, priorizando materializaciones y exposición. El listado completo permanece en la matriz institucional:`,
+      riesgosConDetalle.length
+        ? `Se resumen hasta cinco de ${riesgos.length} riesgos con detalle completo, priorizando materializaciones y exposición. El listado completo permanece en la matriz institucional:`
+        : `Se registraron ${riesgos.length} riesgos del sistema, pero el corte no contiene exposición, control clave ni acción de contingencia. Consulte la matriz del ciclo antes de concluir sobre su estado.`,
       ...resumenRiesgos,
       "",
       "# 6. CONCLUSIONES Y RECOMENDACIONES",

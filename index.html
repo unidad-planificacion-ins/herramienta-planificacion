@@ -10377,52 +10377,52 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       /indice de anexos|anexos/,
     ];
     const posiciones = patrones.map((patron) => encabezados.findIndex((encabezado) => patron.test(encabezado)));
-    const estructuraActualCompleta = !posiciones.some((posicion) => posicion < 0)
-      && !posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1]);
+    if (posiciones.some((posicion) => posicion < 0)
+      || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
+      return false;
+    }
 
-    if (estructuraActualCompleta) {
-      const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
-      if (/conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal)) {
-        const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
-        const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
-        if (inicioAnexos >= 0) {
-          const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
-          if (/ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos)) {
-            return true;
-          }
+    const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
+    if (!/conclusiones/.test(seccionFinal) || !/recomend/.test(seccionFinal)) return false;
+
+    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
+    const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
+    if (inicioAnexos < 0) return false;
+    const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
+    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos);
+  }
+
+  function cumpleCongruenciaInformeGerencial(texto, resumen) {
+    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
+    const promedioEsperado = resumen?.metricas_cumplimiento?.promedio_acotado_100;
+    if (promedioEsperado !== null && promedioEsperado !== undefined) {
+      const promedioDeclarado = textoNormalizado.match(
+        /(?:cumplimiento|avance)[^.\n]{0,90}?promedio[^.\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/i
+      );
+      if (promedioDeclarado) {
+        const valorDeclarado = Number(promedioDeclarado[1].replace(",", "."));
+        if (Number.isFinite(valorDeclarado)
+          && Math.abs(valorDeclarado - Number(promedioEsperado)) > 0.1) {
+          return false;
         }
       }
     }
 
-    const posicionInicioLegado = encabezados.findIndex((encabezado) =>
-      /datos generales|introduccion|alcance/.test(encabezado)
-    );
-    const posicionConclusionesLegado = encabezados.findIndex((encabezado) =>
-      /conclusiones|recomend/.test(encabezado)
-    );
-    const posicionAnexosLegado = encabezados.findIndex((encabezado) =>
-      /indice de anexos|anexos/.test(encabezado)
-    );
-    if (posicionInicioLegado < 0
-      || posicionConclusionesLegado <= posicionInicioLegado
-      || posicionAnexosLegado <= posicionConclusionesLegado) {
-      return false;
+    const totalEsperado = resumen?.metricas_cumplimiento?.total_registros_evaluados;
+    const finalizadasEsperadas = resumen?.semaforos?.finalizadas_100_anual;
+    if (Number.isFinite(Number(totalEsperado)) && Number.isFinite(Number(finalizadasEsperadas))
+      && Number(totalEsperado) > 0) {
+      const porcentajeEsperado = Number((Number(finalizadasEsperadas) / Number(totalEsperado) * 100).toFixed(1));
+      const frasesFinalizadas = textoNormalizado.match(
+        /(?:finalizadas|alcanzaron el 100%)[^.\n]{0,100}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
+      ) || [];
+      for (const frase of frasesFinalizadas) {
+        const valor = Number((frase.match(/(\d{1,3}(?:[.,]\d+)?)\s*%/) || [])[1]?.replace(",", "."));
+        if (Number.isFinite(valor) && Math.abs(valor - porcentajeEsperado) > 0.1) return false;
+      }
     }
 
-    const seccionFinalLegada = encabezados
-      .slice(posicionConclusionesLegado, posicionAnexosLegado)
-      .join(" ");
-    if (!/conclusiones/.test(seccionFinalLegada) || !/recomend/.test(seccionFinalLegada)) {
-      return false;
-    }
-
-    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
-    const inicioAnexosLegado = textoNormalizado.search(
-      /^(?:#\s*7\.|[*_]{1,2}\s*7\.)\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im
-    );
-    if (inicioAnexosLegado < 0) return false;
-    const contenidoAnexosLegado = textoNormalizado.slice(inicioAnexosLegado);
-    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexosLegado);
+    return true;
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -10441,6 +10441,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           ...row,
           semaforo_calculado: evalIrrev.semaforo,
           pct_anual_al_corte: evalIrrev.pctAnualAlCorte,
+          pct_cumplimiento_corte_acotado: evalIrrev.pctCorteAcotado,
         };
       }
 
@@ -10464,6 +10465,35 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       return Number.isFinite(num) ? num : 0;
     };
 
+    const tieneDatoEjecutadoAlCorte = (fila) => {
+      const actividadId = fila?.actividad_id ?? fila?.id;
+      const actividad = actMap.get(actividadId) || actMap.get(String(actividadId));
+      if (!actividad) {
+        return !["Sin registro", "Pendiente", "Sin programación al corte"].includes(fila?.semaforo_calculado)
+          && Number.isFinite(Number(fila?.pct_cumplimiento_corte_acotado));
+      }
+      const periodos = Array.from({ length: tCorte }, (_, indice) => indice + 1);
+      if (actividad.consolida_desde_productos) {
+        const productos = (productosCiclo || []).filter((producto) =>
+          String(producto.actividad_poa_id) === String(actividad.id)
+        );
+        const planCorte = productos.reduce((total, producto) =>
+          total + periodos.reduce((subtotal, trimestre) =>
+            subtotal + Number(producto[`prog_num_t${trimestre}`] || 0), 0), 0);
+        const tieneRealCorte = productos.some((producto) => periodos.some((trimestre) => {
+          const real = producto[`real_num_t${trimestre}`];
+          return real !== null && real !== undefined && real !== "";
+        }));
+        return planCorte > 0 && tieneRealCorte;
+      }
+      const planCorte = periodos.reduce((total, trimestre) =>
+        total + Number(actividad[`prog_t${trimestre}`] || 0), 0);
+      const tieneRealCorte = periodos.some((trimestre) => {
+        const real = actividad[`real_t${trimestre}`];
+        return real !== null && real !== undefined && real !== "";
+      });
+      return planCorte > 0 && tieneRealCorte;
+    };
     const tieneCoberturaEvaluacionCompleta = (fila) => {
       const actividadId = fila?.actividad_id ?? fila?.id;
       const actividad = actMap.get(actividadId) || actMap.get(String(actividadId));
@@ -10491,6 +10521,12 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         tieneCoberturaEvaluacionCompleta(fila),
       ])
     );
+    const datoEjecutadoPorActividad = new Map(
+      rowsNormalizadas.map((fila) => [
+        String(fila?.actividad_id ?? fila?.id ?? ""),
+        tieneDatoEjecutadoAlCorte(fila),
+      ])
+    );
     const validas = rowsNormalizadas.filter((r) =>
       r?.pct_cumplimiento_corte !== null
       && r?.pct_cumplimiento_corte !== undefined
@@ -10499,7 +10535,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       && Number.isFinite(Number(r.pct_cumplimiento_corte))
       && Number.isFinite(Number(r.pct_cumplimiento_corte_acotado))
       && !["Sin registro", "Pendiente", "Sin programación al corte"].includes(r?.semaforo_calculado)
-      && coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
+      && datoEjecutadoPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
     );
     const acotados = validas.map(extraerPctAcotado);
     const brutos = validas.map(extraerPctBruto);
@@ -11339,7 +11375,9 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
           : "";
         let recuperacionFinalizacion = false;
 
-        if (borradorLimpio.trim() && !cumpleEstructuraInformeGerencial(borradorLimpio)) {
+        if (borradorLimpio.trim()
+          && !(cumpleEstructuraInformeGerencial(borradorLimpio)
+            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado))) {
           recuperacionFinalizacion = true;
           const payloadFinalizacion = construirPayloadFinalizacionInforme(
             payloadTrimestre,
@@ -11354,7 +11392,8 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
 
         if (borradorLimpio.trim()) {
           editorInforme.value = borradorLimpio;
-          if (cumpleEstructuraInformeGerencial(borradorLimpio)) {
+          if (cumpleEstructuraInformeGerencial(borradorLimpio)
+            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)) {
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
               "exito",
@@ -11366,7 +11405,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
               "respaldo",
-              `La IA no pudo completar las secciones finales. Se generó el borrador de respaldo con conclusiones, recomendaciones y anexos.${avisoGuia ? ` ${avisoGuia}` : ""}`
+              `La IA devolvió una estructura o cifras incongruentes con el dashboard. Se generó el borrador de respaldo con datos verificados, conclusiones, recomendaciones y anexos.${avisoGuia ? ` ${avisoGuia}` : ""}`
             );
           }
         } else {

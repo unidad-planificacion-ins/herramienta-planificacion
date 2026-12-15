@@ -10377,18 +10377,52 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       /indice de anexos|anexos/,
     ];
     const posiciones = patrones.map((patron) => encabezados.findIndex((encabezado) => patron.test(encabezado)));
-    if (posiciones.some((posicion) => posicion < 0)
-      || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
+    const estructuraActualCompleta = !posiciones.some((posicion) => posicion < 0)
+      && !posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1]);
+
+    if (estructuraActualCompleta) {
+      const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
+      if (/conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal)) {
+        const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
+        const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
+        if (inicioAnexos >= 0) {
+          const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
+          if (/ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    const posicionInicioLegado = encabezados.findIndex((encabezado) =>
+      /datos generales|introduccion|alcance/.test(encabezado)
+    );
+    const posicionConclusionesLegado = encabezados.findIndex((encabezado) =>
+      /conclusiones|recomend/.test(encabezado)
+    );
+    const posicionAnexosLegado = encabezados.findIndex((encabezado) =>
+      /indice de anexos|anexos/.test(encabezado)
+    );
+    if (posicionInicioLegado < 0
+      || posicionConclusionesLegado <= posicionInicioLegado
+      || posicionAnexosLegado <= posicionConclusionesLegado) {
       return false;
     }
-    const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
-    if (!/conclusiones/.test(seccionFinal) || !/recomend/.test(seccionFinal)) return false;
+
+    const seccionFinalLegada = encabezados
+      .slice(posicionConclusionesLegado, posicionAnexosLegado)
+      .join(" ");
+    if (!/conclusiones/.test(seccionFinalLegada) || !/recomend/.test(seccionFinalLegada)) {
+      return false;
+    }
 
     const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
-    const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
-    if (inicioAnexos < 0) return false;
-    const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
-    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos);
+    const inicioAnexosLegado = textoNormalizado.search(
+      /^(?:#\s*7\.|[*_]{1,2}\s*7\.)\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im
+    );
+    if (inicioAnexosLegado < 0) return false;
+    const contenidoAnexosLegado = textoNormalizado.slice(inicioAnexosLegado);
+    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexosLegado);
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {

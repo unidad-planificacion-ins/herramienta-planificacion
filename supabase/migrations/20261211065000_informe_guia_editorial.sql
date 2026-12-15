@@ -40,6 +40,10 @@ Explica el contexto de cada hallazgo con período, meta, resultado, cobertura y 
 
 Formula conclusiones vinculadas a la evidencia y recomendaciones accionables. Distingue las decisiones que corresponden a las autoridades de las acciones del equipo técnico. Para cada iniciativa, indica el problema que atiende, la acción concreta, el responsable por función (si no está identificado, señala que debe asignarse), el plazo sugerido, el indicador de seguimiento, la evidencia esperada y las dependencias o riesgos relevantes. Prioriza por impacto, urgencia y factibilidad.
 
+El informe debe parecer una lectura gerencial analizada, no una lista de datos. Construye cada hallazgo con esta secuencia: evidencia verificable -> interpretación -> causa documentada o limitación -> consecuencia para el resultado institucional -> implicación de gestión -> decisión o acción requerida. Integra los hallazgos relacionados en párrafos de síntesis; no uses viñetas como sustituto del análisis.
+
+En el análisis operativo, explica qué significa el desempeño para la institución, qué brechas forman patrones, qué procesos podrían estar afectando el resultado y qué información falta para establecer una causa con mayor certeza. En riesgos, distingue exposición, controles existentes, materialización, contingencia y seguimiento. Cuando existan datos aplicables, vincula el análisis con trazabilidad documental, control interno, gestión de calidad, auditoría, mejora continua y prevención de soborno; no afirmes que existen controles o riesgos que no estén respaldados.
+
 Usa lenguaje claro y directo, evita repeticiones, generalidades y recomendaciones vagas como «dar seguimiento» sin especificar qué se revisará, cuándo y con qué indicador. Ajusta la extensión a la información disponible.
 
 Recomienda una visualización solo cuando facilite interpretar datos reales. No inventes cifras ni presentes gráficos sin fuente, período, unidades y cobertura claros. La gráfica solicitada para cada informe se insertará a partir de datos estructurados del sistema.

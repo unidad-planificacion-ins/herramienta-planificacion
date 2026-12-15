@@ -10309,7 +10309,7 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       .join("\n");
     const referenciasEstrategicas = marcoEstrategico.join("; ");
     return [
-      "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. La extensión y paginación pueden variar según la información disponible; no apliques un límite de palabras o páginas. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
+      "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS. Usa una extensión ejecutiva objetivo de 5 a 8 páginas, con 3 a 5 páginas de texto analítico y el resto correspondiente a anexos. Prioriza decisiones, causas y acciones de mejora; no hagas un inventario exhaustivo de datos.",
       "Usa títulos Markdown con # para los siete apartados principales, ## para subtítulos y ### solo si es indispensable. Presenta datos generales en una tabla compacta de dos columnas (Dato e Información), párrafos justificados y viñetas breves y alineadas.",
       "El corte es acumulativo desde el inicio del año: T1 enero-marzo; T2 enero-junio; T3 enero-septiembre; T4 enero-diciembre. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
       `1. DATOS GENERALES E INTRODUCCIÓN: institución, año, trimestre, período y fecha de elaboración; incorpora los títulos de las referencias normativas proporcionadas por MINSAL y una síntesis muy breve de su relación con el PAO (no copies extensamente las descripciones):\n${referenciasNormativas}\nIncluye aparte las referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. No inventes artículos, versiones ni afirmes certificación o cumplimiento jurídico.`,
@@ -10364,7 +10364,13 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
       return false;
     }
     const seccionFinal = encabezados.slice(posiciones[5], posiciones[6]).join(" ");
-    return /conclusiones/.test(seccionFinal) && /recomend/.test(seccionFinal);
+    if (!/conclusiones/.test(seccionFinal) || !/recomend/.test(seccionFinal)) return false;
+
+    const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
+    const inicioAnexos = textoNormalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
+    if (inicioAnexos < 0) return false;
+    const contenidoAnexos = textoNormalizado.slice(inicioAnexos);
+    return /ninguno seleccionado|no se seleccionaron|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+\S/im.test(contenidoAnexos);
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -11035,6 +11041,66 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
     return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
   }
 
+  function construirPayloadFinalizacionInforme(payloadTrimestre, borradorIncompleto) {
+    return {
+      ...payloadTrimestre,
+      resumenActualEditor: borradorIncompleto,
+      instrucciones_estructura: [
+        "FINALIZACIÓN OBLIGATORIA DEL INFORME GERENCIAL.",
+        "El borrador recibido quedó incompleto al final. Conserva todo el contenido anterior y completa exclusivamente las secciones finales.",
+        "Devuelve desde el encabezado '# 6. CONCLUSIONES Y RECOMENDACIONES' hasta el final, incluyendo '# 7. ÍNDICE DE ANEXOS'.",
+        "Incluye exactamente cuatro conclusiones y tres recomendaciones breves, priorizadas y sustentadas en los datos recibidos.",
+        "Lista únicamente los anexos seleccionados en el resumen estructurado y aclara que se imprimen/exportan por separado.",
+        "No repitas secciones anteriores, no inventes datos y no agregues texto fuera de las secciones 6 y 7.",
+        "Si el borrador ya contiene parte de las conclusiones, continúa desde el punto exacto sin duplicar contenido."
+      ].join("\n")
+    };
+  }
+
+  function extraerSeccionesFinalesInforme(texto) {
+    const normalizado = String(texto || "").replace(/\r\n/g, "\n").trim();
+    if (!normalizado) return "";
+
+    const inicioSeccion6 = normalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
+    if (inicioSeccion6 >= 0) return normalizado.slice(inicioSeccion6).trim();
+
+    const inicioSeccion7 = normalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
+    if (inicioSeccion7 >= 0) {
+      const contenidoSeccion6 = normalizado.slice(0, inicioSeccion7).trim();
+      if (!/conclusiones|recomendaciones?/i.test(contenidoSeccion6)) return "";
+      return `# 6. CONCLUSIONES Y RECOMENDACIONES\n\n${contenidoSeccion6}\n\n${normalizado.slice(inicioSeccion7).trim()}`;
+    }
+
+    if (/^(?:##\s*(?:CONCLUSIONES|RECOMENDACIONES)|(?:CONCLUSIÓN|RECOMENDACIÓN)\s*\d)/im.test(normalizado)) {
+      return normalizado;
+    }
+
+    return "";
+  }
+
+  function combinarBorradorConSeccionesFinales(borrador, continuacion) {
+    const borradorNormalizado = String(borrador || "").replace(/\r\n/g, "\n").trim();
+    const continuacionNormalizada = String(continuacion || "").replace(/\r\n/g, "\n").trim();
+    if (!borradorNormalizado || !continuacionNormalizada) return borradorNormalizado;
+
+    if (cumpleEstructuraInformeGerencial(continuacionNormalizada)) {
+      return continuacionNormalizada;
+    }
+
+    const inicioSeccion6 = borradorNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
+    const base = inicioSeccion6 >= 0
+      ? borradorNormalizado.slice(0, inicioSeccion6).trimEnd()
+      : borradorNormalizado;
+    const seccionesFinales = extraerSeccionesFinalesInforme(continuacionNormalizada);
+
+    if (!seccionesFinales) return borradorNormalizado;
+    if (/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im.test(seccionesFinales)) {
+      return `${base}\n\n${seccionesFinales}`.trim();
+    }
+
+    return `${base}\n\n# 6. CONCLUSIONES Y RECOMENDACIONES\n\n${seccionesFinales}`.trim();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const btnIA = document.getElementById("btn-redactar-ia");
     const selectTrimestre = document.getElementById("inf-trimestre");
@@ -11207,22 +11273,39 @@ Recomienda una visualización solo cuando facilite interpretar datos reales. No 
         };
 
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-        const borradorLimpio = typeof borradorIA === "string"
+        let borradorLimpio = typeof borradorIA === "string"
           ? limpiarTextoAntesDeSeccion1(borradorIA)
           : "";
+        let recuperacionFinalizacion = false;
+
+        if (borradorLimpio.trim() && !cumpleEstructuraInformeGerencial(borradorLimpio)) {
+          recuperacionFinalizacion = true;
+          const payloadFinalizacion = construirPayloadFinalizacionInforme(
+            payloadTrimestre,
+            borradorLimpio
+          );
+          const continuacionIA = await llamarAsistentePoaIA(payloadFinalizacion);
+          borradorLimpio = combinarBorradorConSeccionesFinales(
+            borradorLimpio,
+            typeof continuacionIA === "string" ? continuacionIA : ""
+          );
+        }
+
         if (borradorLimpio.trim()) {
           editorInforme.value = borradorLimpio;
           if (cumpleEstructuraInformeGerencial(borradorLimpio)) {
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
               "exito",
-              `Informe redactado con IA.${avisoGuia ? ` ${avisoGuia}` : ""}`
+              `Informe redactado con IA.${recuperacionFinalizacion ? " Se completaron las secciones finales." : ""}${avisoGuia ? ` ${avisoGuia}` : ""}`
             );
           } else {
+            const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
+            editorInforme.value = borradorEstandarizado;
             const avisoGuia = obtenerAvisoGuiaBaseEditorial();
             mostrarEstadoInformeIA(
-              "revision",
-              `La IA generó el informe con variaciones de estructura; se conservó para revisión y descarga.${avisoGuia ? ` ${avisoGuia}` : ""}`
+              "respaldo",
+              `La IA no pudo completar las secciones finales. Se generó el borrador de respaldo con conclusiones, recomendaciones y anexos.${avisoGuia ? ` ${avisoGuia}` : ""}`
             );
           }
         } else {

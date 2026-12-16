@@ -2526,10 +2526,8 @@ function esReferenteEnEjecucion() {
     function puedeEditarUnidad(unidadId) {
       if (esSoloLectura()) return false;
       if (!esOperativoReferente()) return true;
-      return Boolean(
-        currentProfile?.unidad_id &&
-        String(unidadId) === String(currentProfile.unidad_id)
-      );
+      return obtenerUnidadesAccesiblesPorPerfil()
+        .some(unidad => String(unidad.id) === String(unidadId));
     }
 
     function puedeEditarActividad(actividadId) {
@@ -2601,8 +2599,8 @@ function esReferenteEnEjecucion() {
         const cantidadHijas = Math.max(0, obtenerUnidadesAccesiblesPorPerfil().length - 1);
         if (badgeCtx) {
           badgeCtx.textContent = cantidadHijas > 0
-            ? `Vista consolidada: ${unidadNombre} + ${cantidadHijas} unidad${cantidadHijas === 1 ? '' : 'es'} hija${cantidadHijas === 1 ? '' : 's'}`
-            : `Vista filtrada: ${unidadNombre}`;
+            ? `Gestión de estructura: ${unidadNombre} + ${cantidadHijas} unidad${cantidadHijas === 1 ? '' : 'es'} hija${cantidadHijas === 1 ? '' : 's'}`
+            : `Gestión de unidad: ${unidadNombre}`;
           badgeCtx.classList.remove('hidden');
         }
       } else if (rol === 'gerencial_direccion' || rol === 'auditor_minsal') {
@@ -2960,9 +2958,7 @@ function esReferenteEnEjecucion() {
       const unitOptsAccesibles = unidadesAccesibles
         .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
       const etiquetaTodasUnidades = esOperativoReferente() ? 'Todas las unidades de mi estructura' : 'Todas las Unidades INS';
-      const unidadesEditables = esOperativoReferente()
-        ? unidadesList.filter(u => String(u.id) === String(currentProfile?.unidad_id))
-        : unidadesList;
+      const unidadesEditables = unidadesAccesibles;
       const unitOptsEditables = unidadesEditables
         .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
       document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">${escapeHtml(etiquetaTodasUnidades)}</option>` + unitOptsAccesibles;
@@ -2978,7 +2974,7 @@ function esReferenteEnEjecucion() {
           const el = document.getElementById(selId);
           if (el) {
             el.value = currentProfile.unidad_id;
-            el.disabled = true;
+            el.disabled = false;
           }
         });
       }
@@ -4441,10 +4437,8 @@ function esReferenteEnEjecucion() {
       if (unidadSel) {
         if (typeof esOperativoReferente === 'function' && esOperativoReferente() && currentProfile?.unidad_id) {
           unidadSel.value = currentProfile.unidad_id;
-          unidadSel.disabled = true;
-        } else {
-          unidadSel.disabled = false;
         }
+        unidadSel.disabled = false;
       }
       actualizarDatalistResponsables();
 
@@ -4457,7 +4451,7 @@ function esReferenteEnEjecucion() {
       const act = actividadesCache.find(x => x.id === actId);
       if (!act) return;
       if (!puedeEditarUnidad(act.unidad_ins_id)) {
-        alert('Puedes consultar las actividades de las unidades hijas, pero solo editar las de tu unidad asignada.');
+        alert('No tienes permiso para gestionar actividades fuera de tu estructura autorizada.');
         return;
       }
 
@@ -4484,6 +4478,7 @@ function esReferenteEnEjecucion() {
       }
 
       document.getElementById('act-unidad').value = act.unidad_ins_id || '';
+      document.getElementById('act-unidad').disabled = false;
       actualizarDatalistResponsables();
       document.getElementById('act-responsable').value = act.responsable_nombre || '';
       document.getElementById('act-responsable').dispatchEvent(new Event('input'));
@@ -4511,7 +4506,7 @@ function esReferenteEnEjecucion() {
     async function eliminarActividadPOA(actId) {
       const act = actividadesCache.find(x => x.id === actId);
       if (!act || !puedeEditarUnidad(act.unidad_ins_id)) {
-        alert('Solo puedes eliminar actividades de tu unidad asignada.');
+        alert('Solo puedes eliminar actividades dentro de tu estructura autorizada.');
         return;
       }
       const nombreCorto = act ? act.actividad.substring(0, 90) : 'esta actividad';
@@ -4563,13 +4558,13 @@ function esReferenteEnEjecucion() {
       };
 
       if (!puedeEditarUnidad(payload.unidad_ins_id)) {
-        alert('Solo puedes crear o editar actividades de tu unidad asignada.');
+        alert('Solo puedes crear o editar actividades dentro de tu estructura autorizada.');
         return;
       }
       if (editId) {
         const actividadExistente = actividadesCache.find(actividad => String(actividad.id) === String(editId));
         if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
-          alert('Solo puedes editar actividades existentes de tu unidad asignada.');
+          alert('Solo puedes editar actividades existentes dentro de tu estructura autorizada.');
           return;
         }
       }
@@ -5168,7 +5163,7 @@ function esReferenteEnEjecucion() {
 
     document.getElementById('btn-guardar-directo').addEventListener('click', async () => {
       if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes registrar avances para actividades de tu unidad asignada.');
+        alert('Solo puedes registrar avances para actividades dentro de tu estructura autorizada.');
         return;
       }
       const parseNullable = (val) => val === '' ? null : parseFloat(val);
@@ -5246,7 +5241,7 @@ function esReferenteEnEjecucion() {
     document.getElementById('form-nuevo-producto').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes agregar entregables a actividades de tu unidad asignada.');
+        alert('Solo puedes agregar entregables a actividades dentro de tu estructura autorizada.');
         return;
       }
       const { error } = await sb.from('productos_poa').insert({
@@ -5269,7 +5264,7 @@ function esReferenteEnEjecucion() {
 
     async function guardarProductoHijo(prodId) {
       if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes editar entregables de actividades de tu unidad asignada.');
+        alert('Solo puedes editar entregables de actividades dentro de tu estructura autorizada.');
         return;
       }
       const pVal = (id) => {
@@ -5300,7 +5295,7 @@ function esReferenteEnEjecucion() {
 
     async function eliminarProductoHijo(prodId) {
       if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes eliminar entregables de actividades de tu unidad asignada.');
+        alert('Solo puedes eliminar entregables de actividades dentro de tu estructura autorizada.');
         return;
       }
       if (!confirm('¿Estás seguro de eliminar este producto/temática de la actividad?')) return;
@@ -6088,7 +6083,7 @@ function esReferenteEnEjecucion() {
 
       if (!actId) return alert('Por favor selecciona una actividad PAO válida.');
       if (!actObj || !puedeEditarUnidad(actObj.unidad_ins_id)) {
-        return alert('Puedes consultar evidencias de las unidades hijas, pero solo registrar o editar las de tu unidad asignada.');
+        return alert('Solo puedes gestionar evidencias de actividades dentro de tu estructura autorizada.');
       }
       if (editId) {
         const evidenciaExistente = evidenciasCache.find(evidencia => String(evidencia.id) === String(editId));
@@ -6096,7 +6091,7 @@ function esReferenteEnEjecucion() {
           String(actividad.id) === String(evidenciaExistente?.actividad_poa_id)
         );
         if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
-          return alert('Solo puedes editar evidencias existentes de actividades de tu unidad asignada.');
+          return alert('Solo puedes editar evidencias existentes dentro de tu estructura autorizada.');
         }
       }
       if (urlExterna && !urlExternaNormalizada) {
@@ -6180,7 +6175,7 @@ function esReferenteEnEjecucion() {
       if (!ev) return;
       const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
       if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
-        alert('Solo puedes editar evidencias de actividades de tu unidad asignada.');
+        alert('Solo puedes editar evidencias de actividades dentro de tu estructura autorizada.');
         return;
       }
 
@@ -6220,7 +6215,7 @@ function esReferenteEnEjecucion() {
 
     function prepararNuevaEvidencia(actividadId = null) {
       if (actividadId && !puedeEditarActividad(actividadId)) {
-        alert('Solo puedes registrar evidencias para actividades de tu unidad asignada.');
+        alert('Solo puedes registrar evidencias para actividades dentro de tu estructura autorizada.');
         return;
       }
       cancelarEdicionEvidencia();
@@ -6261,7 +6256,7 @@ function esReferenteEnEjecucion() {
       if (!ev) return;
       const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
       if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
-        alert('Solo puedes eliminar evidencias de actividades de tu unidad asignada.');
+        alert('Solo puedes eliminar evidencias de actividades dentro de tu estructura autorizada.');
         return;
       }
       if (!confirm(`¿Estás seguro de eliminar el registro "${ev.titulo}"?\n\nEsta acción borrará también el archivo físico adjunto en el Bucket INS y no se puede deshacer.`)) return;
@@ -6616,10 +6611,8 @@ function esReferenteEnEjecucion() {
       if (rkUnidad) {
         if (esOperativoReferente() && currentProfile?.unidad_id) {
           rkUnidad.value = currentProfile.unidad_id;
-          rkUnidad.disabled = true;
-        } else {
-          rkUnidad.disabled = false;
         }
+        rkUnidad.disabled = false;
       }
       document.getElementById('modal-riesgo').classList.remove('hidden');
       window.renderIconsSafe();
@@ -6629,7 +6622,7 @@ function esReferenteEnEjecucion() {
       const r = riesgosCache.find(x => String(x.id) === String(riesgoId));
       if (!r) return;
       if (!puedeEditarUnidad(r.unidad_ins_id)) {
-        alert('Puedes consultar los riesgos de las unidades hijas, pero solo editar los de tu unidad asignada.');
+        alert('No tienes permiso para gestionar riesgos fuera de tu estructura autorizada.');
         return;
       }
 
@@ -6643,7 +6636,7 @@ function esReferenteEnEjecucion() {
       const rkUnidad = document.getElementById('rk-unidad');
       if (rkUnidad) {
         rkUnidad.value = r.unidad_ins_id || '';
-        rkUnidad.disabled = Boolean(esOperativoReferente() && currentProfile?.unidad_id);
+        rkUnidad.disabled = false;
       }
       document.getElementById('rk-proceso').value = r.nombre_proceso || '';
       const tipoRiesgo = r.tipo_riesgo || 'operativo';
@@ -6669,7 +6662,7 @@ function esReferenteEnEjecucion() {
     async function eliminarRiesgo(riesgoId) {
       const r = riesgosCache.find(x => String(x.id) === String(riesgoId));
       if (!r || !puedeEditarUnidad(r.unidad_ins_id)) {
-        alert('Solo puedes eliminar riesgos de tu unidad asignada.');
+        alert('Solo puedes eliminar riesgos dentro de tu estructura autorizada.');
         return;
       }
       const descCorta = r?.descripcion_riesgo ? r.descripcion_riesgo.substring(0, 90) : 'este riesgo';
@@ -7124,13 +7117,13 @@ function esReferenteEnEjecucion() {
       };
 
       if (!puedeEditarUnidad(payload.unidad_ins_id)) {
-        alert('Solo puedes crear o editar riesgos de tu unidad asignada.');
+        alert('Solo puedes crear o editar riesgos dentro de tu estructura autorizada.');
         return;
       }
       if (editId) {
         const riesgoExistente = riesgosCache.find(riesgo => String(riesgo.id) === String(editId));
         if (!riesgoExistente || !puedeEditarUnidad(riesgoExistente.unidad_ins_id)) {
-          alert('Solo puedes editar riesgos existentes de tu unidad asignada.');
+          alert('Solo puedes editar riesgos existentes dentro de tu estructura autorizada.');
           return;
         }
       }
@@ -7320,7 +7313,7 @@ function esReferenteEnEjecucion() {
     async function toggleRiesgoMat(id, trim, val) {
       const riesgoActual = riesgosCache.find(r => String(r.id) === String(id));
       if (!riesgoActual || !puedeEditarUnidad(riesgoActual.unidad_ins_id)) {
-        alert('Solo puedes actualizar riesgos de tu unidad asignada.');
+        alert('Solo puedes actualizar riesgos dentro de tu estructura autorizada.');
         renderizarTablaRiesgos();
         return;
       }
@@ -7356,7 +7349,7 @@ function esReferenteEnEjecucion() {
         return;
       }
       if (!puedeEditarUnidad(riesgo.unidad_ins_id)) {
-        alert('Solo puedes registrar acciones en riesgos de tu unidad asignada.');
+        alert('Solo puedes registrar acciones en riesgos dentro de tu estructura autorizada.');
         renderizarTablaRiesgos();
         return;
       }
@@ -7395,7 +7388,7 @@ function esReferenteEnEjecucion() {
     function abrirEvidenciaRiesgo(id) {
       const riesgo = riesgosCache.find(r => r.id === id);
       if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
-      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes gestionar evidencias de riesgos de tu unidad asignada.');
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes gestionar evidencias de riesgos dentro de tu estructura autorizada.');
       if (!riesgoSeMaterializo(riesgo)) {
         return alert('Marca al menos un trimestre como materializado antes de gestionar evidencias.');
       }
@@ -7431,7 +7424,7 @@ function esReferenteEnEjecucion() {
       const riesgoId = document.getElementById('rk-evidencia-id').value;
       const riesgo = riesgosCache.find(r => r.id === riesgoId);
       if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
-      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes eliminar evidencias de riesgos de tu unidad asignada.');
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes eliminar evidencias de riesgos dentro de tu estructura autorizada.');
       if (!riesgoSeMaterializo(riesgo)) {
         return alert('Marca al menos un trimestre como materializado antes de eliminar evidencias.');
       }
@@ -7482,7 +7475,7 @@ function esReferenteEnEjecucion() {
       if (!riesgo) return alert('No se encontró el riesgo al que se asociará la evidencia.');
       if (!puedeEditarUnidad(riesgo.unidad_ins_id)) {
         cerrarModal('modal-evidencia-riesgo');
-        return alert('Solo puedes gestionar evidencias de riesgos de tu unidad asignada.');
+        return alert('Solo puedes gestionar evidencias de riesgos dentro de tu estructura autorizada.');
       }
       if (!riesgoSeMaterializo(riesgo)) {
         cerrarModal('modal-evidencia-riesgo');

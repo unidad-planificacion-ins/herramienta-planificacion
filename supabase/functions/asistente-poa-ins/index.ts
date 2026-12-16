@@ -58,6 +58,59 @@ function construirMensajes(payload: Record<string, unknown>) {
   ];
 }
 
+function construirMensajesActividad(tipo: string, payload: Record<string, unknown>) {
+  const instruccionesPorTipo: Record<string, string> = {
+    actividad:
+      "Mejora la redacción de la actividad en español con enfoque MINSAL y criterios SMART. "
+      + "Conserva el sentido y los datos del borrador; no inventes fechas, metas ni resultados. "
+      + "Devuelve únicamente la redacción final, sin comillas ni explicación.",
+    indicador:
+      "Propón un único indicador de medición en español, pertinente al producto y a la actividad. "
+      + "Debe ser claro, medible y verificable; no inventes valores de línea base ni metas. "
+      + "Devuelve únicamente el texto del indicador, sin comillas ni explicación.",
+    supuestos:
+      "Sugiere o mejora supuestos externos en español para la actividad. "
+      + "Formula condiciones habilitantes ajenas al control directo del equipo, pertinentes y no financieras. "
+      + "Conserva lo útil del borrador, no inventes hechos y devuelve únicamente el texto final.",
+    foda_came:
+      "Procesa la solicitud FODA-CAME en español usando exclusivamente los datos recibidos. "
+      + "Sigue las instrucciones incluidas en el contenido sin omitir sus restricciones. "
+      + "Devuelve únicamente un objeto JSON válido, sin bloques Markdown ni texto adicional."
+  };
+  const instruccion = instruccionesPorTipo[tipo];
+  if (!instruccion) {
+    throw new Error("Tipo de solicitud de IA no reconocido");
+  }
+
+  const contenido = tipo === "actividad"
+    ? { borrador: payload.borrador, contexto: payload.contexto }
+    : tipo === "indicador"
+      ? {
+        descripcionActividad: payload.descripcionActividad,
+        contexto: payload.contexto
+      }
+      : tipo === "supuestos"
+        ? {
+          enfoque: payload.enfoque,
+          borrador: payload.borrador,
+          descripcionActividad: payload.descripcionActividad,
+          contexto: payload.contexto
+        }
+        : payload.borrador;
+
+  return [
+    {
+      role: "system",
+      content: "Eres el asistente de planificación institucional del Instituto Nacional de Salud (INS). "
+        + instruccion
+    },
+    {
+      role: "user",
+      content: `Solicitud (${tipo}):\n${serializarPayload(contenido)}`
+    }
+  ];
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -69,15 +122,39 @@ Deno.serve(async (request: Request) => {
 
   try {
     const body = await request.json();
-    if (body?.accion !== "informe_gerencial_trimestral") {
+    const accion = body?.accion;
+    const tipo = body?.tipo;
+    if (accion !== "informe_gerencial_trimestral"
+      && !["actividad", "indicador", "supuestos", "foda_came"].includes(tipo)) {
       return jsonResponse({ error: "Acción no reconocida" }, 400);
     }
 
-    const payload = body?.payload;
-    if (!payload || typeof payload !== "object") {
+    if (accion === "informe_gerencial_trimestral"
+      && (!body?.payload || typeof body.payload !== "object" || Array.isArray(body.payload))) {
       return jsonResponse({ error: "El payload del informe es obligatorio" }, 400);
     }
 
+    if (accion !== "informe_gerencial_trimestral") {
+      const campoRequerido = tipo === "indicador"
+        ? body.descripcionActividad
+        : tipo === "supuestos"
+          ? body.descripcionActividad || body.borrador
+          : body.borrador;
+      if (typeof campoRequerido !== "string" || !campoRequerido.trim()) {
+        const error = tipo === "actividad"
+          ? "El borrador de la actividad es obligatorio"
+          : tipo === "indicador"
+            ? "La descripción de la actividad es obligatoria"
+            : tipo === "supuestos"
+              ? "La descripción de la actividad o el borrador es obligatorio"
+              : "El contenido de la solicitud FODA-CAME es obligatorio";
+        return jsonResponse({ error }, 400);
+      }
+    }
+
+    const messages = accion === "informe_gerencial_trimestral"
+      ? construirMensajes(body.payload)
+      : construirMensajesActividad(tipo, body);
     const apiKey = Deno.env.get("DEEPSEEK_API_KEY");
     if (!apiKey) {
       return jsonResponse({ error: "Falta el secreto DEEPSEEK_API_KEY" }, 500);
@@ -91,7 +168,7 @@ Deno.serve(async (request: Request) => {
       },
       body: JSON.stringify({
         model: DEEPSEEK_MODEL,
-        messages: construirMensajes(payload),
+        messages,
         temperature: 0.2,
         max_tokens: 12000,
         stream: false,

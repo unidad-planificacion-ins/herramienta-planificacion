@@ -2489,11 +2489,60 @@ function esReferenteEnEjecucion() {
       return getRolActual() === 'auditor_minsal';
     }
 
+    function obtenerUnidadesAccesiblesPorPerfil() {
+      if (!esOperativoReferente()) return [...unidadesList];
+      if (!currentProfile?.unidad_id) return [];
+
+      const ids = obtenerIdsUnidadYDescendientes(currentProfile.unidad_id);
+      return unidadesList.filter(unidad => ids.has(String(unidad.id)));
+    }
+
+    function obtenerIdsUnidadYDescendientes(unidadId) {
+      if (!unidadId) return new Set();
+      const ids = new Set([String(unidadId)]);
+      const hijasPorId = new Map();
+      unidadesList.forEach(unidad => {
+        const padreId = unidad.unidad_padre_id || unidad.parent_id;
+        if (!padreId) return;
+        const clave = String(padreId);
+        if (!hijasPorId.has(clave)) hijasPorId.set(clave, []);
+        hijasPorId.get(clave).push(String(unidad.id));
+      });
+
+      let cambio = true;
+      while (cambio) {
+        cambio = false;
+        [...ids].forEach(id => {
+          (hijasPorId.get(id) || []).forEach(hijaId => {
+            if (ids.has(hijaId)) return;
+            ids.add(hijaId);
+            cambio = true;
+          });
+        });
+      }
+      return ids;
+    }
+
+    function puedeEditarUnidad(unidadId) {
+      if (esSoloLectura()) return false;
+      if (!esOperativoReferente()) return true;
+      return Boolean(
+        currentProfile?.unidad_id &&
+        String(unidadId) === String(currentProfile.unidad_id)
+      );
+    }
+
+    function puedeEditarActividad(actividadId) {
+      const actividad = actividadesCache.find(item => String(item.id) === String(actividadId));
+      return Boolean(actividad && puedeEditarUnidad(actividad.unidad_ins_id));
+    }
+
     function aplicarScopeRolActividades(lista) {
       const rol = getRolActual();
       let res = [...(lista || [])];
-      if (rol === 'operativo_referente' && currentProfile?.unidad_id) {
-        res = res.filter(a => a.unidad_ins_id === currentProfile.unidad_id);
+      if (rol === 'operativo_referente') {
+        const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(unidad => String(unidad.id)));
+        res = res.filter(a => idsAccesibles.has(String(a.unidad_ins_id)));
       } else if (rol === 'auditor_minsal') {
         res = res.filter(a => Boolean(a.pasa_poi));
       }
@@ -2549,8 +2598,11 @@ function esReferenteEnEjecucion() {
         if (navConsultas) navConsultas.classList.add('hidden');
 
         const unidadNombre = currentProfile?.unidades_ins?.nombre || 'Mi Unidad INS';
+        const cantidadHijas = Math.max(0, obtenerUnidadesAccesiblesPorPerfil().length - 1);
         if (badgeCtx) {
-          badgeCtx.textContent = `Vista filtrada: ${unidadNombre}`;
+          badgeCtx.textContent = cantidadHijas > 0
+            ? `Vista consolidada: ${unidadNombre} + ${cantidadHijas} unidad${cantidadHijas === 1 ? '' : 'es'} hija${cantidadHijas === 1 ? '' : 's'}`
+            : `Vista filtrada: ${unidadNombre}`;
           badgeCtx.classList.remove('hidden');
         }
       } else if (rol === 'gerencial_direccion' || rol === 'auditor_minsal') {
@@ -2904,17 +2956,25 @@ function esReferenteEnEjecucion() {
         reloadAllCycleData();
       });
 
-      const unitOpts = unidadesList.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
-      document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">Todas las Unidades INS</option>` + unitOpts;
-      document.getElementById('cubo-filtro-unidad').innerHTML = `<option value="ALL">Todas las Unidades (Consolidado)</option>` + unitOpts;
-      document.getElementById('act-unidad').innerHTML = unitOpts;
-      document.getElementById('rk-unidad').innerHTML = unitOpts;
-      document.getElementById('ref-unidad').innerHTML = unitOpts;
+      const unidadesAccesibles = obtenerUnidadesAccesiblesPorPerfil();
+      const unitOptsAccesibles = unidadesAccesibles
+        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
+      const etiquetaTodasUnidades = esOperativoReferente() ? 'Todas las unidades de mi estructura' : 'Todas las Unidades INS';
+      const unidadesEditables = esOperativoReferente()
+        ? unidadesList.filter(u => String(u.id) === String(currentProfile?.unidad_id))
+        : unidadesList;
+      const unitOptsEditables = unidadesEditables
+        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
+      document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">${escapeHtml(etiquetaTodasUnidades)}</option>` + unitOptsAccesibles;
+      document.getElementById('cubo-filtro-unidad').innerHTML = `<option value="ALL">${esOperativoReferente() ? 'Toda mi estructura' : 'Todas las Unidades (Consolidado)'}</option>` + unitOptsAccesibles;
+      document.getElementById('act-unidad').innerHTML = unitOptsEditables;
+      document.getElementById('rk-unidad').innerHTML = unitOptsEditables;
+      document.getElementById('ref-unidad').innerHTML = unitOptsEditables;
 
       inicializarMultiSelectUnidadesDash();
 
       if (esOperativoReferente() && currentProfile?.unidad_id) {
-        ['filtro-ev-unidad', 'act-unidad', 'rk-unidad'].forEach(selId => {
+        ['act-unidad', 'rk-unidad'].forEach(selId => {
           const el = document.getElementById(selId);
           if (el) {
             el.value = currentProfile.unidad_id;
@@ -3108,7 +3168,6 @@ function esReferenteEnEjecucion() {
 
     function toggleDashUnidadDropdown(event) {
       if (event) event.stopPropagation();
-      if (esOperativoReferente() && currentProfile?.unidad_id) return;
       const panel = document.getElementById('dash-unidad-dropdown-panel');
       const corteMenu = document.getElementById('corte-dropdown-menu');
       if (corteMenu) corteMenu.classList.add('hidden');
@@ -3236,15 +3295,15 @@ function esReferenteEnEjecucion() {
     function inicializarMultiSelectUnidadesDash() {
       dashBloquesJerarquicos = construirBloquesJerarquicosUnidades(unidadesList);
 
-      if (esOperativoReferente() && currentProfile?.unidad_id) {
-        selectedDashUnitIds = new Set([currentProfile.unidad_id]);
+      if (esOperativoReferente()) {
+        selectedDashUnitIds = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
         const btn = document.getElementById('btn-dash-unidad-multiselect');
         if (btn) {
-          btn.disabled = true;
-          btn.classList.add('opacity-75', 'cursor-not-allowed');
+          btn.disabled = false;
+          btn.classList.remove('opacity-75', 'cursor-not-allowed');
         }
       } else {
-        selectedDashUnitIds = new Set(unidadesList.map(u => u.id));
+        selectedDashUnitIds = new Set(unidadesList.map(u => String(u.id)));
       }
 
       renderArbolUnidadesDash();
@@ -3256,89 +3315,75 @@ function esReferenteEnEjecucion() {
       if (!container) return;
 
       const q = (filtroTexto || '').toLowerCase().trim();
-      let htmlBloques = '';
+      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
+      const unidadPorId = new Map(unidadesList.map(unidad => [String(unidad.id), unidad]));
+      const padrePorId = new Map();
+      const hijasPorId = new Map();
+      dashBloquesJerarquicos.forEach(bloque => {
+        const padreId = String(bloque.padre.id);
+        hijasPorId.set(padreId, (bloque.hijas || []).map(hija => String(hija.id)));
+        (bloque.hijas || []).forEach(hija => padrePorId.set(String(hija.id), padreId));
+      });
 
-      dashBloquesJerarquicos.forEach((bloque, idx) => {
-        const p = bloque.padre;
-        const hijas = bloque.hijas || [];
-        const idsBloque = [p.id, ...hijas.map(h => h.id)];
+      const renderUnidad = (unidadId, nivel = 0) => {
+        const unidad = unidadPorId.get(unidadId);
+        if (!unidad || !idsAccesibles.has(unidadId)) return '';
 
-        const matchPadre = !q || (p.nombre || '').toLowerCase().includes(q) || (p.siglas || '').toLowerCase().includes(q);
-        const hijasVisibles = q
-          ? hijas.filter(h => matchPadre || (h.nombre || '').toLowerCase().includes(q) || (h.siglas || '').toLowerCase().includes(q))
-          : hijas;
+        const hijas = (hijasPorId.get(unidadId) || [])
+          .filter(id => idsAccesibles.has(id));
+        const htmlHijas = hijas.map(id => renderUnidad(id, nivel + 1)).join('');
+        const coincide = !q ||
+          (unidad.nombre || '').toLowerCase().includes(q) ||
+          (unidad.siglas || '').toLowerCase().includes(q);
+        if (!coincide && !htmlHijas) return '';
 
-        if (!matchPadre && hijasVisibles.length === 0) return;
+        const idsBloque = [...obtenerIdsUnidadYDescendientes(unidadId)]
+          .filter(id => idsAccesibles.has(id));
+        const seleccionados = idsBloque.filter(id => selectedDashUnitIds.has(id)).length;
+        const todoSeleccionado = idsBloque.length > 0 && seleccionados === idsBloque.length;
+        const algunoSeleccionado = seleccionados > 0 && !todoSeleccionado;
+        const checked = selectedDashUnitIds.has(unidadId);
+        const checkboxColor = nivel === 0 ? 'text-sky-700 focus:ring-sky-600' : 'text-indigo-600 focus:ring-indigo-500';
 
-        const seleccionadosEnBloque = idsBloque.filter(id => selectedDashUnitIds.has(id)).length;
-        const todoBloqueSeleccionado = idsBloque.length > 0 && seleccionadosEnBloque === idsBloque.length;
-        const algunoBloqueSeleccionado = seleccionadosEnBloque > 0 && !todoBloqueSeleccionado;
-
-        const padreChecked = selectedDashUnitIds.has(p.id);
-
-        htmlBloques += `
-          <div class="py-2 px-1.5 rounded-lg hover:bg-slate-50/70 transition" data-bloque-idx="${idx}">
-            <!-- Cabecera de Bloque Padre + Atajo Seleccionar Todo el Bloque -->
-            <div class="flex items-start justify-between gap-2 mb-1">
-              <div class="flex items-center gap-1.5">
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-900 text-white font-bold text-[9px] uppercase tracking-wider">
-                  Unidad Padre
-                </span>
-                ${hijas.length > 0 ? `<span class="text-[10px] text-slate-400 font-medium">(${hijas.length} oficina${hijas.length > 1 ? 's' : ''})</span>` : ''}
-              </div>
-              ${hijas.length > 0 ? `
-                <button type="button" onclick="${escapeHtml(`toggleBloqueCompletoDash(${JSON.stringify(p.id)})`)}"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded border transition shrink-0 ${todoBloqueSeleccionado ? 'bg-sky-700 text-white border-sky-700' : (algunoBloqueSeleccionado ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-200')}">
-                  ${todoBloqueSeleccionado ? '✓ Bloque completo' : 'Seleccionar todo el bloque'}
+        return `
+          <div class="py-1.5 ${nivel > 0 ? 'ml-3 pl-2.5 border-l-2 border-slate-200' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer flex-1 ${checked ? 'bg-sky-50/80 border border-sky-200/80' : 'hover:bg-slate-100/80 border border-transparent'} transition">
+                <input type="checkbox" value="${escapeHtml(unidadId)}" ${checked ? 'checked' : ''}
+                  onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(unidadId)}, this.checked)`)}"
+                  class="mt-0.5 rounded border-slate-300 ${checkboxColor} cursor-pointer" />
+                <div class="leading-snug flex-1">
+                  <div class="${nivel === 0 ? 'font-bold' : 'font-medium'} text-slate-900">${escapeHtml(unidad.nombre)}</div>
+                  <div class="text-[10px] ${hijas.length ? 'text-sky-700' : 'text-slate-500'} font-medium">
+                    ${hijas.length ? 'Unidad Padre' : (nivel > 0 ? 'Unidad subordinada' : 'Unidad')}
+                  </div>
+                </div>
+              </label>
+              ${hijas.length ? `
+                <button type="button" onclick="${escapeHtml(`toggleBloqueCompletoDash(${JSON.stringify(unidadId)})`)}"
+                  class="text-[10px] font-bold px-2 py-1 rounded border transition shrink-0 ${todoSeleccionado ? 'bg-sky-700 text-white border-sky-700' : (algunoSeleccionado ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-200')}">
+                  ${todoSeleccionado ? '✓ Estructura completa' : 'Seleccionar estructura'}
                 </button>
               ` : ''}
             </div>
-
-            <!-- Fila 1: Actividades propias de la Unidad Padre -->
-            <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer ${padreChecked ? 'bg-sky-50/80 border border-sky-200/80' : 'hover:bg-slate-100/80 border border-transparent'} transition">
-              <input type="checkbox" value="${escapeHtml(p.id)}" ${padreChecked ? 'checked' : ''}
-                onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(p.id)}, this.checked)`)}"
-                class="mt-0.5 rounded border-slate-300 text-sky-700 focus:ring-sky-600 cursor-pointer" />
-              <div class="leading-snug flex-1">
-                <div class="font-bold text-slate-900">${escapeHtml(p.nombre)}</div>
-                <div class="text-[10px] text-sky-700 font-medium">Actividades propias de la Unidad Padre</div>
-              </div>
-            </label>
-
-            <!-- Filas Subordinadas: Oficinas dependientes -->
-            ${hijasVisibles.length > 0 ? `
-              <div class="mt-1 ml-3 pl-2.5 border-l-2 border-slate-200 space-y-1">
-                ${hijasVisibles.map(h => {
-                  const hChecked = selectedDashUnitIds.has(h.id);
-                  return `
-                    <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer ${hChecked ? 'bg-indigo-50/70 border border-indigo-200/70' : 'hover:bg-slate-100/80 border border-transparent'} transition">
-                      <input type="checkbox" value="${escapeHtml(h.id)}" ${hChecked ? 'checked' : ''}
-                        onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(h.id)}, this.checked)`)}"
-                        class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
-                      <div class="leading-snug flex-1">
-                        <div class="font-medium text-slate-800 flex items-center gap-1">
-                          <span class="text-slate-400">↳</span>
-                          <span>${escapeHtml(h.nombre)}</span>
-                        </div>
-                        <div class="text-[10px] text-slate-500 pl-3">Oficina subordinada</div>
-                      </div>
-                    </label>
-                  `;
-                }).join('')}
-              </div>
-            ` : ''}
+            ${htmlHijas ? `<div class="mt-1 space-y-1">${htmlHijas}</div>` : ''}
           </div>
         `;
-      });
+      };
 
-      container.innerHTML = htmlBloques || `<div class="p-4 text-center text-slate-400 text-[11px]">No se encontraron unidades u oficinas con ese criterio.</div>`;
+      const raices = [...idsAccesibles]
+        .filter(id => !padrePorId.has(id) || !idsAccesibles.has(padrePorId.get(id)));
+      const htmlUnidades = raices.map(id => renderUnidad(id)).join('');
+      container.innerHTML = htmlUnidades || `<div class="p-4 text-center text-slate-400 text-[11px]">No se encontraron unidades u oficinas con ese criterio.</div>`;
     }
 
     function toggleUnidadIndividualDash(unitId, checked) {
+      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
+      if (!idsAccesibles.has(String(unitId))) return;
       if (checked) {
-        selectedDashUnitIds.add(unitId);
+        selectedDashUnitIds.add(String(unitId));
       } else {
-        selectedDashUnitIds.delete(unitId);
+        selectedDashUnitIds.delete(String(unitId));
       }
       const q = document.getElementById('dash-unidad-search')?.value || '';
       renderArbolUnidadesDash(q);
@@ -3347,9 +3392,10 @@ function esReferenteEnEjecucion() {
     }
 
     function toggleBloqueCompletoDash(padreId) {
-      const bloque = dashBloquesJerarquicos.find(b => b.padre.id === padreId);
-      if (!bloque) return;
-      const idsBloque = [bloque.padre.id, ...bloque.hijas.map(h => h.id)];
+      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
+      const idsBloque = [...obtenerIdsUnidadYDescendientes(padreId)]
+        .filter(id => idsAccesibles.has(id));
+      if (!idsBloque.length) return;
       const todosMarcados = idsBloque.every(id => selectedDashUnitIds.has(id));
 
       if (todosMarcados) {
@@ -3365,8 +3411,9 @@ function esReferenteEnEjecucion() {
     }
 
     function seleccionarTodasUnidadesDash(marcarTodas) {
+      const idsAccesibles = obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id));
       if (marcarTodas) {
-        selectedDashUnitIds = new Set(unidadesList.map(u => u.id));
+        selectedDashUnitIds = new Set(idsAccesibles);
       } else {
         selectedDashUnitIds.clear();
       }
@@ -3385,12 +3432,14 @@ function esReferenteEnEjecucion() {
       const footerEl = document.getElementById('dash-unidad-footer-resumen');
       if (!labelEl) return;
 
-      const total = unidadesList.length;
+      const total = obtenerUnidadesAccesiblesPorPerfil().length;
       const count = selectedDashUnitIds.size;
 
       if (total > 0 && count === total) {
-        labelEl.textContent = 'Todas las Unidades INS';
-        if (footerEl) footerEl.textContent = `Todas las unidades activas (${total})`;
+        labelEl.textContent = esOperativoReferente() ? 'Toda mi estructura' : 'Todas las Unidades INS';
+        if (footerEl) footerEl.textContent = esOperativoReferente()
+          ? `Todas las unidades de mi estructura (${total})`
+          : `Todas las unidades activas (${total})`;
       } else if (count === 0) {
         labelEl.textContent = '0 unidades seleccionadas';
         if (footerEl) footerEl.textContent = 'Ninguna unidad seleccionada';
@@ -3401,7 +3450,7 @@ function esReferenteEnEjecucion() {
         if (footerEl) footerEl.textContent = '1 unidad seleccionada';
       } else {
         labelEl.textContent = `${count} unidades seleccionadas`;
-        if (footerEl) footerEl.textContent = `${count} de ${total} unidades seleccionadas`;
+        if (footerEl) footerEl.textContent = `${count} de ${total} unidades ${esOperativoReferente() ? 'de mi estructura' : 'activas'} seleccionadas`;
       }
     }
 
@@ -3999,7 +4048,9 @@ function esReferenteEnEjecucion() {
 
     function filtrarUnidadDesdeDashboard(unidadId) {
       if (!unidadId) return;
-      selectedDashUnitIds = new Set([unidadId]);
+      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(unidad => String(unidad.id)));
+      if (!idsAccesibles.has(String(unidadId))) return;
+      selectedDashUnitIds = new Set([String(unidadId)]);
       const q = document.getElementById('dash-unidad-search')?.value || '';
       renderArbolUnidadesDash(q);
       actualizarBotonResumenUnidadesDash();
@@ -4014,8 +4065,12 @@ function esReferenteEnEjecucion() {
     async function loadDashboardAnual() {
       if (!activeCicloId) return;
       const corte = parseInt(document.getElementById('dash-trimestre-corte').value);
+      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(unidad => String(unidad.id)));
+      const idsSeleccionados = [...selectedDashUnitIds]
+        .map(String)
+        .filter(id => idsAccesibles.has(id));
 
-      if (unidadesList.length > 0 && selectedDashUnitIds.size === 0 && !(esOperativoReferente() && currentProfile?.unidad_id)) {
+      if (idsSeleccionados.length === 0) {
         dashDataCache = [];
         document.getElementById('dashboard-error')?.classList.add('hidden');
         renderDashboardGestion([], corte);
@@ -4027,10 +4082,8 @@ function esReferenteEnEjecucion() {
         .eq('ciclo_id', activeCicloId)
         .eq('trimestre_corte', corte);
 
-      if (esOperativoReferente() && currentProfile?.unidad_id) {
-        query = query.eq('unidad_id', currentProfile.unidad_id);
-      } else if (unidadesList.length > 0 && selectedDashUnitIds.size < unidadesList.length) {
-        query = query.in('unidad_id', [...selectedDashUnitIds]);
+      if (esOperativoReferente() || idsSeleccionados.length < unidadesList.length) {
+        query = query.in('unidad_id', idsSeleccionados);
       }
 
       let data;
@@ -4403,6 +4456,10 @@ function esReferenteEnEjecucion() {
     function abrirEditarActividadModal(actId) {
       const act = actividadesCache.find(x => x.id === actId);
       if (!act) return;
+      if (!puedeEditarUnidad(act.unidad_ins_id)) {
+        alert('Puedes consultar las actividades de las unidades hijas, pero solo editar las de tu unidad asignada.');
+        return;
+      }
 
       document.getElementById('act-edit-id').value = act.id;
       document.getElementById('modal-act-titulo').textContent = 'Editar Actividad Registrada en Matriz PAO';
@@ -4453,6 +4510,10 @@ function esReferenteEnEjecucion() {
 
     async function eliminarActividadPOA(actId) {
       const act = actividadesCache.find(x => x.id === actId);
+      if (!act || !puedeEditarUnidad(act.unidad_ins_id)) {
+        alert('Solo puedes eliminar actividades de tu unidad asignada.');
+        return;
+      }
       const nombreCorto = act ? act.actividad.substring(0, 90) : 'esta actividad';
       const confirmar = confirm(
         `¿Estás seguro de eliminar completamente esta actividad del PAO?\n\n` +
@@ -4500,6 +4561,18 @@ function esReferenteEnEjecucion() {
         supuestos_externos: document.getElementById('act-supuestos').value.trim(),
         updated_at: new Date().toISOString()
       };
+
+      if (!puedeEditarUnidad(payload.unidad_ins_id)) {
+        alert('Solo puedes crear o editar actividades de tu unidad asignada.');
+        return;
+      }
+      if (editId) {
+        const actividadExistente = actividadesCache.find(actividad => String(actividad.id) === String(editId));
+        if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
+          alert('Solo puedes editar actividades existentes de tu unidad asignada.');
+          return;
+        }
+      }
 
       if (!consolida) {
         payload.prog_t1 = parseFloat(document.getElementById('act-p1').value) || 0;
@@ -4624,10 +4697,14 @@ function esReferenteEnEjecucion() {
       .sort((a, b) => Number(a[0]) - Number(b[0]))
       .map(([val, label]) => ({ val, label }));
   } else if (crit === 'unidad') {
-    const setU = new Set(actividadesCache.map(a => a.unidades_ins?.nombre).filter(Boolean));
-    opciones = [...setU]
-      .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
-      .map(u => ({ val: u, label: u }));
+    const unidadesFiltro = esOperativoReferente()
+      ? obtenerUnidadesAccesiblesPorPerfil()
+      : [...new Map(actividadesCache
+        .filter(a => a.unidad_ins_id && a.unidades_ins?.nombre)
+        .map(a => [String(a.unidad_ins_id), { id: a.unidad_ins_id, nombre: a.unidades_ins.nombre }])).values()];
+    opciones = unidadesFiltro
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+      .map(u => ({ val: String(u.id), label: u.nombre }));
   } else if (crit === 'responsable') {
     const setR = new Set(actividadesCache.map(a => (a.responsable_nombre || '').trim()).filter(Boolean));
     opciones = [...setR]
@@ -4655,7 +4732,7 @@ function esReferenteEnEjecucion() {
         if (criterio === 'alineacion') {
           lista = lista.filter(a => String(a.pei_lineas_accion?.pei_estrategias?.pei_ejes?.numero_orden) === filtroVal);
         } else if (criterio === 'unidad') {
-          lista = lista.filter(a => (a.unidades_ins?.nombre || '') === filtroVal);
+          lista = lista.filter(a => String(a.unidad_ins_id || '') === filtroVal);
         } else if (criterio === 'responsable') {
           lista = lista.filter(a => (a.responsable_nombre || '').trim() === filtroVal);
         } else if (criterio === 'semaforo') {
@@ -4913,10 +4990,15 @@ function esReferenteEnEjecucion() {
                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border transition ml-1 ${tieneJustif ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}">
                  <i data-lucide="paperclip" class="w-2.5 h-2.5"></i><span>${evsAct.length}</span>
                </button>`
-            : `<button type="button" onclick="irARegistrarEvidenciaDirecto('${a.id}')" title="Sin respaldos documentales. Clic para adjuntar evidencia o justificación"
-                 class="inline-flex items-center px-1 py-0.5 rounded text-[10px] text-slate-400 hover:text-sky-700 hover:bg-sky-50 transition ml-1">
-                 <i data-lucide="paperclip" class="w-2.5 h-2.5"></i>
-               </button>`;
+            : puedeEditarUnidad(a.unidad_ins_id)
+              ? `<button type="button" onclick="irARegistrarEvidenciaDirecto('${a.id}')" title="Sin respaldos documentales. Clic para adjuntar evidencia o justificación"
+                   class="inline-flex items-center px-1 py-0.5 rounded text-[10px] text-slate-400 hover:text-sky-700 hover:bg-sky-50 transition ml-1">
+                   <i data-lucide="paperclip" class="w-2.5 h-2.5"></i>
+                 </button>`
+              : `<span title="Sin respaldos documentales. Solo lectura para esta unidad"
+                   class="inline-flex items-center px-1 py-0.5 rounded text-[10px] text-slate-400 ml-1">
+                   <i data-lucide="paperclip" class="w-2.5 h-2.5"></i>
+                 </span>`;
           
           const supuestoTexto = (a.supuestos_externos || '').trim();
           const badgeSupuestos = supuestoTexto
@@ -4931,7 +5013,9 @@ function esReferenteEnEjecucion() {
                  <span class="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-200 whitespace-nowrap">Supuestos</span>
                </button>`;
 
-          const bloquearEdicionEliminacion = typeof esReferenteEnEjecucion === 'function' && esReferenteEnEjecucion();
+          const puedeEditar = puedeEditarUnidad(a.unidad_ins_id);
+          const bloquearEdicionEliminacion = !puedeEditar ||
+            (typeof esReferenteEnEjecucion === 'function' && esReferenteEnEjecucion());
           return `
             <tr class="hover:bg-slate-50/90 transition-colors">
               <td class="px-1.5 py-2 text-center align-middle">
@@ -4958,7 +5042,7 @@ function esReferenteEnEjecucion() {
                 <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold leading-tight ${sem.badgeClass}">${sem.label}</span>
               </td>
              <td class="px-1.5 py-2 text-center align-middle">
-                ${esSoloLectura()
+                ${esSoloLectura() || !puedeEditar
                   ? `<div class="inline-flex items-center justify-center gap-1">
                        ${a.consolida_desde_productos
                          ? `<button onclick="abrirGestionProductos('${a.id}')" title="Ver desglose de productos INS"
@@ -5035,6 +5119,7 @@ function esReferenteEnEjecucion() {
       currentEditingActId = actId;
       const act = actividadesCache.find(x => x.id === actId);
       if (!act) return;
+      const puedeEditar = puedeEditarUnidad(act.unidad_ins_id);
 
       document.getElementById('modal-prod-titulo').textContent = act.actividad;
       document.getElementById('modal-productos').classList.remove('hidden');
@@ -5062,10 +5147,14 @@ function esReferenteEnEjecucion() {
 
         await loadProductosHijos(actId);
         const formNP = document.getElementById('form-nuevo-producto');
-        if (formNP) formNP.classList.toggle('hidden', esSoloLectura());
+        if (formNP) formNP.classList.toggle('hidden', !puedeEditar);
       } else {
         document.getElementById('seccion-productos-hijos').classList.add('hidden');
         document.getElementById('seccion-avance-directo').classList.remove('hidden');
+        ['dir-r1', 'dir-r2', 'dir-r3', 'dir-r4'].forEach(id => {
+          document.getElementById(id).disabled = !puedeEditar;
+        });
+        document.getElementById('btn-guardar-directo').classList.toggle('hidden', !puedeEditar);
         document.getElementById('dir-p1').textContent = act.prog_t1;
         document.getElementById('dir-p2').textContent = act.prog_t2;
         document.getElementById('dir-p3').textContent = act.prog_t3;
@@ -5078,6 +5167,10 @@ function esReferenteEnEjecucion() {
     }
 
     document.getElementById('btn-guardar-directo').addEventListener('click', async () => {
+      if (!puedeEditarActividad(currentEditingActId)) {
+        alert('Solo puedes registrar avances para actividades de tu unidad asignada.');
+        return;
+      }
       const parseNullable = (val) => val === '' ? null : parseFloat(val);
       const { error } = await sb.from('actividades_poa').update({
         real_t1: parseNullable(document.getElementById('dir-r1').value),
@@ -5107,6 +5200,7 @@ function esReferenteEnEjecucion() {
       document.getElementById('resumen-suma-productos').textContent = `Total Consolidado: ${totalReal} realizados / ${totalProg} programados (${items.length} entregables)`;
 
       const tbody = document.getElementById('tabla-productos-hijos');
+      const puedeEditar = puedeEditarActividad(actId);
       if (items.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Agrega arriba los productos o temáticas específicas que componen esta actividad.</td></tr>`;
         return;
@@ -5115,33 +5209,35 @@ function esReferenteEnEjecucion() {
       tbody.innerHTML = items.map(p => `
         <tr class="hover:bg-slate-50">
           <td class="p-2">
-            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white" />
+            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" ${puedeEditar ? '' : 'disabled'} class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white disabled:opacity-70" />
             <div class="text-[10px] text-slate-400 px-1.5">${escapeHtml(p.catalogo_tipos_producto?.nombre || '')}</div>
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp1-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t1 ?? 0)}" title="Programado T1" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp1-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t1 ?? 0)}" title="Programado T1" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr1-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t1 ?? '')}" title="Realizado T1" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr1-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t1 ?? '')}" title="Realizado T1" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp2-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t2 ?? 0)}" title="Programado T2" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp2-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t2 ?? 0)}" title="Programado T2" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr2-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t2 ?? '')}" title="Realizado T2" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr2-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t2 ?? '')}" title="Realizado T2" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp3-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t3 ?? 0)}" title="Programado T3" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp3-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t3 ?? 0)}" title="Programado T3" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr3-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t3 ?? '')}" title="Realizado T3" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr3-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t3 ?? '')}" title="Realizado T3" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp4-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t4 ?? 0)}" title="Programado T4" class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900" />
+            <input type="number" min="0" id="pp4-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t4 ?? 0)}" title="Programado T4" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr4-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t4 ?? '')}" title="Realizado T4" placeholder="-" class="w-11 px-1 py-0.5 border rounded text-center" />
+            <input type="number" min="0" id="pr4-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t4 ?? '')}" title="Realizado T4" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
-          <td class="p-2"><input type="text" id="pcom-${escapeHtml(p.id)}" value="${escapeHtml(p.comentario_t1 || '')}" placeholder="Comentario..." class="w-full px-2 py-1 border rounded" /></td>
+          <td class="p-2"><input type="text" id="pcom-${escapeHtml(p.id)}" value="${escapeHtml(p.comentario_t1 || '')}" placeholder="Comentario..." ${puedeEditar ? '' : 'disabled'} class="w-full px-2 py-1 border rounded disabled:opacity-70" /></td>
           <td class="p-2 text-center whitespace-nowrap">
-            <button onclick="${escapeHtml(`guardarProductoHijo(${JSON.stringify(p.id)})`)}" title="Guardar cambios" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
-            <button onclick="${escapeHtml(`eliminarProductoHijo(${JSON.stringify(p.id)})`)}" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>
+            ${puedeEditar
+              ? `<button onclick="${escapeHtml(`guardarProductoHijo(${JSON.stringify(p.id)})`)}" title="Guardar cambios" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
+                 <button onclick="${escapeHtml(`eliminarProductoHijo(${JSON.stringify(p.id)})`)}" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>`
+              : '<span class="text-[10px] text-slate-400 italic">Solo lectura</span>'}
           </td>
         </tr>
       `).join('');
@@ -5149,6 +5245,10 @@ function esReferenteEnEjecucion() {
 
     document.getElementById('form-nuevo-producto').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!puedeEditarActividad(currentEditingActId)) {
+        alert('Solo puedes agregar entregables a actividades de tu unidad asignada.');
+        return;
+      }
       const { error } = await sb.from('productos_poa').insert({
         actividad_poa_id: currentEditingActId,
         tipo_producto_id: document.getElementById('prod-tipo-id').value,
@@ -5168,6 +5268,10 @@ function esReferenteEnEjecucion() {
     });
 
     async function guardarProductoHijo(prodId) {
+      if (!puedeEditarActividad(currentEditingActId)) {
+        alert('Solo puedes editar entregables de actividades de tu unidad asignada.');
+        return;
+      }
       const pVal = (id) => {
         const v = document.getElementById(id).value;
         return v === '' ? null : parseFloat(v);
@@ -5195,6 +5299,10 @@ function esReferenteEnEjecucion() {
     }
 
     async function eliminarProductoHijo(prodId) {
+      if (!puedeEditarActividad(currentEditingActId)) {
+        alert('Solo puedes eliminar entregables de actividades de tu unidad asignada.');
+        return;
+      }
       if (!confirm('¿Estás seguro de eliminar este producto/temática de la actividad?')) return;
       const { error } = await sb.from('productos_poa').delete().eq('id', prodId);
       if (error) alert(error.message);
@@ -5889,7 +5997,8 @@ function esReferenteEnEjecucion() {
       const val = document.getElementById('ev-filtro-valor')?.value || 'ALL';
       const txt = (document.getElementById('ev-filtro-texto')?.value || '').toLowerCase().trim();
 
-      let filtradas = [...actividadesCache];
+      const modoEdicion = Boolean(document.getElementById('ev-edit-id')?.value);
+      let filtradas = actividadesCache.filter(a => modoEdicion || puedeEditarUnidad(a.unidad_ins_id));
       if (crit !== 'ALL' && val !== 'ALL') {
         if (crit === 'unidad') filtradas = filtradas.filter(a => (a.unidades_ins?.nombre || '') === val);
         else if (crit === 'responsable') filtradas = filtradas.filter(a => (a.responsable_nombre || '').trim() === val);
@@ -5971,12 +6080,25 @@ function esReferenteEnEjecucion() {
       const editId = document.getElementById('ev-edit-id').value;
       const oldPath = document.getElementById('ev-edit-old-path').value;
       const actId = document.getElementById('ev-actividad-id').value;
+      const actObj = actividadesCache.find(a => String(a.id) === String(actId));
       const trim = parseInt(document.getElementById('ev-trimestre').value);
       const fileInput = document.getElementById('ev-archivo');
       const urlExterna = document.getElementById('ev-url').value.trim();
       const urlExternaNormalizada = normalizarUrlEvidencia(urlExterna);
 
       if (!actId) return alert('Por favor selecciona una actividad PAO válida.');
+      if (!actObj || !puedeEditarUnidad(actObj.unidad_ins_id)) {
+        return alert('Puedes consultar evidencias de las unidades hijas, pero solo registrar o editar las de tu unidad asignada.');
+      }
+      if (editId) {
+        const evidenciaExistente = evidenciasCache.find(evidencia => String(evidencia.id) === String(editId));
+        const actividadExistente = actividadesCache.find(actividad =>
+          String(actividad.id) === String(evidenciaExistente?.actividad_poa_id)
+        );
+        if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
+          return alert('Solo puedes editar evidencias existentes de actividades de tu unidad asignada.');
+        }
+      }
       if (urlExterna && !urlExternaNormalizada) {
         return alert('El enlace debe ser una URL completa que comience con http:// o https://.');
       }
@@ -6010,7 +6132,6 @@ function esReferenteEnEjecucion() {
         storagePath = fileName;
       }
 
-      const actObj = actividadesCache.find(a => a.id === actId);
       const snapshot = generarSnapshotTrimestre(actObj, trim);
 
       const payload = {
@@ -6057,6 +6178,11 @@ function esReferenteEnEjecucion() {
     function prepararEdicionEvidencia(evId) {
       const ev = evidenciasCache.find(x => x.id === evId);
       if (!ev) return;
+      const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
+      if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
+        alert('Solo puedes editar evidencias de actividades de tu unidad asignada.');
+        return;
+      }
 
       document.getElementById('ev-filtro-criterio').value = 'ALL';
       document.getElementById('ev-filtro-texto').value = '';
@@ -6093,6 +6219,10 @@ function esReferenteEnEjecucion() {
     }
 
     function prepararNuevaEvidencia(actividadId = null) {
+      if (actividadId && !puedeEditarActividad(actividadId)) {
+        alert('Solo puedes registrar evidencias para actividades de tu unidad asignada.');
+        return;
+      }
       cancelarEdicionEvidencia();
       if (actividadId) filtrarSelectorActividadesEvidencia(actividadId);
       document.getElementById('campos-form-evidencia').disabled = false;
@@ -6129,6 +6259,11 @@ function esReferenteEnEjecucion() {
     async function eliminarEvidencia(evId) {
       const ev = evidenciasCache.find(x => x.id === evId);
       if (!ev) return;
+      const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
+      if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
+        alert('Solo puedes eliminar evidencias de actividades de tu unidad asignada.');
+        return;
+      }
       if (!confirm(`¿Estás seguro de eliminar el registro "${ev.titulo}"?\n\nEsta acción borrará también el archivo físico adjunto en el Bucket INS y no se puede deshacer.`)) return;
 
       if (ev.archivo_storage_path) {
@@ -6162,7 +6297,7 @@ function esReferenteEnEjecucion() {
 
       const allowedActIds = new Set(actividadesCache.map(a => a.id));
       return evidenciasCache.filter(ev => {
-        if (actividadesCache.length > 0 && !allowedActIds.has(ev.actividad_poa_id)) return false;
+        if ((esOperativoReferente() || actividadesCache.length > 0) && !allowedActIds.has(ev.actividad_poa_id)) return false;
         if (Number(ev.trimestre) > corteMax) return false;
         if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
         if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
@@ -6196,6 +6331,7 @@ function esReferenteEnEjecucion() {
 
         const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
         const unidadNom = actObj?.unidades_ins?.nombre || '';
+        const puedeEditar = Boolean(actObj && puedeEditarUnidad(actObj.unidad_ins_id));
 
         return `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs space-y-1.5">
@@ -6203,7 +6339,7 @@ function esReferenteEnEjecucion() {
               <div class="font-bold text-slate-800">${escapeHtml(ev.titulo)} <span class="text-slate-500 font-semibold">(T${escapeHtml(ev.trimestre)})</span></div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${badge}
-                ${esSoloLectura() ? '' : `
+                ${puedeEditar ? `
                   <button type="button" onclick="${escapeHtml(`prepararEdicionEvidencia(${JSON.stringify(ev.id)})`)}" title="Editar registro"
                     class="p-1 bg-white hover:bg-amber-100 text-slate-600 hover:text-amber-900 rounded border border-slate-200 transition">
                     <i data-lucide="pencil" class="w-3 h-3"></i>
@@ -6212,7 +6348,7 @@ function esReferenteEnEjecucion() {
                     class="p-1 bg-white hover:bg-rose-100 text-rose-600 rounded border border-slate-200 transition">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                   </button>
-                `}
+                ` : '<span class="text-[10px] text-slate-400 italic">Solo lectura</span>'}
               </div>
             </div>
             <div class="text-[11px] text-sky-800 font-medium">${unidadNom ? `[${escapeHtml(unidadNom)}] ` : ''}${escapeHtml(actObj?.actividad || '')}</div>
@@ -6492,6 +6628,10 @@ function esReferenteEnEjecucion() {
     function abrirEditarRiesgoModal(riesgoId) {
       const r = riesgosCache.find(x => String(x.id) === String(riesgoId));
       if (!r) return;
+      if (!puedeEditarUnidad(r.unidad_ins_id)) {
+        alert('Puedes consultar los riesgos de las unidades hijas, pero solo editar los de tu unidad asignada.');
+        return;
+      }
 
       const rkTipo = document.getElementById('rk-tipo');
       rkTipo.querySelectorAll('[data-tipo-legado]').forEach(option => option.remove());
@@ -6528,6 +6668,10 @@ function esReferenteEnEjecucion() {
 
     async function eliminarRiesgo(riesgoId) {
       const r = riesgosCache.find(x => String(x.id) === String(riesgoId));
+      if (!r || !puedeEditarUnidad(r.unidad_ins_id)) {
+        alert('Solo puedes eliminar riesgos de tu unidad asignada.');
+        return;
+      }
       const descCorta = r?.descripcion_riesgo ? r.descripcion_riesgo.substring(0, 90) : 'este riesgo';
       const confirmar = confirm(
         `¿Estás seguro de eliminar este riesgo de la matriz?
@@ -6979,6 +7123,18 @@ function esReferenteEnEjecucion() {
         responsable_nombre: document.getElementById('rk-responsable').value.trim()
       };
 
+      if (!puedeEditarUnidad(payload.unidad_ins_id)) {
+        alert('Solo puedes crear o editar riesgos de tu unidad asignada.');
+        return;
+      }
+      if (editId) {
+        const riesgoExistente = riesgosCache.find(riesgo => String(riesgo.id) === String(editId));
+        if (!riesgoExistente || !puedeEditarUnidad(riesgoExistente.unidad_ins_id)) {
+          alert('Solo puedes editar riesgos existentes de tu unidad asignada.');
+          return;
+        }
+      }
+
       let error = null;
       if (editId) {
         const res = await sb.from('matriz_riesgos').update(payload).eq('id', editId);
@@ -7003,8 +7159,14 @@ function esReferenteEnEjecucion() {
     async function loadRiesgos() {
       if (!activeCicloId) return;
       let queryRk = sb.from('matriz_riesgos').select('*').eq('ciclo_id', activeCicloId).order('created_at');
-      if (esOperativoReferente() && currentProfile?.unidad_id) {
-        queryRk = queryRk.eq('unidad_ins_id', currentProfile.unidad_id);
+      if (esOperativoReferente()) {
+        const idsAccesibles = obtenerUnidadesAccesiblesPorPerfil().map(unidad => unidad.id);
+        if (!idsAccesibles.length) {
+          riesgosCache = [];
+          renderizarTablaRiesgos();
+          return;
+        }
+        queryRk = queryRk.in('unidad_ins_id', idsAccesibles);
       }
       const { data, error } = await queryRk;
       if (error) {
@@ -7063,14 +7225,19 @@ function esReferenteEnEjecucion() {
 
       tbody.innerHTML = riesgosVisibles.map(r => {
         const exposicion = obtenerExposicionRiesgo(r);
+        const unidadNombre = unidadesList.find(unidad => String(unidad.id) === String(r.unidad_ins_id))?.nombre || 'Unidad sin asignar';
         const expColor = exposicion >= 7 ? 'bg-rose-100 text-rose-800' : exposicion >= 4 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
         const materializado = riesgoSeMaterializo(r);
         const accionRegistrada = Boolean(String(r.acciones_tomadas_contingencia || '').trim());
         const documentacionCompleta = accionRegistrada && riesgoTieneEvidencia(r);
-        const puedeEditarSeguimiento = materializado && !esSoloLectura();
+        const puedeEditar = puedeEditarUnidad(r.unidad_ins_id);
+        const puedeEditarSeguimiento = materializado && puedeEditar;
         return `
           <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2.5 font-medium">${r.codigo_proceso ? `<b>${escapeHtml(r.codigo_proceso)}</b> ` : ''}${escapeHtml(r.nombre_proceso)}</td>
+            <td class="px-3 py-2.5 font-medium">
+              ${r.codigo_proceso ? `<b>${escapeHtml(r.codigo_proceso)}</b> ` : ''}${escapeHtml(r.nombre_proceso)}
+              <div class="mt-1 text-[10px] font-normal text-slate-500">${escapeHtml(unidadNombre)}</div>
+            </td>
             <td class="px-3 py-2.5 break-words">${escapeHtml(r.descripcion_riesgo)}</td>
             <td class="px-3 py-2.5 text-center">${escapeHtml(r.probabilidad_f)}</td>
             <td class="px-3 py-2.5 text-center">${escapeHtml(r.impacto_i)}</td>
@@ -7081,7 +7248,7 @@ function esReferenteEnEjecucion() {
               <div class="flex flex-col items-center gap-1">
                 <div>${[1,2,3,4].map(t => `
                 <label class="inline-flex items-center mr-1.5 cursor-pointer">
-                  <input type="checkbox" ${esSoloLectura() ? 'disabled' : ''} ${r['materializado_t'+t] ? 'checked' : ''} onchange="${escapeHtml(`toggleRiesgoMat(${JSON.stringify(r.id)}, ${t}, this.checked)`)}" />
+                  <input type="checkbox" ${puedeEditar ? '' : 'disabled'} ${r['materializado_t'+t] ? 'checked' : ''} onchange="${escapeHtml(`toggleRiesgoMat(${JSON.stringify(r.id)}, ${t}, this.checked)`)}" />
                   <span class="ml-0.5 text-[10px]">T${t}</span>
                 </label>
                 `).join('')}</div>
@@ -7098,11 +7265,11 @@ function esReferenteEnEjecucion() {
                 ${r.evidencia_materializacion_storage_path ? `<button type="button" onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(r.evidencia_materializacion_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Ver archivo</button>` : ''}
                 ${r.evidencia_materializacion_url ? crearEnlaceExternoEvidencia(r.evidencia_materializacion_url) : ''}
                 ${puedeEditarSeguimiento ? `<button type="button" onclick="${escapeHtml(`abrirEvidenciaRiesgo(${JSON.stringify(r.id)})`)}" class="text-indigo-700 font-semibold hover:underline">${riesgoTieneEvidencia(r) ? 'Gestionar evidencia' : 'Adjuntar evidencia'}</button>` : ''}
-                ${!materializado && !esSoloLectura() ? '<span class="text-slate-400">Marque un trimestre para habilitar la acción y las evidencias.</span>' : ''}
+                ${!materializado && puedeEditar ? '<span class="text-slate-400">Marque un trimestre para habilitar la acción y las evidencias.</span>' : ''}
               </div>
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
-              ${esSoloLectura()
+              ${!puedeEditar
                 ? `<span class="text-[10px] text-slate-400 italic">Solo lectura</span>`
                 : `<div class="inline-flex items-center justify-center gap-1">
                      <button type="button" onclick="${escapeHtml(`abrirEditarRiesgoModal(${JSON.stringify(r.id)})`)}" title="Editar riesgo"
@@ -7151,6 +7318,12 @@ function esReferenteEnEjecucion() {
     }
 
     async function toggleRiesgoMat(id, trim, val) {
+      const riesgoActual = riesgosCache.find(r => String(r.id) === String(id));
+      if (!riesgoActual || !puedeEditarUnidad(riesgoActual.unidad_ins_id)) {
+        alert('Solo puedes actualizar riesgos de tu unidad asignada.');
+        renderizarTablaRiesgos();
+        return;
+      }
       const { error } = await sb.from('matriz_riesgos')
         .update({ [`materializado_t${trim}`]: val })
         .eq('id', id);
@@ -7180,6 +7353,11 @@ function esReferenteEnEjecucion() {
       }
       if (esSoloLectura()) {
         alert('No tienes permiso para registrar acciones de riesgos.');
+        return;
+      }
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) {
+        alert('Solo puedes registrar acciones en riesgos de tu unidad asignada.');
+        renderizarTablaRiesgos();
         return;
       }
       if (!riesgoSeMaterializo(riesgo)) {
@@ -7217,7 +7395,7 @@ function esReferenteEnEjecucion() {
     function abrirEvidenciaRiesgo(id) {
       const riesgo = riesgosCache.find(r => r.id === id);
       if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
-      if (esSoloLectura()) return alert('No tienes permiso para gestionar evidencias de riesgos.');
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes gestionar evidencias de riesgos de tu unidad asignada.');
       if (!riesgoSeMaterializo(riesgo)) {
         return alert('Marca al menos un trimestre como materializado antes de gestionar evidencias.');
       }
@@ -7253,10 +7431,10 @@ function esReferenteEnEjecucion() {
       const riesgoId = document.getElementById('rk-evidencia-id').value;
       const riesgo = riesgosCache.find(r => r.id === riesgoId);
       if (!riesgo) return alert('No se encontró el riesgo seleccionado.');
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) return alert('Solo puedes eliminar evidencias de riesgos de tu unidad asignada.');
       if (!riesgoSeMaterializo(riesgo)) {
         return alert('Marca al menos un trimestre como materializado antes de eliminar evidencias.');
       }
-      if (esSoloLectura()) return alert('No tienes permiso para eliminar evidencias de riesgos.');
 
       const storagePath = riesgo.evidencia_materializacion_storage_path;
       if (!storagePath) return;
@@ -7302,9 +7480,9 @@ function esReferenteEnEjecucion() {
       const riesgoId = document.getElementById('rk-evidencia-id').value;
       const riesgo = riesgosCache.find(r => r.id === riesgoId);
       if (!riesgo) return alert('No se encontró el riesgo al que se asociará la evidencia.');
-      if (esSoloLectura()) {
+      if (!puedeEditarUnidad(riesgo.unidad_ins_id)) {
         cerrarModal('modal-evidencia-riesgo');
-        return alert('No tienes permiso para gestionar evidencias de riesgos.');
+        return alert('Solo puedes gestionar evidencias de riesgos de tu unidad asignada.');
       }
       if (!riesgoSeMaterializo(riesgo)) {
         cerrarModal('modal-evidencia-riesgo');

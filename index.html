@@ -110,6 +110,42 @@
     let currentUser = null;
     let currentProfile = null;
     let responsabilidadesUnidadesList = [];
+    let responsabilidadesAdminCache = [];
+    let perfilesResponsabilidadAdminCache = [];
+    const TIPOS_RESPONSABILIDAD_UNIDAD = {
+      jefe_unidad: {
+        etiqueta: 'Jefatura de unidad',
+        nombreRol: 'Jefatura de',
+        cargo: 'Jefe de Unidad',
+        alcance: 'Unidad y descendientes',
+        incluyeDescendientes: true,
+        nivelEsperado: 1,
+        nivelDescripcion: 'unidad del primer nivel bajo Dirección'
+      },
+      responsable_oficina: {
+        etiqueta: 'Responsable de oficina',
+        nombreRol: 'Responsable de',
+        cargo: 'Responsable de Oficina',
+        alcance: 'Oficina y descendientes',
+        incluyeDescendientes: true,
+        nivelEsperado: 2,
+        nivelDescripcion: 'oficina del segundo nivel'
+      },
+      responsable_area: {
+        etiqueta: 'Responsable de área',
+        nombreRol: 'Responsable de',
+        cargo: 'Responsable de Área',
+        alcance: 'Solo el área asignada',
+        incluyeDescendientes: false,
+        nivelEsperado: 3,
+        nivelDescripcion: 'área del tercer nivel'
+      }
+    };
+
+    function nombreRolResponsabilidadUnidad(tipo, unidadNombre) {
+      const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[tipo];
+      return metadata ? `${metadata.nombreRol} ${unidadNombre || 'Unidad'}` : `Responsabilidad de ${unidadNombre || 'Unidad'}`;
+    }
 
     window.renderIconsSafe = function() {
       try {
@@ -152,8 +188,7 @@
         };
         const rolActual = currentProfile.rol || 'operativo_referente';
         const rolesResponsabilidad = responsabilidadesUnidadesList
-          .filter(item => item.responsabilidad === 'jefe_unidad')
-          .map(item => `Jefatura de ${item.unidades_ins?.nombre || 'Unidad'}`);
+          .map(item => nombreRolResponsabilidadUnidad(item.responsabilidad, item.unidades_ins?.nombre));
         const rolBaseLabel = rolLabels[rolActual] || rolActual.replace('_', ' ');
         document.getElementById('user-role-display').textContent = [
           rolBaseLabel,
@@ -1990,6 +2025,29 @@
               </form>
               <div id="lista-referentes-admin" class="max-h-48 overflow-y-auto scrollbar-thin divide-y divide-slate-100 text-xs"></div>
             </div>
+
+            <div id="panel-responsabilidades-unidad-admin" class="bg-white p-5 rounded-xl card-shadow border border-slate-200 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800">Responsabilidades por unidad</h3>
+                <p class="text-[11px] text-slate-500">La responsabilidad complementa el rol base. La jefatura y la responsabilidad de oficina incluyen descendientes; la responsabilidad de área se limita al área asignada.</p>
+              </div>
+              <form id="form-responsabilidad-unidad-admin" class="space-y-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <select id="responsabilidad-perfil-admin" required class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+                  <option value="">Cargando perfiles...</option>
+                </select>
+                <select id="responsabilidad-tipo-admin" required class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+                  <option value="">Selecciona el tipo de responsabilidad</option>
+                </select>
+                <select id="responsabilidad-unidad-admin" required class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+                  <option value="">Cargando unidades...</option>
+                </select>
+                <button type="submit" class="w-full py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-semibold">Asignar responsabilidad</button>
+              </form>
+              <p id="responsabilidad-unidad-admin-status" role="status" aria-live="polite" class="text-[11px] text-slate-500"></p>
+              <div id="lista-responsabilidades-unidad-admin" class="max-h-64 overflow-y-auto scrollbar-thin divide-y divide-slate-100 text-xs">
+                <p class="py-2 text-slate-500">Cargando responsabilidades...</p>
+              </div>
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -2656,9 +2714,13 @@ function esReferenteEnEjecucion() {
     function obtenerIdsUnidadesResponsabilidad() {
       const ids = new Set();
       responsabilidadesUnidadesList
-        .filter(item => item.activa && item.responsabilidad === 'jefe_unidad')
+        .filter(item => item.activa && TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad])
         .forEach(item => {
-          obtenerIdsUnidadYDescendientes(item.unidad_id).forEach(id => ids.add(id));
+          const tipo = TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad];
+          const idsAsignados = tipo.incluyeDescendientes
+            ? obtenerIdsUnidadYDescendientes(item.unidad_id)
+            : new Set([String(item.unidad_id)]);
+          idsAsignados.forEach(id => ids.add(String(id)));
         });
       return ids;
     }
@@ -2799,8 +2861,13 @@ function esReferenteEnEjecucion() {
       const panelFormEv = document.getElementById('panel-form-evidencia');
       const panelFormFoda = document.getElementById('panel-form-foda');
       const panelResFoda = document.getElementById('panel-resultados-foda');
+      const panelResponsabilidadesAdmin = document.getElementById('panel-responsabilidades-unidad-admin');
       const badgeCtx = document.getElementById('badge-rol-contexto');
       const cuboBadgeMinsal = document.getElementById('cubo-badge-minsal');
+
+      if (panelResponsabilidadesAdmin) {
+        panelResponsabilidadesAdmin.classList.toggle('hidden', rol !== 'admin_planificacion');
+      }
 
       [navConfig, navInformes, navConsultas, btnNuevaAct, btnNuevoRiesgo, btnSintetizarFoda, btnToggleRecepcionFoda, btnLimpiarFoda, btnEditarAnalisisFoda, btnOficializarFoda, btnDescartarBorradorFoda, btnNuevaRevisionFoda, panelFormEv, panelFormFoda].forEach(el => {
         if (el) el.classList.remove('hidden');
@@ -2863,10 +2930,14 @@ function esReferenteEnEjecucion() {
           if (cuboBadgeMinsal) cuboBadgeMinsal.classList.remove('hidden');
         } else if (badgeCtx) {
           const unidadesGestionadas = responsabilidadesUnidadesList
-            .filter(item => item.responsabilidad === 'jefe_unidad')
-            .map(item => item.unidades_ins?.nombre || 'Unidad');
+            .filter(item => TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad])
+            .map(item => {
+              const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad];
+              const alcance = metadata.incluyeDescendientes ? 'unidad y descendientes' : 'solo área asignada';
+              return `${nombreRolResponsabilidadUnidad(item.responsabilidad, item.unidades_ins?.nombre)} (${alcance})`;
+            });
           badgeCtx.textContent = unidadesGestionadas.length
-            ? `Consulta ejecutiva • Edición limitada a: ${unidadesGestionadas.join(', ')} y su estructura`
+            ? `Consulta ejecutiva • Edición limitada a: ${unidadesGestionadas.join('; ')}`
             : 'Modo Consulta Ejecutiva (Solo Lectura)';
           badgeCtx.classList.remove('hidden');
         }
@@ -3185,7 +3256,7 @@ function esReferenteEnEjecucion() {
             id: `${perfil.id}:${responsabilidad.unidad_id}:${responsabilidad.responsabilidad}`,
             nombre: perfil.nombre,
             unidad_id: responsabilidad.unidad_id,
-            cargo: 'Jefe de Unidad',
+            cargo: TIPOS_RESPONSABILIDAD_UNIDAD[responsabilidad.responsabilidad]?.cargo || 'Responsable de Unidad',
             origen: 'supabase'
           };
         })
@@ -3252,6 +3323,7 @@ function esReferenteEnEjecucion() {
 
       setupPeiCascade();
       actualizarDatalistResponsables();
+      if (esAdminPlanificacion()) await cargarResponsabilidadesAdmin();
       renderConfigTables();
       await reloadAllCycleData();
     };
@@ -10301,6 +10373,227 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       URL.revokeObjectURL(url);
     }
 
+    function establecerEstadoResponsabilidadAdmin(mensaje, esError = false) {
+      const estado = document.getElementById('responsabilidad-unidad-admin-status');
+      if (!estado) return;
+      estado.textContent = mensaje;
+      estado.classList.remove('text-rose-700', 'text-slate-500', 'text-emerald-700');
+      estado.classList.add(esError ? 'text-rose-700' : (mensaje ? 'text-emerald-700' : 'text-slate-500'));
+    }
+
+    async function cargarResponsabilidadesAdmin() {
+      const panel = document.getElementById('panel-responsabilidades-unidad-admin');
+      if (!esAdminPlanificacion()) {
+        panel?.classList.add('hidden');
+        return;
+      }
+      panel?.classList.remove('hidden');
+      establecerEstadoResponsabilidadAdmin('Cargando responsabilidades...');
+
+      const [responsabilidadesRes, perfilesRes] = await Promise.all([
+        sb.from('responsabilidades_unidad')
+          .select('id, perfil_usuario_id, unidad_id, responsabilidad, activa, creado_en')
+          .order('activa', { ascending: false })
+          .order('creado_en', { ascending: false }),
+        sb.from('perfiles_usuarios')
+          .select('id, nombre_completo, rol')
+          .order('nombre_completo')
+      ]);
+      const error = responsabilidadesRes.error || perfilesRes.error;
+      if (error) {
+        const lista = document.getElementById('lista-responsabilidades-unidad-admin');
+        if (lista) lista.innerHTML = `<p class="py-2 text-rose-700">No se pudieron cargar las responsabilidades: ${escapeHtml(error.message)}</p>`;
+        establecerEstadoResponsabilidadAdmin(`Error al cargar: ${error.message}`, true);
+        return;
+      }
+
+      responsabilidadesAdminCache = responsabilidadesRes.data || [];
+      perfilesResponsabilidadAdminCache = perfilesRes.data || [];
+
+      const perfilSelect = document.getElementById('responsabilidad-perfil-admin');
+      const tipoSelect = document.getElementById('responsabilidad-tipo-admin');
+      const unidadSelect = document.getElementById('responsabilidad-unidad-admin');
+      if (perfilSelect) {
+        const perfilSeleccionado = perfilSelect.value;
+        perfilSelect.innerHTML = `<option value="">Selecciona un perfil</option>` +
+          perfilesResponsabilidadAdminCache.map(perfil => `
+            <option value="${escapeHtml(perfil.id)}" ${String(perfil.id) === perfilSeleccionado ? 'selected' : ''}>
+              ${escapeHtml(perfil.nombre_completo || 'Perfil sin nombre')} — ${escapeHtml(perfil.rol || 'Sin rol')}
+            </option>
+          `).join('');
+      }
+      if (tipoSelect) {
+        const tipoSeleccionado = tipoSelect.value;
+        tipoSelect.innerHTML = `<option value="">Selecciona el tipo de responsabilidad</option>` +
+          Object.entries(TIPOS_RESPONSABILIDAD_UNIDAD).map(([tipo, metadata]) => `
+            <option value="${escapeHtml(tipo)}" ${tipo === tipoSeleccionado ? 'selected' : ''}>
+              ${escapeHtml(metadata.etiqueta)} — ${escapeHtml(metadata.alcance)}
+            </option>
+          `).join('');
+      }
+      if (unidadSelect) {
+        const unidadSeleccionada = unidadSelect.value;
+        unidadSelect.innerHTML = `<option value="">Selecciona una unidad</option>` +
+          ordenarUnidadesJerarquicamente(unidadesList).map(unidad => `
+            <option value="${escapeHtml(unidad.id)}" ${String(unidad.id) === unidadSeleccionada ? 'selected' : ''}>
+              ${escapeHtml(etiquetaUnidadJerarquica(unidad))}
+            </option>
+          `).join('');
+      }
+
+      renderizarResponsabilidadesAdmin();
+      establecerEstadoResponsabilidadAdmin('Puedes asignar, desactivar o reactivar responsabilidades sin borrar su historial.');
+    }
+
+    function renderizarResponsabilidadesAdmin() {
+      const lista = document.getElementById('lista-responsabilidades-unidad-admin');
+      if (!lista || !esAdminPlanificacion()) return;
+
+      if (!responsabilidadesAdminCache.length) {
+        lista.innerHTML = '<p class="py-2 text-slate-500">No hay responsabilidades registradas.</p>';
+        return;
+      }
+
+      const perfilesPorId = new Map(perfilesResponsabilidadAdminCache.map(perfil => [String(perfil.id), perfil]));
+      const unidadesPorId = new Map(unidadesList.map(unidad => [String(unidad.id), unidad]));
+      lista.innerHTML = responsabilidadesAdminCache.map(responsabilidad => {
+        const perfil = perfilesPorId.get(String(responsabilidad.perfil_usuario_id));
+        const unidad = unidadesPorId.get(String(responsabilidad.unidad_id));
+        const tipo = TIPOS_RESPONSABILIDAD_UNIDAD[responsabilidad.responsabilidad];
+        const cantidadDescendientes = tipo?.incluyeDescendientes
+          ? Math.max(0, obtenerIdsUnidadYDescendientes(responsabilidad.unidad_id).size - 1)
+          : 0;
+        const activa = Boolean(responsabilidad.activa);
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">${escapeHtml(perfil?.nombre_completo || 'Perfil no disponible')}</div>
+              <div class="text-[10px] text-slate-600">${escapeHtml(tipo?.etiqueta || 'Tipo desconocido')} • ${escapeHtml(unidad?.nombre || 'Unidad no disponible')}</div>
+              <div class="text-[10px] text-slate-500">
+                Alcance: ${escapeHtml(tipo?.alcance || 'No definido')}
+                ${cantidadDescendientes ? ` (${cantidadDescendientes} descendiente${cantidadDescendientes === 1 ? '' : 's'})` : ''}
+              </div>
+              <span class="mt-1 inline-block px-1.5 py-0.5 rounded text-[10px] ${activa ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                ${activa ? 'Activa' : 'Inactiva'}
+              </span>
+            </div>
+            <button type="button"
+              onclick="${escapeHtml(`cambiarResponsabilidadUnidadAdmin(${JSON.stringify(responsabilidad.id)}, ${!activa})`)}"
+              class="shrink-0 text-[11px] font-semibold ${activa ? 'text-rose-700 hover:text-rose-900' : 'text-emerald-700 hover:text-emerald-900'}">
+              ${activa ? 'Desactivar' : 'Reactivar'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function recargarResponsabilidadesTrasCambioAdmin(mensajeExito) {
+      try {
+        await window.initMasterData();
+        establecerEstadoResponsabilidadAdmin(mensajeExito);
+      } catch (error) {
+        establecerEstadoResponsabilidadAdmin(
+          `El cambio se guardó, pero no se pudieron actualizar los datos de la aplicación: ${error.message}`,
+          true
+        );
+      }
+    }
+
+    document.getElementById('form-responsabilidad-unidad-admin').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!esAdminPlanificacion()) {
+        establecerEstadoResponsabilidadAdmin('Solo Planificación puede administrar estas responsabilidades.', true);
+        return;
+      }
+
+      const perfilUsuarioId = document.getElementById('responsabilidad-perfil-admin').value;
+      const tipoResponsabilidad = document.getElementById('responsabilidad-tipo-admin').value;
+      const unidadId = document.getElementById('responsabilidad-unidad-admin').value;
+      if (!perfilUsuarioId || !tipoResponsabilidad || !unidadId) {
+        establecerEstadoResponsabilidadAdmin('Selecciona un perfil, un tipo de responsabilidad y una unidad.', true);
+        return;
+      }
+
+      const metadataTipo = TIPOS_RESPONSABILIDAD_UNIDAD[tipoResponsabilidad];
+      if (!metadataTipo) {
+        establecerEstadoResponsabilidadAdmin('El tipo de responsabilidad seleccionado no es válido.', true);
+        return;
+      }
+      const unidadAsignada = unidadesList.find(unidad => String(unidad.id) === String(unidadId));
+      const nivelUnidad = unidadAsignada ? obtenerNivelUnidadDesdeDireccion(unidadAsignada) : null;
+      if (nivelUnidad !== null && nivelUnidad !== metadataTipo.nivelEsperado) {
+        establecerEstadoResponsabilidadAdmin(
+          `${metadataTipo.etiqueta} debe asignarse a ${metadataTipo.nivelDescripcion}; la unidad seleccionada está en el nivel ${nivelUnidad}.`,
+          true
+        );
+        return;
+      }
+
+      const existente = responsabilidadesAdminCache.find(item =>
+        String(item.perfil_usuario_id) === String(perfilUsuarioId)
+        && String(item.unidad_id) === String(unidadId)
+        && item.responsabilidad === tipoResponsabilidad
+      );
+      if (existente?.activa) {
+        establecerEstadoResponsabilidadAdmin('Ese perfil ya tiene activa esa responsabilidad para la unidad seleccionada.', true);
+        return;
+      }
+
+      const resultado = existente
+        ? await sb.from('responsabilidades_unidad')
+          .update({ activa: true })
+          .eq('id', existente.id)
+          .select('id')
+          .maybeSingle()
+        : await sb.from('responsabilidades_unidad').insert({
+          perfil_usuario_id: perfilUsuarioId,
+          unidad_id: unidadId,
+          responsabilidad: tipoResponsabilidad,
+          activa: true,
+          creado_por: currentUser?.id || null
+        })
+          .select('id')
+          .single();
+
+      if (resultado.error || !resultado.data) {
+        establecerEstadoResponsabilidadAdmin(
+          `No se pudo guardar la responsabilidad: ${resultado.error?.message || 'la base de datos no confirmó el cambio.'}`,
+          true
+        );
+        return;
+      }
+
+      event.target.reset();
+      await recargarResponsabilidadesTrasCambioAdmin('Responsabilidad asignada correctamente.');
+    });
+
+    async function cambiarResponsabilidadUnidadAdmin(id, activa) {
+      if (!esAdminPlanificacion()) {
+        establecerEstadoResponsabilidadAdmin('Solo Planificación puede administrar estas responsabilidades.', true);
+        return;
+      }
+      if (!activa && !confirm('¿Desactivar esta responsabilidad? Se conservará el registro, pero dejará de otorgar sus permisos.')) {
+        return;
+      }
+
+      const { data, error } = await sb.from('responsabilidades_unidad')
+        .update({ activa })
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (error || !data) {
+        establecerEstadoResponsabilidadAdmin(
+          `No se pudo actualizar la responsabilidad: ${error?.message || 'la base de datos no confirmó el cambio.'}`,
+          true
+        );
+        return;
+      }
+
+      await recargarResponsabilidadesTrasCambioAdmin(
+        activa ? 'Responsabilidad reactivada correctamente.' : 'Responsabilidad desactivada correctamente.'
+      );
+    }
+
     function renderConfigTables() {
       const enriquecidos = tiposProductoList.map(t => ({
         ...t,
@@ -10366,6 +10659,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         }).join('');
       }
 
+      renderizarResponsabilidadesAdmin();
       window.renderIconsSafe();
     }
 

@@ -2523,6 +2523,25 @@ function esReferenteEnEjecucion() {
       return resultado;
     }
 
+    function etiquetaUnidadJerarquica(unidad) {
+      const unidadesPorId = new Map(unidadesList.map(item => [String(item.id), item]));
+      let actual = unidadesPorId.get(String(unidad.id));
+      const visitadas = new Set([String(unidad.id)]);
+      let nivel = 0;
+
+      while (actual) {
+        const padreId = actual.unidad_padre_id ?? actual.parent_id;
+        if (padreId == null) break;
+        const clavePadre = String(padreId);
+        if (visitadas.has(clavePadre)) break;
+        visitadas.add(clavePadre);
+        nivel++;
+        actual = unidadesPorId.get(clavePadre);
+      }
+
+      return nivel ? `${'\u00a0'.repeat(nivel * 2)}↳ ${unidad.nombre}` : unidad.nombre;
+    }
+
     function obtenerUnidadesAccesiblesPorPerfil() {
       if (!esOperativoReferente()) return [...unidadesList];
       if (!currentProfile?.unidad_id) return [];
@@ -2992,11 +3011,11 @@ function esReferenteEnEjecucion() {
       const unidadesAccesibles = obtenerUnidadesAccesiblesPorPerfil();
       const unidadesAccesiblesOrdenadas = ordenarUnidadesJerarquicamente(unidadesAccesibles);
       const unitOptsAccesibles = unidadesAccesiblesOrdenadas
-        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
+        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(etiquetaUnidadJerarquica(u))}</option>`).join('');
       const etiquetaTodasUnidades = esOperativoReferente() ? 'Todas las unidades de mi estructura' : 'Todas las Unidades INS';
       const unidadesEditables = unidadesAccesibles;
       const unitOptsEditables = ordenarUnidadesJerarquicamente(unidadesEditables)
-        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('');
+        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(etiquetaUnidadJerarquica(u))}</option>`).join('');
       document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">${escapeHtml(etiquetaTodasUnidades)}</option>` + unitOptsAccesibles;
       document.getElementById('cubo-filtro-unidad').innerHTML = `<option value="ALL">${esOperativoReferente() ? 'Toda mi estructura' : 'Todas las Unidades (Consolidado)'}</option>` + unitOptsAccesibles;
       document.getElementById('act-unidad').innerHTML = unitOptsEditables;
@@ -3900,7 +3919,7 @@ function esReferenteEnEjecucion() {
         );
         unidadSelect.innerHTML = '<option value="">Selecciona una unidad</option>' +
           unidadesOrdenadas.map(unidad =>
-            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(unidad.nombre)}</option>`
+            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(etiquetaUnidadJerarquica(unidad))}</option>`
           ).join('');
         unidadSelect.value = unidades.has(seleccionado) ? seleccionado : (unidadesOrdenadas[0]?.id || '');
         unidadSelect.classList.toggle('hidden', vista !== 'unidad');
@@ -4180,7 +4199,7 @@ function esReferenteEnEjecucion() {
         );
         unidadSelect.innerHTML = '<option value="">Todas las unidades</option>' +
           unidadesOrdenadas.map(unidad =>
-            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(unidad.nombre)}</option>`
+            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(etiquetaUnidadJerarquica(unidad))}</option>`
           ).join('');
         unidadSelect.value = unidades.has(seleccionado) ? seleccionado : '';
       }
@@ -4740,7 +4759,7 @@ function esReferenteEnEjecucion() {
         .filter(a => a.unidad_ins_id && a.unidades_ins?.nombre)
         .map(a => [String(a.unidad_ins_id), { id: a.unidad_ins_id, nombre: a.unidades_ins.nombre }])).values()];
     opciones = ordenarUnidadesJerarquicamente(unidadesFiltro)
-      .map(u => ({ val: String(u.id), label: u.nombre }));
+      .map(u => ({ val: String(u.id), label: etiquetaUnidadJerarquica(u) }));
   } else if (crit === 'responsable') {
     const setR = new Set(actividadesCache.map(a => (a.responsable_nombre || '').trim()).filter(Boolean));
     opciones = [...setR]
@@ -6021,7 +6040,7 @@ function esReferenteEnEjecucion() {
               nombresOrdenados.add(unidad.nombre);
               return true;
             })
-            .map(unidad => ({ val: unidad.nombre, label: unidad.nombre })),
+            .map(unidad => ({ val: unidad.nombre, label: etiquetaUnidadJerarquica(unidad) })),
           ...[...nombresUnidad].filter(nombre => !nombresOrdenados.has(nombre))
             .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
             .map(nombre => ({ val: nombre, label: nombre }))

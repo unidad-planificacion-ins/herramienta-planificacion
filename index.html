@@ -190,10 +190,20 @@
         const rolesResponsabilidad = responsabilidadesUnidadesList
           .map(item => nombreRolResponsabilidadUnidad(item.responsabilidad, item.unidades_ins?.nombre));
         const rolBaseLabel = rolLabels[rolActual] || rolActual.replace('_', ' ');
-        document.getElementById('user-role-display').textContent = [
+        const rolesUsuario = [
           rolBaseLabel,
           ...rolesResponsabilidad
-        ].join(' • ');
+        ];
+        document.getElementById('user-role-display').innerHTML = `
+          <ul class="space-y-0.5">
+            ${rolesUsuario.map((rol, indice) => `
+              <li class="flex items-start justify-end gap-1">
+                ${indice ? '<span aria-hidden="true">•</span>' : ''}
+                <span>${escapeHtml(rol)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        `;
 
         if (typeof window.aplicarVisibilidadPorRol === 'function') {
           window.aplicarVisibilidadPorRol(rolActual);
@@ -304,9 +314,9 @@
             </select>
           </div>
           <!-- Perfil Usuario -->
-          <div class="hidden md:flex flex-col text-right">
+          <div class="hidden md:flex flex-col items-end text-right">
             <span id="user-name-display" class="text-xs font-semibold">Cargando...</span>
-            <span id="user-role-display" class="text-[10px] text-sky-200 uppercase tracking-wider">Rol</span>
+            <div id="user-role-display" aria-label="Roles y responsabilidades" class="max-w-[280px] text-[9px] leading-tight text-sky-200">Rol</div>
           </div>
           <button id="logout-btn" title="Cerrar sesión"
             class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition text-xs flex items-center gap-1">
@@ -2592,12 +2602,16 @@
     function actualizarEstadoCicloActivo() {
   const ciclo = ciclosList.find(c => String(c.id) === String(activeCicloId));
   activeCicloEstado = String(ciclo?.estado || '').toLowerCase();
+      actualizarControlAltaActividad();
 }
 
-function esReferenteEnEjecucion() {
-  return currentProfile?.rol === 'operativo_referente' && activeCicloEstado === 'en_ejecucion';
-}
+    function cicloPermiteEditarEstructura() {
+      return ['abierto', 'en_formulacion'].includes(activeCicloEstado);
+    }
 
+    function cicloPermiteRegistrarAvance() {
+      return ['abierto', 'en_formulacion', 'en_ejecucion'].includes(activeCicloEstado);
+    }
 
     function getRolActual() {
       return currentProfile?.rol || 'operativo_referente';
@@ -2618,6 +2632,42 @@ function esReferenteEnEjecucion() {
 
     function esAuditorMinsal() {
       return getRolActual() === 'auditor_minsal';
+    }
+
+    function tieneAlcanceOperativo() {
+      return esOperativoReferente() || getRolActual() === 'gerencial_direccion';
+    }
+
+    function puedeEditarEstructuraUnidad(unidadId) {
+      return esAdminPlanificacion() || (
+        tieneAlcanceOperativo()
+        && cicloPermiteEditarEstructura()
+        && puedeEditarUnidad(unidadId)
+      );
+    }
+
+    function puedeRegistrarAvanceUnidad(unidadId) {
+      return esAdminPlanificacion() || (
+        tieneAlcanceOperativo()
+        && cicloPermiteRegistrarAvance()
+        && puedeEditarUnidad(unidadId)
+      );
+    }
+
+    function puedeCrearActividad() {
+      return esAdminPlanificacion() || (
+        tieneAlcanceOperativo()
+        && cicloPermiteEditarEstructura()
+        && obtenerIdsUnidadesEditablesPorPerfil().size > 0
+      );
+    }
+
+    function actualizarControlAltaActividad() {
+      const boton = document.getElementById('btn-nueva-actividad');
+      if (!boton) return;
+      const puedeCrear = puedeCrearActividad();
+      boton.classList.toggle('hidden', !puedeCrear);
+      boton.disabled = !puedeCrear;
     }
 
     function ordenarUnidadesJerarquicamente(lista) {
@@ -2833,6 +2883,16 @@ function esReferenteEnEjecucion() {
       return Boolean(actividad && puedeEditarUnidad(actividad.unidad_ins_id));
     }
 
+    function puedeEditarEstructuraActividad(actividadId) {
+      const actividad = actividadesCache.find(item => String(item.id) === String(actividadId));
+      return Boolean(actividad && puedeEditarEstructuraUnidad(actividad.unidad_ins_id));
+    }
+
+    function puedeRegistrarAvanceActividad(actividadId) {
+      const actividad = actividadesCache.find(item => String(item.id) === String(actividadId));
+      return Boolean(actividad && puedeRegistrarAvanceUnidad(actividad.unidad_ins_id));
+    }
+
     function aplicarScopeRolActividades(lista) {
       const rol = getRolActual();
       let res = [...(lista || [])];
@@ -2883,11 +2943,6 @@ function esReferenteEnEjecucion() {
       if (panelResFoda) {
         panelResFoda.classList.remove('lg:col-span-3');
         panelResFoda.classList.add('lg:col-span-2');
-        if (btnNuevaAct) {
-        const bloquearNuevaAct = esReferenteEnEjecucion();
-        btnNuevaAct.classList.toggle('hidden', bloquearNuevaAct);
-        btnNuevaAct.disabled = bloquearNuevaAct;
-      }
       }
 
       if (rol === 'admin_planificacion') {
@@ -2942,6 +2997,7 @@ function esReferenteEnEjecucion() {
           badgeCtx.classList.remove('hidden');
         }
       }
+      actualizarControlAltaActividad();
     };
 
     function getLocalTpCats() {
@@ -4841,6 +4897,10 @@ function esReferenteEnEjecucion() {
     }
 
     function abrirNuevaActividadModal() {
+      if (!puedeCrearActividad()) {
+        alert('Tu perfil no puede crear actividades en el estado actual del ciclo o fuera de su alcance autorizado.');
+        return;
+      }
       document.getElementById('act-edit-id').value = '';
       document.getElementById('modal-act-titulo').textContent = 'Registrar Actividad en Matriz PAO (25 Columnas MINSAL)';
       document.getElementById('btn-submit-actividad').textContent = 'Guardar Actividad';
@@ -4879,8 +4939,8 @@ function esReferenteEnEjecucion() {
     function abrirEditarActividadModal(actId) {
       const act = actividadesCache.find(x => x.id === actId);
       if (!act) return;
-      if (!puedeEditarUnidad(act.unidad_ins_id)) {
-        alert('No tienes permiso para gestionar actividades fuera de tu estructura autorizada.');
+      if (!puedeEditarEstructuraUnidad(act.unidad_ins_id)) {
+        alert('Tu perfil no puede modificar la estructura de actividades en el estado actual del ciclo o fuera de su alcance autorizado.');
         return;
       }
 
@@ -4934,8 +4994,8 @@ function esReferenteEnEjecucion() {
 
     async function eliminarActividadPOA(actId) {
       const act = actividadesCache.find(x => x.id === actId);
-      if (!act || !puedeEditarUnidad(act.unidad_ins_id)) {
-        alert('Solo puedes eliminar actividades dentro de tu estructura autorizada.');
+      if (!act || !puedeEditarEstructuraUnidad(act.unidad_ins_id)) {
+        alert('Tu perfil no puede eliminar actividades en el estado actual del ciclo o fuera de su alcance autorizado.');
         return;
       }
       const nombreCorto = act ? act.actividad.substring(0, 90) : 'esta actividad';
@@ -4986,14 +5046,14 @@ function esReferenteEnEjecucion() {
         updated_at: new Date().toISOString()
       };
 
-      if (!puedeEditarUnidad(payload.unidad_ins_id)) {
-        alert('Solo puedes crear o editar actividades dentro de tu estructura autorizada.');
+      if (!puedeEditarEstructuraUnidad(payload.unidad_ins_id)) {
+        alert('No puedes crear o modificar la estructura de actividades en el estado actual del ciclo o fuera de tu alcance autorizado.');
         return;
       }
       if (editId) {
         const actividadExistente = actividadesCache.find(actividad => String(actividad.id) === String(editId));
-        if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
-          alert('Solo puedes editar actividades existentes dentro de tu estructura autorizada.');
+        if (!actividadExistente || !puedeEditarEstructuraUnidad(actividadExistente.unidad_ins_id)) {
+          alert('No puedes editar la estructura de esa actividad en el estado actual del ciclo o fuera de tu alcance autorizado.');
           return;
         }
       }
@@ -5441,8 +5501,8 @@ function esReferenteEnEjecucion() {
                </button>`;
 
           const puedeEditar = puedeEditarUnidad(a.unidad_ins_id);
-          const bloquearEdicionEliminacion = !puedeEditar ||
-            (typeof esReferenteEnEjecucion === 'function' && esReferenteEnEjecucion());
+          const puedeEditarEstructura = puedeEditarEstructuraUnidad(a.unidad_ins_id);
+          const puedeRegistrarAvance = puedeRegistrarAvanceUnidad(a.unidad_ins_id);
           return `
             <tr class="hover:bg-slate-50/90 transition-colors">
               <td class="px-1.5 py-2 text-center align-middle">
@@ -5479,23 +5539,34 @@ function esReferenteEnEjecucion() {
                          : `<span class="text-[10px] text-slate-400 italic">Solo lectura</span>`
                        }
                      </div>`
-                  : `<div class="inline-flex items-center justify-center gap-1">
-                       ${bloquearEdicionEliminacion ? '' : `
+                  : !puedeRegistrarAvance
+                    ? `<div class="inline-flex items-center justify-center gap-1">
+                           ${a.consolida_desde_productos
+                             ? `<button onclick="abrirGestionProductos('${a.id}')" title="Ver desglose de productos INS"
+                                  class="px-2 bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 rounded-lg text-[10px] font-semibold border border-slate-200 transition">
+                                  Ver Productos
+                                </button>`
+                             : `<span class="text-[10px] text-slate-400 italic">Solo lectura</span>`
+                           }
+                         </div>`
+                    : `<div class="inline-flex items-center justify-center gap-1">
+                         ${puedeEditarEstructura ? `
                          <button onclick="abrirEditarActividadModal('${a.id}')" title="Editar actividad PAO"
                            class="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-lg border border-slate-200 transition">
                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                          </button>
-                       `}
-                       <button onclick="abrirGestionProductos('${a.id}')" title="${a.consolida_desde_productos ? 'Gestionar Productos y Avance Trimestral' : 'Registrar Avance Trimestral'}"
+                       ` : ''}
+                         <button onclick="abrirGestionProductos('${a.id}')"
+                           title="${puedeEditarEstructura ? (a.consolida_desde_productos ? 'Gestionar Productos y Avance Trimestral' : 'Registrar Avance Trimestral') : 'Registrar avance trimestral sin modificar la programación'}"
                          class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg font-semibold text-[10px] leading-tight border border-sky-200 transition">
-                         ${a.consolida_desde_productos ? 'Productos' : 'Avance'}
+                           ${puedeEditarEstructura && a.consolida_desde_productos ? 'Productos' : 'Avance'}
                        </button>
-                       ${bloquearEdicionEliminacion ? '' : `
+                         ${puedeEditarEstructura ? `
                          <button onclick="eliminarActividadPOA('${a.id}')" title="Eliminar actividad y sus productos hijos"
                            class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 rounded-lg border border-rose-200 transition">
                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                          </button>
-                       `}
+                       ` : ''}
                      </div>`
                 }
               </td>
@@ -5547,7 +5618,8 @@ function esReferenteEnEjecucion() {
       currentEditingActId = actId;
       const act = actividadesCache.find(x => x.id === actId);
       if (!act) return;
-      const puedeEditar = puedeEditarUnidad(act.unidad_ins_id);
+      const puedeEditarEstructura = puedeEditarEstructuraUnidad(act.unidad_ins_id);
+      const puedeRegistrarAvance = puedeRegistrarAvanceUnidad(act.unidad_ins_id);
 
       document.getElementById('modal-prod-titulo').textContent = act.actividad;
       document.getElementById('modal-productos').classList.remove('hidden');
@@ -5575,14 +5647,14 @@ function esReferenteEnEjecucion() {
 
         await loadProductosHijos(actId);
         const formNP = document.getElementById('form-nuevo-producto');
-        if (formNP) formNP.classList.toggle('hidden', !puedeEditar);
+        if (formNP) formNP.classList.toggle('hidden', !puedeEditarEstructura);
       } else {
         document.getElementById('seccion-productos-hijos').classList.add('hidden');
         document.getElementById('seccion-avance-directo').classList.remove('hidden');
         ['dir-r1', 'dir-r2', 'dir-r3', 'dir-r4'].forEach(id => {
-          document.getElementById(id).disabled = !puedeEditar;
+          document.getElementById(id).disabled = !puedeRegistrarAvance;
         });
-        document.getElementById('btn-guardar-directo').classList.toggle('hidden', !puedeEditar);
+        document.getElementById('btn-guardar-directo').classList.toggle('hidden', !puedeRegistrarAvance);
         document.getElementById('dir-p1').textContent = act.prog_t1;
         document.getElementById('dir-p2').textContent = act.prog_t2;
         document.getElementById('dir-p3').textContent = act.prog_t3;
@@ -5595,8 +5667,8 @@ function esReferenteEnEjecucion() {
     }
 
     document.getElementById('btn-guardar-directo').addEventListener('click', async () => {
-      if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes registrar avances para actividades dentro de tu estructura autorizada.');
+      if (!puedeRegistrarAvanceActividad(currentEditingActId)) {
+        alert('No tienes autorización para registrar avances en esta actividad o el ciclo no está en periodo de edición.');
         return;
       }
       const parseNullable = (val) => val === '' ? null : parseFloat(val);
@@ -5628,43 +5700,44 @@ function esReferenteEnEjecucion() {
       document.getElementById('resumen-suma-productos').textContent = `Total Consolidado: ${totalReal} realizados / ${totalProg} programados (${items.length} entregables)`;
 
       const tbody = document.getElementById('tabla-productos-hijos');
-      const puedeEditar = puedeEditarActividad(actId);
+      const puedeEditarEstructura = puedeEditarEstructuraActividad(actId);
+      const puedeRegistrarAvance = puedeRegistrarAvanceActividad(actId);
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Agrega arriba los productos o temáticas específicas que componen esta actividad.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">${puedeEditarEstructura ? 'Agrega arriba los productos o temáticas específicas que componen esta actividad.' : 'No hay productos registrados para esta actividad.'}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = items.map(p => `
         <tr class="hover:bg-slate-50">
           <td class="p-2">
-            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" ${puedeEditar ? '' : 'disabled'} class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white disabled:opacity-70" />
+            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" ${puedeEditarEstructura ? '' : 'disabled'} class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white disabled:opacity-70" />
             <div class="text-[10px] text-slate-400 px-1.5">${escapeHtml(p.catalogo_tipos_producto?.nombre || '')}</div>
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp1-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t1 ?? 0)}" title="Programado T1" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
+            <input type="number" min="0" id="pp1-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t1 ?? 0)}" title="Programado T1" ${puedeEditarEstructura ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr1-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t1 ?? '')}" title="Realizado T1" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
+            <input type="number" min="0" id="pr1-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t1 ?? '')}" title="Realizado T1" placeholder="-" ${puedeRegistrarAvance ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp2-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t2 ?? 0)}" title="Programado T2" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
+            <input type="number" min="0" id="pp2-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t2 ?? 0)}" title="Programado T2" ${puedeEditarEstructura ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr2-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t2 ?? '')}" title="Realizado T2" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
+            <input type="number" min="0" id="pr2-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t2 ?? '')}" title="Realizado T2" placeholder="-" ${puedeRegistrarAvance ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp3-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t3 ?? 0)}" title="Programado T3" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
+            <input type="number" min="0" id="pp3-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t3 ?? 0)}" title="Programado T3" ${puedeEditarEstructura ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr3-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t3 ?? '')}" title="Realizado T3" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
+            <input type="number" min="0" id="pr3-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t3 ?? '')}" title="Realizado T3" placeholder="-" ${puedeRegistrarAvance ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <input type="number" min="0" id="pp4-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t4 ?? 0)}" title="Programado T4" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
+            <input type="number" min="0" id="pp4-${escapeHtml(p.id)}" value="${escapeHtml(p.prog_num_t4 ?? 0)}" title="Programado T4" ${puedeEditarEstructura ? '' : 'disabled'} class="w-11 px-1 py-0.5 border border-sky-200 bg-sky-50/50 rounded text-center font-semibold text-sky-900 disabled:opacity-70" />
             /
-            <input type="number" min="0" id="pr4-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t4 ?? '')}" title="Realizado T4" placeholder="-" ${puedeEditar ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
+            <input type="number" min="0" id="pr4-${escapeHtml(p.id)}" value="${escapeHtml(p.real_num_t4 ?? '')}" title="Realizado T4" placeholder="-" ${puedeRegistrarAvance ? '' : 'disabled'} class="w-11 px-1 py-0.5 border rounded text-center disabled:opacity-70" />
           </td>
-          <td class="p-2"><input type="text" id="pcom-${escapeHtml(p.id)}" value="${escapeHtml(p.comentario_t1 || '')}" placeholder="Comentario..." ${puedeEditar ? '' : 'disabled'} class="w-full px-2 py-1 border rounded disabled:opacity-70" /></td>
+          <td class="p-2"><input type="text" id="pcom-${escapeHtml(p.id)}" value="${escapeHtml(p.comentario_t1 || '')}" placeholder="Comentario..." ${puedeRegistrarAvance ? '' : 'disabled'} class="w-full px-2 py-1 border rounded disabled:opacity-70" /></td>
           <td class="p-2 text-center whitespace-nowrap">
-            ${puedeEditar
-              ? `<button onclick="${escapeHtml(`guardarProductoHijo(${JSON.stringify(p.id)})`)}" title="Guardar cambios" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
-                 <button onclick="${escapeHtml(`eliminarProductoHijo(${JSON.stringify(p.id)})`)}" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>`
+            ${puedeRegistrarAvance
+              ? `<button onclick="${escapeHtml(`guardarProductoHijo(${JSON.stringify(p.id)})`)}" title="${puedeEditarEstructura ? 'Guardar cambios' : 'Guardar avance'}" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold">Guardar</button>
+                 ${puedeEditarEstructura ? `<button onclick="${escapeHtml(`eliminarProductoHijo(${JSON.stringify(p.id)})`)}" title="Eliminar entregable" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded font-semibold ml-1">✕</button>` : ''}`
               : '<span class="text-[10px] text-slate-400 italic">Solo lectura</span>'}
           </td>
         </tr>
@@ -5673,8 +5746,8 @@ function esReferenteEnEjecucion() {
 
     document.getElementById('form-nuevo-producto').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes agregar entregables a actividades dentro de tu estructura autorizada.');
+      if (!puedeEditarEstructuraActividad(currentEditingActId)) {
+        alert('Solo puedes agregar entregables durante la fase de formulación abierta y dentro de tu alcance autorizado.');
         return;
       }
       const { error } = await sb.from('productos_poa').insert({
@@ -5696,26 +5769,33 @@ function esReferenteEnEjecucion() {
     });
 
     async function guardarProductoHijo(prodId) {
-      if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes editar entregables de actividades dentro de tu estructura autorizada.');
+      if (!puedeRegistrarAvanceActividad(currentEditingActId)) {
+        alert('No tienes autorización para registrar avances en esta actividad o el ciclo no está en periodo de edición.');
         return;
       }
       const pVal = (id) => {
         const v = document.getElementById(id).value;
         return v === '' ? null : parseFloat(v);
       };
-      const { error } = await sb.from('productos_poa').update({
-        nombre_producto: document.getElementById(`pnom-${prodId}`).value.trim(),
-        prog_num_t1: parseFloat(document.getElementById(`pp1-${prodId}`).value) || 0,
-        prog_num_t2: parseFloat(document.getElementById(`pp2-${prodId}`).value) || 0,
-        prog_num_t3: parseFloat(document.getElementById(`pp3-${prodId}`).value) || 0,
-        prog_num_t4: parseFloat(document.getElementById(`pp4-${prodId}`).value) || 0,
+      const cambios = {
         real_num_t1: pVal(`pr1-${prodId}`),
         real_num_t2: pVal(`pr2-${prodId}`),
         real_num_t3: pVal(`pr3-${prodId}`),
         real_num_t4: pVal(`pr4-${prodId}`),
         comentario_t1: document.getElementById(`pcom-${prodId}`).value
-      }).eq('id', prodId);
+      };
+      if (puedeEditarEstructuraActividad(currentEditingActId)) {
+        Object.assign(cambios, {
+          nombre_producto: document.getElementById(`pnom-${prodId}`).value.trim(),
+          prog_num_t1: parseFloat(document.getElementById(`pp1-${prodId}`).value) || 0,
+          prog_num_t2: parseFloat(document.getElementById(`pp2-${prodId}`).value) || 0,
+          prog_num_t3: parseFloat(document.getElementById(`pp3-${prodId}`).value) || 0,
+          prog_num_t4: parseFloat(document.getElementById(`pp4-${prodId}`).value) || 0
+        });
+      }
+      const { error } = await sb.from('productos_poa').update(cambios)
+        .eq('id', prodId)
+        .eq('actividad_poa_id', currentEditingActId);
 
       if (error) alert(error.message);
       else {
@@ -5727,12 +5807,14 @@ function esReferenteEnEjecucion() {
     }
 
     async function eliminarProductoHijo(prodId) {
-      if (!puedeEditarActividad(currentEditingActId)) {
-        alert('Solo puedes eliminar entregables de actividades dentro de tu estructura autorizada.');
+      if (!puedeEditarEstructuraActividad(currentEditingActId)) {
+        alert('Solo puedes eliminar entregables durante la fase de formulación abierta y dentro de tu alcance autorizado.');
         return;
       }
       if (!confirm('¿Estás seguro de eliminar este producto/temática de la actividad?')) return;
-      const { error } = await sb.from('productos_poa').delete().eq('id', prodId);
+      const { error } = await sb.from('productos_poa').delete()
+        .eq('id', prodId)
+        .eq('actividad_poa_id', currentEditingActId);
       if (error) alert(error.message);
       else {
         await sincronizarEstadoActividadDB(currentEditingActId);

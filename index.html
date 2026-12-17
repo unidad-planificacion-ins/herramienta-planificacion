@@ -392,8 +392,11 @@
                 class="hidden absolute right-0 top-full mt-1.5 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-xs">
                 <!-- Cabecera y Buscador -->
                 <div class="p-2.5 bg-slate-50 border-b border-slate-200 space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Unidades y Oficinas INS</span>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Filtrar el dashboard anual</span>
+                      <p class="text-[10px] text-slate-500">Marcar una unidad incluye sus descendientes.</p>
+                    </div>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="seleccionarTodasUnidadesDash(true)"
                         class="px-2 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold text-[10px] transition">
@@ -408,7 +411,7 @@
                   <div class="relative">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2"></i>
                     <input type="text" id="dash-unidad-search" oninput="filtrarArbolUnidadesDash(this.value)"
-                      placeholder="Buscar unidad padre u oficina subordinada..."
+                      placeholder="Buscar unidad u oficina..."
                       class="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] focus:outline-none focus:ring-1 focus:ring-sky-600" />
                   </div>
                 </div>
@@ -419,13 +422,16 @@
                 </div>
 
                 <!-- Pie Resumen -->
-                <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px]">
-                  <span id="dash-unidad-footer-resumen" class="font-semibold text-sky-900">Todas las unidades activas</span>
-                  <button type="button" onclick="cerrarDropdownsDash()"
-                    class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold text-[10px] transition">
-                    Listo
-                  </button>
-              </div>
+                <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 space-y-1">
+                  <span id="dash-unidad-footer-resumen" class="block font-semibold text-sky-900 text-[11px]">Todas las unidades activas</span>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[9px] text-slate-500">El filtro se aplica al instante.</span>
+                    <button type="button" onclick="cerrarDropdownsDash()"
+                      class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold text-[10px] transition">
+                      Cerrar
+                    </button>
+                  </div>
+                </div>
             </div>
           </div>
             </div>
@@ -3560,6 +3566,29 @@ function esReferenteEnEjecucion() {
       actualizarBotonResumenUnidadesDash();
     }
 
+    function obtenerIdsUnidadYDescendientesDash(unidadId) {
+      if (!unidadId) return new Set();
+      const ids = new Set([String(unidadId)]);
+      const hijasPorPadre = new Map(
+        dashBloquesJerarquicos.map(bloque => [
+          String(bloque.padre.id),
+          (bloque.hijas || []).map(hija => String(hija.id))
+        ])
+      );
+      const pendientes = [String(unidadId)];
+
+      while (pendientes.length) {
+        const padreId = pendientes.pop();
+        (hijasPorPadre.get(padreId) || []).forEach(hijaId => {
+          if (ids.has(hijaId)) return;
+          ids.add(hijaId);
+          pendientes.push(hijaId);
+        });
+      }
+
+      return ids;
+    }
+
     function renderArbolUnidadesDash(filtroTexto = '') {
       const container = document.getElementById('dash-unidad-tree-container');
       if (!container) return;
@@ -3587,12 +3616,10 @@ function esReferenteEnEjecucion() {
           (unidad.siglas || '').toLowerCase().includes(q);
         if (!coincide && !htmlHijas) return '';
 
-        const idsBloque = [...obtenerIdsUnidadYDescendientes(unidadId)]
+        const idsBloque = [...obtenerIdsUnidadYDescendientesDash(unidadId)]
           .filter(id => idsAccesibles.has(id));
         const seleccionados = idsBloque.filter(id => selectedDashUnitIds.has(id)).length;
         const todoSeleccionado = idsBloque.length > 0 && seleccionados === idsBloque.length;
-        const algunoSeleccionado = seleccionados > 0 && !todoSeleccionado;
-        const checked = selectedDashUnitIds.has(unidadId);
         const checkboxColor = nivel === 0 ? 'text-sky-700 focus:ring-sky-600' : 'text-indigo-600 focus:ring-indigo-500';
         const claseNombreUnidad = claseUnidadJerarquica(unidad) ||
           `${nivel === 0 ? 'font-bold' : 'font-medium'} text-slate-900`;
@@ -3600,8 +3627,8 @@ function esReferenteEnEjecucion() {
         return `
           <div class="py-1.5 ${nivel > 0 ? 'ml-3 pl-2.5 border-l-2 border-slate-200' : ''}">
             <div class="flex items-start justify-between gap-2">
-              <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer flex-1 ${checked ? 'bg-sky-50/80 border border-sky-200/80' : 'hover:bg-slate-100/80 border border-transparent'} transition">
-                <input type="checkbox" value="${escapeHtml(unidadId)}" ${checked ? 'checked' : ''}
+              <label class="flex items-start gap-2 p-1.5 rounded-md cursor-pointer flex-1 ${seleccionados ? 'bg-sky-50/80 border border-sky-200/80' : 'hover:bg-slate-100/80 border border-transparent'} transition">
+                <input type="checkbox" value="${escapeHtml(unidadId)}" data-dash-unit-checkbox ${todoSeleccionado ? 'checked' : ''}
                   onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(unidadId)}, this.checked)`)}"
                   class="mt-0.5 rounded border-slate-300 ${checkboxColor} cursor-pointer" />
                 <div class="leading-snug flex-1">
@@ -3611,12 +3638,6 @@ function esReferenteEnEjecucion() {
                   </div>
                 </div>
               </label>
-              ${hijas.length ? `
-                <button type="button" onclick="${escapeHtml(`toggleBloqueCompletoDash(${JSON.stringify(unidadId)})`)}"
-                  class="text-[10px] font-bold px-2 py-1 rounded border transition shrink-0 ${todoSeleccionado ? 'bg-sky-700 text-white border-sky-700' : (algunoSeleccionado ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-200')}">
-                  ${todoSeleccionado ? '✓ Estructura completa' : 'Seleccionar estructura'}
-                </button>
-              ` : ''}
             </div>
             ${htmlHijas ? `<div class="mt-1 space-y-1">${htmlHijas}</div>` : ''}
           </div>
@@ -3627,35 +3648,24 @@ function esReferenteEnEjecucion() {
         .filter(id => !padrePorId.has(id) || !idsAccesibles.has(padrePorId.get(id)));
       const htmlUnidades = raices.map(id => renderUnidad(id)).join('');
       container.innerHTML = htmlUnidades || `<div class="p-4 text-center text-slate-400 text-[11px]">No se encontraron unidades u oficinas con ese criterio.</div>`;
+      container.querySelectorAll('[data-dash-unit-checkbox]').forEach(checkbox => {
+        const idsBloque = [...obtenerIdsUnidadYDescendientesDash(checkbox.value)]
+          .filter(id => idsAccesibles.has(id));
+        const seleccionados = idsBloque.filter(id => selectedDashUnitIds.has(id)).length;
+        checkbox.indeterminate = seleccionados > 0 && seleccionados < idsBloque.length;
+      });
     }
 
     function toggleUnidadIndividualDash(unitId, checked) {
       const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
-      if (!idsAccesibles.has(String(unitId))) return;
-      if (checked) {
-        selectedDashUnitIds.add(String(unitId));
-      } else {
-        selectedDashUnitIds.delete(String(unitId));
-      }
-      const q = document.getElementById('dash-unidad-search')?.value || '';
-      renderArbolUnidadesDash(q);
-      actualizarBotonResumenUnidadesDash();
-      loadDashboardAnual();
-    }
-
-    function toggleBloqueCompletoDash(padreId) {
-      const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(u => String(u.id)));
-      const idsBloque = [...obtenerIdsUnidadYDescendientes(padreId)]
+      const idsBloque = [...obtenerIdsUnidadYDescendientesDash(unitId)]
         .filter(id => idsAccesibles.has(id));
       if (!idsBloque.length) return;
-      const todosMarcados = idsBloque.every(id => selectedDashUnitIds.has(id));
-
-      if (todosMarcados) {
-        idsBloque.forEach(id => selectedDashUnitIds.delete(id));
-      } else {
+      if (checked) {
         idsBloque.forEach(id => selectedDashUnitIds.add(id));
+      } else {
+        idsBloque.forEach(id => selectedDashUnitIds.delete(id));
       }
-
       const q = document.getElementById('dash-unidad-search')?.value || '';
       renderArbolUnidadesDash(q);
       actualizarBotonResumenUnidadesDash();
@@ -3686,6 +3696,14 @@ function esReferenteEnEjecucion() {
 
       const total = obtenerUnidadesAccesiblesPorPerfil().length;
       const count = selectedDashUnitIds.size;
+      const selectedIds = new Set([...selectedDashUnitIds].map(String));
+      const padrePorId = new Map();
+      dashBloquesJerarquicos.forEach(bloque => {
+        (bloque.hijas || []).forEach(hija => padrePorId.set(String(hija.id), String(bloque.padre.id)));
+      });
+      const raicesSeleccionadas = [...selectedIds].filter(id =>
+        !padrePorId.has(id) || !selectedIds.has(padrePorId.get(id))
+      );
 
       if (total > 0 && count === total) {
         labelEl.textContent = esOperativoReferente() ? 'Toda mi estructura' : 'Todas las Unidades INS';
@@ -3693,11 +3711,20 @@ function esReferenteEnEjecucion() {
           ? `Todas las unidades de mi estructura (${total})`
           : `Todas las unidades activas (${total})`;
       } else if (count === 0) {
-        labelEl.textContent = '0 unidades seleccionadas';
-        if (footerEl) footerEl.textContent = 'Ninguna unidad seleccionada';
+        labelEl.textContent = 'Ninguna unidad';
+        if (footerEl) footerEl.textContent = 'Sin unidades seleccionadas; el dashboard no mostrará datos.';
+      } else if (raicesSeleccionadas.length === 1) {
+        const uObj = unidadesList.find(u => String(u.id) === raicesSeleccionadas[0]);
+        const descendientesSeleccionados = count - 1;
+        labelEl.textContent = uObj && descendientesSeleccionados > 0
+          ? `${uObj.nombre} + ${descendientesSeleccionados} descendientes`
+          : (uObj ? uObj.nombre : `${count} unidades seleccionadas`);
+        if (footerEl) footerEl.textContent = descendientesSeleccionados > 0
+          ? `${count} unidades incluidas en la estructura de ${uObj?.nombre || 'la unidad seleccionada'}`
+          : '1 unidad seleccionada';
       } else if (count === 1) {
-        const onlyId = [...selectedDashUnitIds][0];
-        const uObj = unidadesList.find(u => u.id === onlyId);
+        const onlyId = [...selectedIds][0];
+        const uObj = unidadesList.find(u => String(u.id) === onlyId);
         labelEl.textContent = uObj ? uObj.nombre : '1 unidad seleccionada';
         if (footerEl) footerEl.textContent = '1 unidad seleccionada';
       } else {
@@ -3866,14 +3893,23 @@ function esReferenteEnEjecucion() {
       };
     }
 
-    function construirContratoDashboardAnual(rows, corte) {
-      const rowMap = new Map((rows || []).filter(r => r.actividad_id).map(r => [r.actividad_id, r]));
-      const actMap = new Map(actividadesCache.map(a => [a.id, a]));
-      const contrato = actividadesCache.map(act =>
+    function construirContratoDashboardAnual(rows, corte, idsUnidadSeleccionados = null) {
+      const idsFiltrados = idsUnidadSeleccionados
+        ? new Set(idsUnidadSeleccionados.map(String))
+        : null;
+      const filasFiltradas = (rows || []).filter(row =>
+        !idsFiltrados || idsFiltrados.has(String(row.unidad_id))
+      );
+      const actividadesFiltradas = actividadesCache.filter(act =>
+        !idsFiltrados || idsFiltrados.has(String(act.unidad_ins_id))
+      );
+      const rowMap = new Map(filasFiltradas.filter(r => r.actividad_id).map(r => [r.actividad_id, r]));
+      const actMap = new Map(actividadesFiltradas.map(a => [a.id, a]));
+      const contrato = actividadesFiltradas.map(act =>
         crearContratoActividadDashboard(act, rowMap.get(act.id), corte)
       );
 
-      (rows || []).forEach(row => {
+      filasFiltradas.forEach(row => {
         if (!row.actividad_id || actMap.has(row.actividad_id)) return;
         contrato.push(crearContratoActividadDashboard(null, row, corte));
       });
@@ -4368,7 +4404,10 @@ function esReferenteEnEjecucion() {
       if (!unidadId) return;
       const idsAccesibles = new Set(obtenerUnidadesAccesiblesPorPerfil().map(unidad => String(unidad.id)));
       if (!idsAccesibles.has(String(unidadId))) return;
-      selectedDashUnitIds = new Set([String(unidadId)]);
+      selectedDashUnitIds = new Set(
+        [...obtenerIdsUnidadYDescendientesDash(unidadId)]
+          .filter(id => idsAccesibles.has(id))
+      );
       const q = document.getElementById('dash-unidad-search')?.value || '';
       renderArbolUnidadesDash(q);
       actualizarBotonResumenUnidadesDash();
@@ -4429,7 +4468,7 @@ function esReferenteEnEjecucion() {
         rowsDash = rowsDash.filter(r => !r.actividad_id || idsPoi.has(r.actividad_id));
       }
 
-      dashDataCache = construirContratoDashboardAnual(rowsDash, corte);
+      dashDataCache = construirContratoDashboardAnual(rowsDash, corte, idsSeleccionados);
       document.getElementById('dashboard-error')?.classList.add('hidden');
       renderDashboardGestion(dashDataCache, corte);
     }

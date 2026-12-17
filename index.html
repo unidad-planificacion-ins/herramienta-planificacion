@@ -22,6 +22,10 @@
   color: #0f172a;
   background-color: #ffffff;
 }
+    .unidad-nivel-direccion { color: #047857; font-weight: 700; }
+    .unidad-nivel-unidad { color: #0c4a6e; font-weight: 700; }
+    .unidad-nivel-oficina { color: #000000; font-weight: 400; }
+    .unidad-nivel-area { color: #000000; font-weight: 400; font-style: italic; }
     .ins-gradient { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 55%, #0284c7 100%); }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06); }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -105,6 +109,7 @@
 
     let currentUser = null;
     let currentProfile = null;
+    let responsabilidadesUnidadesList = [];
 
     window.renderIconsSafe = function() {
       try {
@@ -130,6 +135,14 @@
           rol: currentUser.email === 'roberto.rodas@salud.gob.sv' ? 'admin_planificacion' : 'operativo_referente'
         };
 
+        const { data: responsabilidades, error: responsabilidadesError } = await sb
+          .from('responsabilidades_unidad')
+          .select('unidad_id, responsabilidad, activa, unidades_ins(nombre, siglas)')
+          .eq('perfil_usuario_id', currentUser.id)
+          .eq('activa', true);
+        if (responsabilidadesError) throw responsabilidadesError;
+        responsabilidadesUnidadesList = responsabilidades || [];
+
         document.getElementById('user-name-display').textContent = currentProfile.nombre_completo;
         const rolLabels = {
           admin_planificacion: 'Planificador INS (Control Total)',
@@ -138,7 +151,14 @@
           auditor_minsal: 'Auditor DIRPLAN MINSAL (POI)'
         };
         const rolActual = currentProfile.rol || 'operativo_referente';
-        document.getElementById('user-role-display').textContent = rolLabels[rolActual] || rolActual.replace('_', ' ');
+        const rolesResponsabilidad = responsabilidadesUnidadesList
+          .filter(item => item.responsabilidad === 'jefe_unidad')
+          .map(item => `Jefatura de ${item.unidades_ins?.nombre || 'Unidad'}`);
+        const rolBaseLabel = rolLabels[rolActual] || rolActual.replace('_', ' ');
+        document.getElementById('user-role-display').textContent = [
+          rolBaseLabel,
+          ...rolesResponsabilidad
+        ].join(' • ');
 
         if (typeof window.aplicarVisibilidadPorRol === 'function') {
           window.aplicarVisibilidadPorRol(rolActual);
@@ -2542,12 +2562,125 @@ function esReferenteEnEjecucion() {
       return nivel ? `${'\u00a0'.repeat(nivel * 2)}↳ ${unidad.nombre}` : unidad.nombre;
     }
 
+    function obtenerNivelUnidadDesdeDireccion(unidad) {
+      const unidadesPorId = new Map(unidadesList.map(item => [String(item.id), item]));
+      const unidadBase = unidadesPorId.get(String(unidad.id)) || unidad;
+      const esDireccion = item => /^\s*direcci[oó]n\b/i.test(item?.nombre || '');
+      if (esDireccion(unidadBase)) return 0;
+
+      let actual = unidadBase;
+      let nivel = 0;
+      const visitadas = new Set([String(unidadBase.id)]);
+      while (actual) {
+        const padreId = actual.unidad_padre_id ?? actual.parent_id;
+        if (padreId == null) return null;
+        const clavePadre = String(padreId);
+        if (visitadas.has(clavePadre)) return null;
+        visitadas.add(clavePadre);
+        actual = unidadesPorId.get(clavePadre);
+        if (!actual) return null;
+        nivel++;
+        if (esDireccion(actual)) return nivel;
+      }
+      return null;
+    }
+
+    function claseUnidadJerarquica(unidad) {
+      const nivel = obtenerNivelUnidadDesdeDireccion(unidad);
+      if (nivel === 0) return 'unidad-nivel-direccion';
+      if (nivel === 1) return 'unidad-nivel-unidad';
+      if (nivel === 2) return 'unidad-nivel-oficina';
+      if (nivel === 3) return 'unidad-nivel-area';
+      return '';
+    }
+
     function obtenerUnidadesAccesiblesPorPerfil() {
       if (!esOperativoReferente()) return [...unidadesList];
-      if (!currentProfile?.unidad_id) return [];
-
-      const ids = obtenerIdsUnidadYDescendientes(currentProfile.unidad_id);
+      const ids = obtenerIdsUnidadesEditablesPorPerfil();
       return unidadesList.filter(unidad => ids.has(String(unidad.id)));
+    }
+
+    function obtenerIdsUnidadesResponsabilidad() {
+      const ids = new Set();
+      responsabilidadesUnidadesList
+        .filter(item => item.activa && item.responsabilidad === 'jefe_unidad')
+        .forEach(item => {
+          obtenerIdsUnidadYDescendientes(item.unidad_id).forEach(id => ids.add(id));
+        });
+      return ids;
+    }
+
+    function obtenerIdsUnidadesEditablesPorPerfil() {
+      if (esAuditorMinsal()) return new Set();
+      if (esAdminPlanificacion()) return new Set(unidadesList.map(unidad => String(unidad.id)));
+
+      const ids = obtenerIdsUnidadesResponsabilidad();
+      if (esOperativoReferente() && currentProfile?.unidad_id) {
+        obtenerIdsUnidadYDescendientes(currentProfile.unidad_id).forEach(id => ids.add(id));
+      }
+
+      if (!esSoloLectura() && !esOperativoReferente()) {
+        return new Set(unidadesList.map(unidad => String(unidad.id)));
+      }
+      return ids;
+    }
+
+    function obtenerUnidadesEditablesPorPerfil() {
+      const ids = obtenerIdsUnidadesEditablesPorPerfil();
+      return unidadesList.filter(unidad => ids.has(String(unidad.id)));
+    }
+
+    function obtenerConteoDirectoActividadesPorUnidad() {
+      const conteos = new Map();
+      actividadesCache.forEach(actividad => {
+        if (!actividad.unidad_ins_id) return;
+        const id = String(actividad.unidad_ins_id);
+        conteos.set(id, (conteos.get(id) || 0) + 1);
+      });
+      return conteos;
+    }
+
+    function etiquetaUnidadFiltro(unidad, conteos) {
+      const id = String(unidad.id);
+      const directas = conteos.get(id) || 0;
+      const idsEstructura = obtenerIdsUnidadYDescendientes(id);
+      const descendientes = [...idsEstructura]
+        .filter(descendienteId => descendienteId !== id)
+        .reduce((total, descendienteId) => total + (conteos.get(descendienteId) || 0), 0);
+      const resumen = idsEstructura.size > 1
+        ? `(${directas} directas; ${directas + descendientes} en estructura)`
+        : `(${directas} actividad${directas === 1 ? '' : 'es'})`;
+      return `${etiquetaUnidadJerarquica(unidad)} ${resumen}`;
+    }
+
+    function generarOpcionesFiltroUnidades(unidades, conteos = obtenerConteoDirectoActividadesPorUnidad()) {
+      return ordenarUnidadesJerarquicamente(unidades)
+        .map(unidad => `<option class="${claseUnidadJerarquica(unidad)}" value="${escapeHtml(unidad.id)}">${escapeHtml(etiquetaUnidadFiltro(unidad, conteos))}</option>`)
+        .join('');
+    }
+
+    function actualizarFiltrosUnidadCatalogo() {
+      const unidades = obtenerUnidadesAccesiblesPorPerfil();
+      const opciones = generarOpcionesFiltroUnidades(unidades);
+      const todasLabel = esOperativoReferente()
+        ? 'Todas las unidades de mi estructura'
+        : 'Todas las Unidades INS';
+      const todosCuboLabel = esOperativoReferente()
+        ? 'Toda mi estructura'
+        : 'Todas las Unidades (Consolidado)';
+
+      [
+        ['filtro-ev-unidad', todasLabel],
+        ['cubo-filtro-unidad', todosCuboLabel]
+      ].forEach(([selectId, allLabel]) => {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        const seleccionado = select.value;
+        select.innerHTML = `<option value="ALL">${escapeHtml(allLabel)}</option>${opciones}`;
+        select.value = Array.from(select.options).some(option => option.value === seleccionado)
+          ? seleccionado
+          : 'ALL';
+      });
     }
 
     function obtenerIdsUnidadYDescendientes(unidadId) {
@@ -2577,10 +2710,7 @@ function esReferenteEnEjecucion() {
     }
 
     function puedeEditarUnidad(unidadId) {
-      if (esSoloLectura()) return false;
-      if (!esOperativoReferente()) return true;
-      return obtenerUnidadesAccesiblesPorPerfil()
-        .some(unidad => String(unidad.id) === String(unidadId));
+      return obtenerIdsUnidadesEditablesPorPerfil().has(String(unidadId));
     }
 
     function puedeEditarActividad(actividadId) {
@@ -2661,9 +2791,11 @@ function esReferenteEnEjecucion() {
         if (navInformes) navInformes.classList.add('hidden');
         if (navConsultas) navConsultas.classList.remove('hidden');
 
-        if (btnNuevaAct) btnNuevaAct.classList.add('hidden');
-        if (btnNuevoRiesgo) btnNuevoRiesgo.classList.add('hidden');
-        if (panelFormEv) panelFormEv.classList.add('hidden');
+        const puedeGestionarUnidadAsignada = rol === 'gerencial_direccion' &&
+          obtenerIdsUnidadesResponsabilidad().size > 0;
+        if (btnNuevaAct) btnNuevaAct.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
+        if (btnNuevoRiesgo) btnNuevoRiesgo.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
+        if (panelFormEv) panelFormEv.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
         if (panelFormFoda) panelFormFoda.classList.add('hidden');
         if (panelResFoda) {
           panelResFoda.classList.remove('lg:col-span-2');
@@ -2677,7 +2809,12 @@ function esReferenteEnEjecucion() {
           }
           if (cuboBadgeMinsal) cuboBadgeMinsal.classList.remove('hidden');
         } else if (badgeCtx) {
-          badgeCtx.textContent = 'Modo Consulta Ejecutiva (Solo Lectura)';
+          const unidadesGestionadas = responsabilidadesUnidadesList
+            .filter(item => item.responsabilidad === 'jefe_unidad')
+            .map(item => item.unidades_ins?.nombre || 'Unidad');
+          badgeCtx.textContent = unidadesGestionadas.length
+            ? `Consulta ejecutiva • Edición limitada a: ${unidadesGestionadas.join(', ')} y su estructura`
+            : 'Modo Consulta Ejecutiva (Solo Lectura)';
           badgeCtx.classList.remove('hidden');
         }
       }
@@ -2949,7 +3086,7 @@ function esReferenteEnEjecucion() {
     }
 
     window.initMasterData = async function() {
-      const [uRes, pRes, cRes, eRes, estRes, laRes, tpRes, perfRes] = await Promise.all([
+      const [uRes, pRes, cRes, eRes, estRes, laRes, tpRes, perfRes, responsabilidadesRes] = await Promise.all([
         sb.from('unidades_ins').select('*').eq('activa', true).order('nombre'),
         sb.from('planes_estrategicos').select('*').order('anio_inicio', { ascending: false }),
         sb.from('ciclos_anuales').select('*').order('anio', { ascending: false }),
@@ -2957,8 +3094,12 @@ function esReferenteEnEjecucion() {
         sb.from('pei_estrategias').select('*').order('numero_orden'),
         sb.from('pei_lineas_accion').select('*').order('numero_orden'),
         sb.from('catalogo_tipos_producto').select('*').order('nombre'),
-        sb.from('perfiles_usuarios').select('id, nombre_completo, unidad_id, rol')
+        sb.from('perfiles_usuarios').select('id, nombre_completo, unidad_id, rol'),
+        sb.from('responsabilidades_unidad')
+          .select('perfil_usuario_id, unidad_id, responsabilidad, activa')
+          .eq('activa', true)
       ]);
+      if (responsabilidadesRes.error) throw responsabilidadesRes.error;
 
       unidadesList = (uRes.data || []).filter(u => {
         const nom = (u.nombre || '').toLowerCase();
@@ -2982,9 +3123,23 @@ function esReferenteEnEjecucion() {
         cargo: (p.rol || 'Referente Técnico').replace('_', ' '),
         origen: 'supabase'
       }));
+      const perfilesPorId = new Map(perfilesDb.map(perfil => [String(perfil.id), perfil]));
+      const referentesResponsabilidades = (responsabilidadesRes.data || [])
+        .map(responsabilidad => {
+          const perfil = perfilesPorId.get(String(responsabilidad.perfil_usuario_id));
+          if (!perfil) return null;
+          return {
+            id: `${perfil.id}:${responsabilidad.unidad_id}:${responsabilidad.responsabilidad}`,
+            nombre: perfil.nombre,
+            unidad_id: responsabilidad.unidad_id,
+            cargo: 'Jefe de Unidad',
+            origen: 'supabase'
+          };
+        })
+        .filter(Boolean);
       let locales = [];
       try { locales = JSON.parse(localStorage.getItem(LOCAL_REF_KEY) || '[]'); } catch { locales = []; }
-      referentesList = [...perfilesDb, ...locales];
+      referentesList = [...perfilesDb, ...referentesResponsabilidades, ...locales];
 
       const cicloSel = document.getElementById('global-ciclo-select');
       cicloSel.innerHTML = ciclosList.map(c => `<option value="${escapeHtml(c.id)}">PAO ${escapeHtml(c.anio)} (${escapeHtml(c.estado)})</option>`).join('');
@@ -3008,16 +3163,10 @@ function esReferenteEnEjecucion() {
         reloadAllCycleData();
       });
 
-      const unidadesAccesibles = obtenerUnidadesAccesiblesPorPerfil();
-      const unidadesAccesiblesOrdenadas = ordenarUnidadesJerarquicamente(unidadesAccesibles);
-      const unitOptsAccesibles = unidadesAccesiblesOrdenadas
-        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(etiquetaUnidadJerarquica(u))}</option>`).join('');
-      const etiquetaTodasUnidades = esOperativoReferente() ? 'Todas las unidades de mi estructura' : 'Todas las Unidades INS';
-      const unidadesEditables = unidadesAccesibles;
+      actualizarFiltrosUnidadCatalogo();
+      const unidadesEditables = obtenerUnidadesEditablesPorPerfil();
       const unitOptsEditables = ordenarUnidadesJerarquicamente(unidadesEditables)
-        .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(etiquetaUnidadJerarquica(u))}</option>`).join('');
-      document.getElementById('filtro-ev-unidad').innerHTML = `<option value="ALL">${escapeHtml(etiquetaTodasUnidades)}</option>` + unitOptsAccesibles;
-      document.getElementById('cubo-filtro-unidad').innerHTML = `<option value="ALL">${esOperativoReferente() ? 'Toda mi estructura' : 'Todas las Unidades (Consolidado)'}</option>` + unitOptsAccesibles;
+        .map(u => `<option class="${claseUnidadJerarquica(u)}" value="${escapeHtml(u.id)}">${escapeHtml(etiquetaUnidadJerarquica(u))}</option>`).join('');
       document.getElementById('act-unidad').innerHTML = unitOptsEditables;
       document.getElementById('rk-unidad').innerHTML = unitOptsEditables;
       document.getElementById('ref-unidad').innerHTML = unitOptsEditables;
@@ -3059,8 +3208,8 @@ function esReferenteEnEjecucion() {
       const dl = document.getElementById('datalist-responsables');
       if (!dl) return;
       const ordenados = [...referentesList].sort((a, b) => {
-        if (a.unidad_id === unitId && b.unidad_id !== unitId) return -1;
-        if (b.unidad_id === unitId && a.unidad_id !== unitId) return 1;
+        if (String(a.unidad_id) === String(unitId) && String(b.unidad_id) !== String(unitId)) return -1;
+        if (String(b.unidad_id) === String(unitId) && String(a.unidad_id) !== String(unitId)) return 1;
         return a.nombre.localeCompare(b.nombre);
       });
       dl.innerHTML = ordenados.map(r => {
@@ -3073,7 +3222,10 @@ function esReferenteEnEjecucion() {
     document.getElementById('act-unidad').addEventListener('change', actualizarDatalistResponsables);
     document.getElementById('act-responsable').addEventListener('input', (e) => {
       const val = e.target.value.trim().toLowerCase();
-      const match = referentesList.find(r => r.nombre.toLowerCase() === val);
+      const unidadId = document.getElementById('act-unidad')?.value;
+      const match = referentesList.find(r =>
+        r.nombre.toLowerCase() === val && String(r.unidad_id) === String(unidadId)
+      ) || referentesList.find(r => r.nombre.toLowerCase() === val);
       const hint = document.getElementById('act-responsable-cargo-hint');
       if (match) {
         const u = unidadesList.find(x => x.id === match.unidad_id);
@@ -3395,6 +3547,8 @@ function esReferenteEnEjecucion() {
         const algunoSeleccionado = seleccionados > 0 && !todoSeleccionado;
         const checked = selectedDashUnitIds.has(unidadId);
         const checkboxColor = nivel === 0 ? 'text-sky-700 focus:ring-sky-600' : 'text-indigo-600 focus:ring-indigo-500';
+        const claseNombreUnidad = claseUnidadJerarquica(unidad) ||
+          `${nivel === 0 ? 'font-bold' : 'font-medium'} text-slate-900`;
 
         return `
           <div class="py-1.5 ${nivel > 0 ? 'ml-3 pl-2.5 border-l-2 border-slate-200' : ''}">
@@ -3404,7 +3558,7 @@ function esReferenteEnEjecucion() {
                   onchange="${escapeHtml(`toggleUnidadIndividualDash(${JSON.stringify(unidadId)}, this.checked)`)}"
                   class="mt-0.5 rounded border-slate-300 ${checkboxColor} cursor-pointer" />
                 <div class="leading-snug flex-1">
-                  <div class="${nivel === 0 ? 'font-bold' : 'font-medium'} text-slate-900">${escapeHtml(unidad.nombre)}</div>
+                  <div class="${claseNombreUnidad}">${escapeHtml(unidad.nombre)}</div>
                   <div class="text-[10px] ${hijas.length ? 'text-sky-700' : 'text-slate-500'} font-medium">
                     ${hijas.length ? 'Unidad Padre' : (nivel > 0 ? 'Unidad subordinada' : 'Unidad')}
                   </div>
@@ -3895,6 +4049,21 @@ function esReferenteEnEjecucion() {
       });
     }
 
+    function obtenerUnidadesSelectorDashboard(rows) {
+      const unidades = new Map(ordenarUnidadesJerarquicamente(obtenerUnidadesAccesiblesPorPerfil())
+        .map(unidad => [String(unidad.id), unidad.nombre]));
+      rows.forEach(item => {
+        const key = String(item.unidad_id || item.unidad || '');
+        if (key && !unidades.has(key)) unidades.set(key, item.unidad || 'Unidad sin nombre');
+      });
+      return {
+        unidades,
+        ordenadas: ordenarUnidadesJerarquicamente(
+          [...unidades.entries()].map(([id, nombre]) => ({ id, nombre }))
+        )
+      };
+    }
+
     function renderTendenciaDashboard(rows) {
       if (!window.Chart) return;
       configurarSelectorTendenciaDashboard();
@@ -3904,30 +4073,24 @@ function esReferenteEnEjecucion() {
       const titulo = document.getElementById('dashboard-tendencia-titulo');
       const descripcion = document.getElementById('dashboard-tendencia-descripcion');
       const vista = modo?.value || 'acumulada';
-      const unidades = new Map();
-
-      rows.forEach(item => {
-        const key = String(item.unidad_id || item.unidad || '');
-        if (!key || unidades.has(key)) return;
-        unidades.set(key, item.unidad || 'Unidad sin nombre');
-      });
+      const { unidades, ordenadas: unidadesOrdenadas } = obtenerUnidadesSelectorDashboard(rows);
 
       if (unidadSelect) {
         const seleccionado = unidadSelect.value;
-        const unidadesOrdenadas = ordenarUnidadesJerarquicamente(
-          [...unidades.entries()].map(([id, nombre]) => ({ id, nombre }))
-        );
         unidadSelect.innerHTML = '<option value="">Selecciona una unidad</option>' +
-          unidadesOrdenadas.map(unidad =>
-            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(etiquetaUnidadJerarquica(unidad))}</option>`
-          ).join('');
-        unidadSelect.value = unidades.has(seleccionado) ? seleccionado : (unidadesOrdenadas[0]?.id || '');
+          generarOpcionesFiltroUnidades(unidadesOrdenadas);
+        unidadSelect.value = unidades.has(seleccionado)
+          ? seleccionado
+          : (unidadesOrdenadas.length ? String(unidadesOrdenadas[0].id) : '');
         unidadSelect.classList.toggle('hidden', vista !== 'unidad');
       }
 
       const unidadSeleccionada = unidadSelect?.value || '';
+      const idsUnidadSeleccionada = unidadSeleccionada
+        ? obtenerIdsUnidadYDescendientes(unidadSeleccionada)
+        : null;
       const filasVista = vista === 'unidad' && unidadSeleccionada
-        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        ? rows.filter(item => idsUnidadSeleccionada.has(String(item.unidad_id || item.unidad || '')))
         : rows;
       const nombreUnidad = unidades.get(unidadSeleccionada) || '';
 
@@ -4185,28 +4348,21 @@ function esReferenteEnEjecucion() {
       configurarSelectorSemaforoDashboard();
 
       const unidadSelect = document.getElementById('dashboard-semaforo-unidad');
-      const unidades = new Map();
-      rows.forEach(item => {
-        const key = String(item.unidad_id || item.unidad || '');
-        if (!key || unidades.has(key)) return;
-        unidades.set(key, item.unidad || 'Unidad sin nombre');
-      });
+      const { unidades, ordenadas: unidadesSelectorOrdenadas } = obtenerUnidadesSelectorDashboard(rows);
 
       if (unidadSelect) {
         const seleccionado = unidadSelect.value;
-        const unidadesOrdenadas = ordenarUnidadesJerarquicamente(
-          [...unidades.entries()].map(([id, nombre]) => ({ id, nombre }))
-        );
         unidadSelect.innerHTML = '<option value="">Todas las unidades</option>' +
-          unidadesOrdenadas.map(unidad =>
-            `<option value="${escapeHtml(unidad.id)}">${escapeHtml(etiquetaUnidadJerarquica(unidad))}</option>`
-          ).join('');
+          generarOpcionesFiltroUnidades(unidadesSelectorOrdenadas);
         unidadSelect.value = unidades.has(seleccionado) ? seleccionado : '';
       }
 
       const unidadSeleccionada = unidadSelect?.value || '';
+      const idsUnidadSeleccionada = unidadSeleccionada
+        ? obtenerIdsUnidadYDescendientes(unidadSeleccionada)
+        : null;
       const filasVista = unidadSeleccionada
-        ? rows.filter(item => String(item.unidad_id || item.unidad || '') === unidadSeleccionada)
+        ? rows.filter(item => idsUnidadSeleccionada.has(String(item.unidad_id || item.unidad || '')))
         : rows;
       const estados = ['Finalizada', 'En curso', 'En atención', 'Con retraso', 'Sin registro', 'Sin programación al corte'];
       const colores = ['#059669', '#0284c7', '#f59e0b', '#e11d48', '#64748b', '#cbd5e1'];
@@ -4753,13 +4909,14 @@ function esReferenteEnEjecucion() {
       .sort((a, b) => Number(a[0]) - Number(b[0]))
       .map(([val, label]) => ({ val, label }));
   } else if (crit === 'unidad') {
-    const unidadesFiltro = esOperativoReferente()
-      ? obtenerUnidadesAccesiblesPorPerfil()
-      : [...new Map(actividadesCache
-        .filter(a => a.unidad_ins_id && a.unidades_ins?.nombre)
-        .map(a => [String(a.unidad_ins_id), { id: a.unidad_ins_id, nombre: a.unidades_ins.nombre }])).values()];
+    const unidadesFiltro = obtenerUnidadesAccesiblesPorPerfil();
+    const conteos = obtenerConteoDirectoActividadesPorUnidad();
     opciones = ordenarUnidadesJerarquicamente(unidadesFiltro)
-      .map(u => ({ val: String(u.id), label: etiquetaUnidadJerarquica(u) }));
+      .map(u => ({
+        val: String(u.id),
+        label: etiquetaUnidadFiltro(u, conteos),
+        clase: claseUnidadJerarquica(u)
+      }));
   } else if (crit === 'responsable') {
     const setR = new Set(actividadesCache.map(a => (a.responsable_nombre || '').trim()).filter(Boolean));
     opciones = [...setR]
@@ -4770,7 +4927,7 @@ function esReferenteEnEjecucion() {
   }
 
   valSel.innerHTML = `<option value="ALL">Todos (${opciones.length})</option>` +
-    opciones.map(o => `<option value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
+    opciones.map(o => `<option class="${escapeHtml(o.clase || '')}" value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
 
   if (valorPrevio && Array.from(valSel.options).some(opt => opt.value === valorPrevio)) {
     valSel.value = valorPrevio;
@@ -4781,13 +4938,16 @@ function esReferenteEnEjecucion() {
     function obtenerActividadesProcesadas() {
       const criterio = document.getElementById('matriz-criterio-select')?.value || 'registro';
       const filtroVal = document.getElementById('matriz-filtro-valor')?.value || 'ALL';
+      const idsUnidadFiltro = criterio === 'unidad' && filtroVal !== 'ALL'
+        ? obtenerIdsUnidadYDescendientes(filtroVal)
+        : null;
       let lista = [...actividadesCache];
 
       if (modoControlMatriz === 'filtrar' && criterio !== 'registro' && filtroVal !== 'ALL') {
         if (criterio === 'alineacion') {
           lista = lista.filter(a => String(a.pei_lineas_accion?.pei_estrategias?.pei_ejes?.numero_orden) === filtroVal);
         } else if (criterio === 'unidad') {
-          lista = lista.filter(a => String(a.unidad_ins_id || '') === filtroVal);
+          lista = lista.filter(a => idsUnidadFiltro.has(String(a.unidad_ins_id || '')));
         } else if (criterio === 'responsable') {
           lista = lista.filter(a => (a.responsable_nombre || '').trim() === filtroVal);
         } else if (criterio === 'semaforo') {
@@ -5097,7 +5257,7 @@ function esReferenteEnEjecucion() {
                 <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold leading-tight ${sem.badgeClass}">${sem.label}</span>
               </td>
              <td class="px-1.5 py-2 text-center align-middle">
-                ${esSoloLectura() || !puedeEditar
+                ${!puedeEditar
                   ? `<div class="inline-flex items-center justify-center gap-1">
                        ${a.consolida_desde_productos
                          ? `<button onclick="abrirGestionProductos('${a.id}')" title="Ver desglose de productos INS"
@@ -5147,6 +5307,7 @@ function esReferenteEnEjecucion() {
         .order('created_at', { ascending: true });
 
       actividadesCache = aplicarScopeRolActividades(data || []);
+      actualizarFiltrosUnidadCatalogo();
 
       const actIds = actividadesCache.map(a => a.id);
       if (actIds.length > 0) {
@@ -6028,23 +6189,13 @@ function esReferenteEnEjecucion() {
       valSel.disabled = false;
       let opciones = [];
       if (crit === 'unidad') {
-        const nombresUnidad = new Set(actividadesCache.map(a => a.unidades_ins?.nombre).filter(Boolean));
-        const unidadesConocidas = ordenarUnidadesJerarquicamente(
-          unidadesList.filter(unidad => nombresUnidad.has(unidad.nombre))
-        );
-        const nombresOrdenados = new Set();
-        opciones = [
-          ...unidadesConocidas
-            .filter(unidad => {
-              if (nombresOrdenados.has(unidad.nombre)) return false;
-              nombresOrdenados.add(unidad.nombre);
-              return true;
-            })
-            .map(unidad => ({ val: unidad.nombre, label: etiquetaUnidadJerarquica(unidad) })),
-          ...[...nombresUnidad].filter(nombre => !nombresOrdenados.has(nombre))
-            .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
-            .map(nombre => ({ val: nombre, label: nombre }))
-        ];
+        const conteos = obtenerConteoDirectoActividadesPorUnidad();
+        opciones = ordenarUnidadesJerarquicamente(obtenerUnidadesAccesiblesPorPerfil())
+          .map(unidad => ({
+            val: String(unidad.id),
+            label: etiquetaUnidadFiltro(unidad, conteos),
+            clase: claseUnidadJerarquica(unidad)
+          }));
       } else if (crit === 'responsable') {
         const setR = new Set(actividadesCache.map(a => (a.responsable_nombre || '').trim()).filter(Boolean));
         opciones = [...setR].sort((a, b) => a.localeCompare(b, 'es')).map(r => ({ val: r, label: r }));
@@ -6058,7 +6209,7 @@ function esReferenteEnEjecucion() {
       }
 
       valSel.innerHTML = `<option value="ALL">-- Todos (${opciones.length}) --</option>` +
-        opciones.map(o => `<option value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
+        opciones.map(o => `<option class="${escapeHtml(o.clase || '')}" value="${escaparAtributoHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
       filtrarSelectorActividadesEvidencia();
     }
 
@@ -6070,7 +6221,10 @@ function esReferenteEnEjecucion() {
       const modoEdicion = Boolean(document.getElementById('ev-edit-id')?.value);
       let filtradas = actividadesCache.filter(a => modoEdicion || puedeEditarUnidad(a.unidad_ins_id));
       if (crit !== 'ALL' && val !== 'ALL') {
-        if (crit === 'unidad') filtradas = filtradas.filter(a => (a.unidades_ins?.nombre || '') === val);
+        if (crit === 'unidad') {
+          const idsUnidadFiltro = obtenerIdsUnidadYDescendientes(val);
+          filtradas = filtradas.filter(a => idsUnidadFiltro.has(String(a.unidad_ins_id || '')));
+        }
         else if (crit === 'responsable') filtradas = filtradas.filter(a => (a.responsable_nombre || '').trim() === val);
         else if (crit === 'alineacion') filtradas = filtradas.filter(a => String(a.pei_lineas_accion?.pei_estrategias?.pei_ejes?.numero_orden) === val);
       }
@@ -6364,6 +6518,9 @@ function esReferenteEnEjecucion() {
       const corteMax = parseInt(document.getElementById('filtro-ev-corte')?.value || '4');
       const catFilter = document.getElementById('filtro-ev-categoria')?.value || 'ALL';
       const unitFilter = document.getElementById('filtro-ev-unidad')?.value || 'ALL';
+      const idsUnidadFiltro = unitFilter !== 'ALL'
+        ? obtenerIdsUnidadYDescendientes(unitFilter)
+        : null;
 
       const allowedActIds = new Set(actividadesCache.map(a => a.id));
       return evidenciasCache.filter(ev => {
@@ -6374,7 +6531,7 @@ function esReferenteEnEjecucion() {
 
         if (unitFilter !== 'ALL') {
           const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
-          if (!actObj || actObj.unidad_ins_id !== unitFilter) return false;
+          if (!actObj || !idsUnidadFiltro.has(String(actObj.unidad_ins_id || ''))) return false;
         }
         return true;
       });
@@ -7417,10 +7574,6 @@ function esReferenteEnEjecucion() {
       const riesgo = riesgosCache.find(r => r.id === id);
       if (!riesgo) {
         alert('No se encontró el riesgo seleccionado.');
-        return;
-      }
-      if (esSoloLectura()) {
-        alert('No tienes permiso para registrar acciones de riesgos.');
         return;
       }
       if (!puedeEditarUnidad(riesgo.unidad_ins_id)) {
@@ -9739,11 +9892,14 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const fEst = document.getElementById('cubo-filtro-estrategia').value;
       const fLin = document.getElementById('cubo-filtro-linea').value;
       const fEstado = document.getElementById('cubo-filtro-estado').value;
+      const idsUnidadFiltro = fUnidad !== 'ALL'
+        ? obtenerIdsUnidadYDescendientes(fUnidad)
+        : null;
 
       const localTpMap = getLocalActTpMap();
 
       let filtradas = actividadesCache.filter(a => {
-        if (fUnidad !== 'ALL' && a.unidad_ins_id !== fUnidad) return false;
+        if (fUnidad !== 'ALL' && !idsUnidadFiltro.has(String(a.unidad_ins_id || ''))) return false;
         if (fPoi === 'SI' && !a.pasa_poi) return false;
         if (fPoi === 'NO' && a.pasa_poi) return false;
 

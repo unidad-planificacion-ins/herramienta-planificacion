@@ -721,38 +721,57 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">Acciones prioritarias</h3>
-              <p class="text-[11px] text-slate-500">Actividades ordenadas por brecha, importancia, urgencia y exposición.</p>
+          <div class="bg-white rounded-xl card-shadow border border-slate-200">
+            <div class="relative z-20 flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-bold text-slate-800">Acciones prioritarias</h3>
+                  <div class="relative group inline-flex items-center shrink-0">
+                    <button type="button" aria-label="Cómo se calcula la prioridad" aria-describedby="dashboard-prioridad-tooltip"
+                      class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                    <div id="dashboard-prioridad-tooltip" role="tooltip"
+                      class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute left-1/2 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw_-_2.5rem)] -translate-x-1/2 p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-snug shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                      <p class="font-bold text-white mb-1">Prioridad de gestión (0–100 puntos)</p>
+                      <p class="mb-2">Es un puntaje de orden, no un porcentaje de avance. Se recalcula al cambiar el corte o las actividades visibles.</p>
+                      <ul class="space-y-1">
+                        <li><strong>40% — Brecha:</strong> brecha porcentual plan–ejecución al corte, relativa a la mayor brecha visible; el sobrecumplimiento cuenta como brecha cero.</li>
+                        <li><strong>25% — Importancia:</strong> ponderación estratégica de la actividad (escala de 1 a 5).</li>
+                        <li><strong>20% — Urgencia:</strong> vencida: 100%; vence en ≤30 días: 75%; en 31–60 días: 50%; sin fecha, más de 60 días o finalizada: 15%.</li>
+                        <li><strong>15% — Riesgo/evidencia:</strong> 70% por exposición máxima de riesgos de la unidad (acotada a 25) y 30% por falta de respaldo con avance válido (factor 0.5).</li>
+                      </ul>
+                      <p class="mt-2">Los componentes se suman, se redondean al entero y se ordenan de mayor a menor.</p>
+                      <p class="mt-2 text-slate-300">“Acción requerida” es independiente: sin registro → registrar; retraso → analizar; vencida → escalar; riesgo ≥7 → revisar; avance válido sin respaldo → adjuntar; en otro caso → monitorear.</p>
+                    </div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500">Actividades ordenadas por brecha, importancia, urgencia y exposición.</p>
+              </div>
+              <span id="dashboard-acciones-conteo" class="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2.5 py-1">0 actividades</span>
             </div>
-            <span id="dashboard-acciones-conteo" class="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-full px-2.5 py-1">0 actividades</span>
+            <div class="overflow-x-auto rounded-b-xl">
+              <table class="w-full min-w-[900px] table-fixed text-left text-xs">
+                <colgroup>
+                  <col style="width:42.21%">
+                  <col style="width:10.115%">
+                  <col style="width:7%">
+                  <col style="width:7%">
+                  <col style="width:21.675%">
+                  <col style="width:16%">
+                </colgroup>
+                <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 whitespace-nowrap">Actividad / unidad</th>
+                    <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
+                    <th class="px-4 py-3 text-right">Brecha</th>
+                    <th class="px-4 py-3 text-right">Prioridad</th>
+                    <th class="px-4 py-3 whitespace-nowrap">Acción requerida</th>
+                    <th class="px-4 py-3 text-center">Abrir</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-acciones-prioritarias" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[900px] table-fixed text-left text-xs">
-              <colgroup>
-                <col style="width:42.21%">
-                <col style="width:10.115%">
-                <col style="width:7%">
-                <col style="width:7%">
-                <col style="width:21.675%">
-                <col style="width:16%">
-              </colgroup>
-              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-3 whitespace-nowrap">Actividad / unidad</th>
-                  <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
-                  <th class="px-4 py-3 text-right">Brecha</th>
-                  <th class="px-4 py-3 text-right">Prioridad</th>
-                  <th class="px-4 py-3 whitespace-nowrap">Acción requerida</th>
-                  <th class="px-4 py-3 text-center">Abrir</th>
-                </tr>
-              </thead>
-              <tbody id="dashboard-acciones-prioritarias" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
@@ -776,9 +795,27 @@
 
           <div class="bg-white p-5 pb-2 rounded-xl card-shadow border border-slate-200">
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-              <div>
-                <h3 id="dashboard-tendencia-titulo" class="text-sm font-bold text-slate-800">Tendencia acumulada T1-T4</h3>
-                <p id="dashboard-tendencia-descripcion" class="text-[11px] text-slate-500">Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.</p>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 id="dashboard-tendencia-titulo" class="text-sm font-bold text-slate-800">Avance acumulado hacia la meta anual</h3>
+                  <div class="relative z-30 group inline-flex items-center shrink-0">
+                    <button type="button" aria-label="Cómo leer la gráfica de avance acumulado" aria-describedby="dashboard-tendencia-tooltip"
+                      class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                    <div id="dashboard-tendencia-tooltip" role="tooltip"
+                      class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute left-1/2 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw_-_2.5rem)] -translate-x-1/2 p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-snug shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                      <p class="font-bold mb-1">Qué muestran las líneas</p>
+                      <p>En cada actividad, la meta anual es la suma de lo programado en T1–T4. En cada trimestre, se divide lo acumulado hasta ese momento entre esa meta anual.</p>
+                      <ul class="mt-2 space-y-1">
+                        <li><strong>Azul:</strong> porcentaje acumulado del plan anual.</li>
+                        <li><strong>Verde:</strong> porcentaje acumulado de ejecución frente a esa misma meta anual.</li>
+                      </ul>
+                      <p class="mt-2">Ejemplo: con meta anual de 100, si en T1 se planifican 14 y se ejecutan 17, la gráfica muestra 14% y 17%. El ritmo de T1 es 17 ÷ 14 = 121%; no es lo mismo que el 17% de la meta anual.</p>
+                      <p class="mt-2">Cada línea es el promedio simple de <strong id="dashboard-tendencia-tooltip-conteo">0 actividades</strong> con meta anual; las actividades tienen el mismo peso. “Inicio = 0%” es una referencia visual, no un trimestre.</p>
+                      <p class="mt-2">El indicador “Ejecución vs. plan” promedia, por actividad con plan al corte, ejecución acumulada ÷ plan acumulado. 100% significa según lo programado; más de 100%, por delante; menos de 100%, por debajo.</p>
+                    </div>
+                  </div>
+                </div>
+                <p id="dashboard-tendencia-descripcion" class="text-[11px] text-slate-500">Cada punto T1–T4 muestra el porcentaje acumulado de la meta anual planeado (azul) o ejecutado (verde); no es el cumplimiento del trimestre. Inicio = 0%.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <label for="dashboard-tendencia-modo" class="text-[10px] font-semibold text-slate-600">Vista:</label>
@@ -789,6 +826,16 @@
                 <select id="dashboard-tendencia-unidad" class="hidden px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
                   <option value="">Selecciona una unidad</option>
                 </select>
+              </div>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span id="dashboard-tendencia-poblacion" class="text-[10px] text-slate-500">Promedio simple de 0 actividades con meta anual</span>
+              <div class="flex items-center gap-2 rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1.5">
+                <div>
+                  <div class="text-[9px] font-semibold uppercase tracking-wide text-sky-800">Ejecución vs. plan al corte</div>
+                  <div id="dashboard-tendencia-ritmo" class="text-sm font-bold text-sky-800">N/D</div>
+                </div>
+                <span id="dashboard-tendencia-ritmo-conteo" class="text-[9px] text-slate-500">0 actividades con plan</span>
               </div>
             </div>
             <div class="h-[clamp(16rem,36vh,24rem)] w-full mt-3">
@@ -3836,12 +3883,14 @@ function esReferenteEnEjecucion() {
         const brechaNorm = maxBrecha > 0 ? Math.min(1, item.brecha_pct / maxBrecha) : 0;
         const ponderacionNorm = Math.min(1, item.ponderacion / 5);
         let urgenciaNorm = 0.15;
-        if (item.vencida) {
-          urgenciaNorm = 1;
-        } else if (item.fecha_fin) {
-          const dias = (new Date(item.fecha_fin + 'T23:59:59').getTime() - Date.now()) / 86400000;
-          if (dias <= 30) urgenciaNorm = 0.75;
-          else if (dias <= 60) urgenciaNorm = 0.5;
+        if (item.estado !== 'Finalizada') {
+          if (item.vencida) {
+            urgenciaNorm = 1;
+          } else if (item.fecha_fin) {
+            const dias = (new Date(item.fecha_fin + 'T23:59:59').getTime() - Date.now()) / 86400000;
+            if (dias <= 30) urgenciaNorm = 0.75;
+            else if (dias <= 60) urgenciaNorm = 0.5;
+          }
         }
         const riesgoNorm = Math.min(1, item.riesgo_exposicion / 25);
         const evidenciaNorm = item.datos_validos && !item.tiene_evidencia ? 0.5 : 0;
@@ -4092,29 +4141,60 @@ function esReferenteEnEjecucion() {
       const filasVista = vista === 'unidad' && unidadSeleccionada
         ? rows.filter(item => idsUnidadSeleccionada.has(String(item.unidad_id || item.unidad || '')))
         : rows;
+      const filasConMetaAnual = filasVista.filter(item => Number(item.meta_anual) > 0);
       const nombreUnidad = unidades.get(unidadSeleccionada) || '';
 
       if (titulo) {
         titulo.textContent = vista === 'unidad' && nombreUnidad
-          ? `Tendencia acumulada — ${nombreUnidad}`
-          : 'Tendencia acumulada T1-T4';
+          ? `Avance acumulado — ${nombreUnidad}`
+          : 'Avance acumulado hacia la meta anual';
       }
       if (descripcion) {
-        descripcion.textContent = vista === 'unidad'
-          ? 'Plan y ejecución acumulados de la unidad seleccionada.'
-          : 'Plan y ejecución expresados como porcentaje de la meta anual de cada actividad.';
+        const alcance = vista === 'unidad' && nombreUnidad
+          ? `En ${nombreUnidad} y sus descendientes, cada punto T1–T4 muestra el porcentaje acumulado de la meta anual planeado (azul) o ejecutado (verde).`
+          : 'Cada punto T1–T4 muestra el porcentaje acumulado de la meta anual planeado (azul) o ejecutado (verde).';
+        const descripcionBase = `${alcance} No es el cumplimiento del trimestre. Inicio = 0%.`;
+        descripcion.textContent = filasConMetaAnual.length
+          ? descripcionBase
+          : `${descripcionBase} No hay metas anuales para calcular la tendencia.`;
       }
 
-      const plan = [];
-      const ejecucion = [];
+      const etiquetaCantidad = cantidad => `${cantidad} actividad${cantidad === 1 ? '' : 'es'}`;
+      const poblacionTexto = `Promedio simple de ${etiquetaCantidad(filasConMetaAnual.length)} con meta anual`;
+      actualizarTextoDashboard('dashboard-tendencia-poblacion', poblacionTexto);
+      actualizarTextoDashboard('dashboard-tendencia-tooltip-conteo', etiquetaCantidad(filasConMetaAnual.length));
+
+      const ritmosPorActividad = filasConMetaAnual
+        .filter(item => Number(item.plan_corte) > 0)
+        .map(item => Number(item.ejecucion_corte || 0) / Number(item.plan_corte) * 100)
+        .filter(Number.isFinite);
+      const ritmoEjecucionPlan = ritmosPorActividad.length
+        ? ritmosPorActividad.reduce((sum, valor) => sum + valor, 0) / ritmosPorActividad.length
+        : null;
+      const ritmoEl = document.getElementById('dashboard-tendencia-ritmo');
+      if (ritmoEl) {
+        ritmoEl.textContent = ritmoEjecucionPlan === null ? 'N/D' : `${ritmoEjecucionPlan.toFixed(1)}%`;
+        ritmoEl.classList.remove('text-sky-800', 'text-emerald-700', 'text-amber-700');
+        ritmoEl.classList.add(
+          ritmoEjecucionPlan === null ? 'text-sky-800' :
+            (ritmoEjecucionPlan >= 100 ? 'text-emerald-700' : 'text-amber-700')
+        );
+      }
+      actualizarTextoDashboard(
+        'dashboard-tendencia-ritmo-conteo',
+        `${etiquetaCantidad(ritmosPorActividad.length)} con plan`
+      );
+
+      const plan = [0];
+      const ejecucion = [0];
       for (let t = 0; t < 4; t++) {
-        const valores = filasVista.map(item => item.tendencia[t]).filter(Boolean);
+        const valores = filasConMetaAnual.map(item => item.tendencia[t]).filter(Boolean);
         plan.push(valores.length
           ? valores.reduce((sum, item) => sum + item.plan_acumulado_pct, 0) / valores.length
-          : 0);
+          : null);
         ejecucion.push(valores.length
           ? valores.reduce((sum, item) => sum + item.ejecucion_acumulada_pct, 0) / valores.length
-          : 0);
+          : null);
       }
       const maxValor = Math.max(100, ...plan, ...ejecucion);
       const yMax = maxValor > 100
@@ -4124,7 +4204,7 @@ function esReferenteEnEjecucion() {
       charts.tendencia = new Chart(document.getElementById('chart-tendencia'), {
         type: 'line',
         data: {
-          labels: ['T1', 'T2', 'T3', 'T4'],
+          labels: ['Inicio', 'T1', 'T2', 'T3', 'T4'],
           datasets: [
             { label: 'Plan acumulado', data: plan, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.18)', tension: 0.25, fill: true },
             { label: 'Ejecución acumulada', data: ejecucion, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.18)', tension: 0.25, fill: true }
@@ -4143,7 +4223,28 @@ function esReferenteEnEjecucion() {
               }
             }
           },
-          plugins: { legend: { position: 'bottom' } }
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                title(items) {
+                  const etiqueta = items[0]?.label || '';
+                  return etiqueta === 'Inicio' ? 'Inicio del año (referencia)' : `Acumulado al ${etiqueta}`;
+                },
+                label(context) {
+                  const valor = Number(context.parsed.y || 0);
+                  return context.dataIndex === 0
+                    ? `${context.dataset.label}: 0% (referencia)`
+                    : `${context.dataset.label}: ${valor.toFixed(1)}% de la meta anual`;
+                },
+                footer(items) {
+                  return items[0]?.dataIndex === 0
+                    ? 'Punto de referencia; no es un trimestre.'
+                    : `Promedio simple de ${etiquetaCantidad(filasConMetaAnual.length)} con meta anual.`;
+                }
+              }
+            }
+          }
         }
       });
     }

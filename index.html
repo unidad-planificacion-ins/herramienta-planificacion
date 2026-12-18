@@ -112,6 +112,12 @@
     let responsabilidadesUnidadesList = [];
     let responsabilidadesAdminCache = [];
     let perfilesResponsabilidadAdminCache = [];
+    const LIMITES_SEMAFORO_PREDETERMINADOS = Object.freeze({
+      limite_finalizada: 99.95,
+      limite_en_curso: 90,
+      limite_en_atencion: 75
+    });
+    let limitesSemaforo = { ...LIMITES_SEMAFORO_PREDETERMINADOS };
     const TIPOS_RESPONSABILIDAD_UNIDAD = {
       jefe_unidad: {
         etiqueta: 'Jefatura de unidad',
@@ -212,6 +218,9 @@
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
         window.renderIconsSafe();
+        if (typeof window.cargarLimitesSemaforo === 'function') {
+          await window.cargarLimitesSemaforo();
+        }
         if (typeof window.initMasterData === 'function') {
           await window.initMasterData();
         }
@@ -534,10 +543,11 @@
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-slate-500 uppercase">Actividades evaluadas</div>
               <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre actividades evaluadas"
+                <button type="button" aria-label="Información sobre actividades evaluadas y finalizadas"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
-                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado.
+                <div role="tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p>Incluye actividades con programación al corte y al menos un valor real registrado desde T1 hasta el corte seleccionado.</p>
+                  <p id="tooltip-semaforo-finalizada" class="mt-2"><strong class="text-emerald-300">Finalizada:</strong> ejecución acumulada anual ≥99.95% de la meta anual. Equivale a 100%, con margen técnico para decimales.</p>
                 </div>
               </div>
             </div>
@@ -550,8 +560,10 @@
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Información sobre actividades en curso o en atención"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
-                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Actividades con estado operativo En curso o En atención al corte seleccionado.
+                <div role="tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p>Porcentaje utilizado: ejecución acumulada al corte ÷ planificación acumulada al corte.</p>
+                  <p id="tooltip-semaforo-en-curso" class="mt-2"><strong class="text-sky-300">En curso:</strong> 90% a menos de 99.95% anual, o 100% del corte si aún no alcanza la meta anual. También aplica si hay ejecución real sin programación al corte.</p>
+                  <p id="tooltip-semaforo-en-atencion" class="mt-2"><strong class="text-amber-300">En atención:</strong> 75% hasta menos de 90% del corte acumulado.</p>
                 </div>
               </div>
             </div>
@@ -564,8 +576,9 @@
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Información sobre actividades con retraso o sin registro"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
-                <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Actividades cuyo estado operativo es Con retraso o Sin registro al corte seleccionado.
+                <div role="tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p id="tooltip-semaforo-retraso"><strong class="text-rose-300">Con retraso:</strong> existe programación al corte y la ejecución acumulada es menor al 75% del plan acumulado.</p>
+                  <p class="mt-2"><strong class="text-slate-200">Sin registro:</strong> existe programación al corte, pero no hay ningún valor real registrado desde T1 hasta el corte seleccionado.</p>
                 </div>
               </div>
             </div>
@@ -623,7 +636,23 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <h3 class="text-sm font-bold text-slate-800">Distribución por Semáforo Oficial</h3>
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-sm font-bold text-slate-800">Distribución por Semáforo Oficial</h3>
+                <div class="relative group inline-flex items-center shrink-0">
+                  <button type="button" aria-label="Consultar intervalos del semáforo"
+                    class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                  <div role="tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                    <p class="font-semibold">Cálculo con ejecución acumulada al corte ÷ planificación acumulada al corte:</p>
+                    <ul class="mt-2 space-y-1 list-disc list-inside">
+                      <li id="tooltip-lista-semaforo-finalizada"><strong class="text-emerald-300">Finalizada:</strong> meta anual alcanzada en ≥99.95% (equivalente operativo a 100%).</li>
+                      <li id="tooltip-lista-semaforo-en-curso"><strong class="text-sky-300">En curso:</strong> corte acumulado ≥90% y aún no alcanza la meta anual.</li>
+                      <li id="tooltip-lista-semaforo-en-atencion"><strong class="text-amber-300">En atención:</strong> corte acumulado ≥75% y &lt;90%.</li>
+                      <li id="tooltip-lista-semaforo-retraso"><strong class="text-rose-300">Con retraso:</strong> corte acumulado &lt;75%.</li>
+                      <li><strong>Sin registro:</strong> hay programación al corte, pero no hay datos reales.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
               <select id="dashboard-semaforo-unidad"
                 aria-label="Filtrar gráfico de semáforo por unidad"
                 class="max-w-[145px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">
@@ -1757,9 +1786,9 @@
               <select id="cubo-filtro-estado" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800">
                 <option value="ALL">Todos los Estados</option>
                 <option value="Finalizada">Finalizada (100%)</option>
-                <option value="En curso">En curso (≥ 90%)</option>
-                <option value="En atención">En atención (75% - 89%)</option>
-                <option value="Con retraso">Con retraso (&lt; 75%)</option>
+                <option id="opcion-semaforo-en-curso" value="En curso">En curso (≥ 90%)</option>
+                <option id="opcion-semaforo-en-atencion" value="En atención">En atención (75% - 89%)</option>
+                <option id="opcion-semaforo-retraso" value="Con retraso">Con retraso (&lt; 75%)</option>
                 <option value="Sin registro">Sin registro</option>
                 <option value="Pendiente">Pendiente / Programada futura</option>
               </select>
@@ -1959,13 +1988,13 @@
       <section id="tab-configuracion" class="tab-content hidden space-y-5">
         <div>
           <h2 class="text-lg font-bold text-slate-800">Parametrización del sistema</h2>
-          <p class="text-xs text-slate-500">Gestiona primero la estructura del ciclo y sus responsables; luego los catálogos y las opciones de informes.</p>
+          <p class="text-xs text-slate-500">Organiza la estructura operativa, los catálogos, las reglas de clasificación y los documentos institucionales.</p>
         </div>
 
         <div class="space-y-3">
           <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Planificación y responsabilidades</h3>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-4 h-full">
               <h4 class="text-sm font-bold text-slate-800">Planes Estratégicos y Ciclos Anuales</h4>
               <form id="form-nuevo-ciclo" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <input type="number" id="ciclo-anio" required placeholder="Año (ej. 2028)" min="2025" max="2040" class="px-3 py-2 rounded-lg border border-slate-300" />
@@ -1975,7 +2004,7 @@
               <div id="lista-ciclos-admin" class="space-y-2 text-xs"></div>
             </div>
 
-            <div id="panel-responsabilidades-unidad-admin" class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-8">
+            <div id="panel-responsabilidades-unidad-admin" class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-8 h-full">
               <div>
                 <h4 class="text-sm font-bold text-slate-800">Responsabilidades por unidad</h4>
                 <p class="text-[11px] text-slate-500">La responsabilidad complementa el rol base. Jefaturas y oficinas incluyen descendientes; las áreas se limitan a la unidad asignada.</p>
@@ -2002,8 +2031,8 @@
 
         <div class="space-y-3">
           <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Catálogos y referentes operativos</h3>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 lg:col-span-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 lg:col-span-8 h-full flex flex-col">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div>
                   <h4 class="text-sm font-bold text-slate-800">Tipos de Producto INS</h4>
@@ -2037,7 +2066,7 @@
                 </div>
               </form>
 
-              <div class="max-h-80 overflow-y-auto scrollbar-thin">
+              <div class="max-h-80 overflow-y-auto scrollbar-thin flex-1">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-slate-600 border-b">
                     <tr>
@@ -2054,7 +2083,7 @@
               </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-4">
+            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 lg:col-span-4 h-full flex flex-col">
               <div>
                 <h4 class="text-sm font-bold text-slate-800">Directorio de Referentes INS (Col U)</h4>
                 <p class="text-[11px] text-slate-500">Se alimenta de los perfiles registrados y permite agregar referentes operativos.</p>
@@ -2073,9 +2102,54 @@
         </div>
 
         <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Criterios de clasificación</h3>
+          <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 h-full">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">Límites del semáforo operativo</h4>
+              <p class="text-[11px] text-slate-500">Define los porcentajes institucionales utilizados para clasificar las actividades. Los cambios se aplicarán al Dashboard Anual, Matriz POA, consultas e informes.</p>
+            </div>
+            <form id="form-limites-semaforo" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="space-y-1">
+                <span class="block font-semibold text-emerald-800">Finalizada: meta anual mínima</span>
+                <div class="flex items-center gap-1">
+                  <input id="limite-semaforo-finalizada" type="number" min="0.01" max="100" step="0.01" required
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                  <span>%</span>
+                </div>
+              </label>
+              <label class="space-y-1">
+                <span class="block font-semibold text-sky-800">En curso: corte mínimo</span>
+                <div class="flex items-center gap-1">
+                  <input id="limite-semaforo-en-curso" type="number" min="0.01" max="99.99" step="0.01" required
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                  <span>%</span>
+                </div>
+              </label>
+              <label class="space-y-1">
+                <span class="block font-semibold text-amber-800">En atención: corte mínimo</span>
+                <div class="flex items-center gap-1">
+                  <input id="limite-semaforo-en-atencion" type="number" min="0.01" max="99.99" step="0.01" required
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                  <span>%</span>
+                </div>
+              </label>
+              <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                <p id="limites-semaforo-estado" role="status" aria-live="polite" class="text-[11px] text-slate-500">Cargando criterios vigentes...</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-restaurar-limites-semaforo"
+                    class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100">Restaurar 99.95 / 90 / 75</button>
+                  <button type="submit"
+                    class="px-3 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">Guardar límites</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="space-y-3">
           <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Documentos e informes</h3>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 h-full flex flex-col">
               <div>
                 <h4 class="text-sm font-bold text-slate-800">Firmantes predeterminados para impresiones</h4>
                 <p class="text-[11px] text-slate-500">Selecciona perfiles para proponerlos al imprimir. Nombre y cargo provienen del perfil salvo que definas valores opcionales. La Dirección aparecerá como «APROBADO»; los demás, «VISTO BUENO».</p>
@@ -2093,7 +2167,7 @@
               </div>
             </div>
 
-            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3">
+            <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 h-full flex flex-col">
               <div class="flex items-center gap-2">
                 <h4 class="text-sm font-bold text-slate-800">Guía base editorial para informes con IA</h4>
                 <span class="help-tip">
@@ -3175,7 +3249,7 @@
       }
 
       // Regla de irreversibilidad: solo es Finalizada si liquidó >= 100% de su Meta Anual al corte
-      if (metaAnual > 0 && pctAnualAlCorte >= 99.95) {
+      if (metaAnual > 0 && pctAnualAlCorte >= limitesSemaforo.limite_finalizada) {
         return { semaforo: 'Finalizada', pctAnualAlCorte, pctCorteAcotado };
       }
 
@@ -3185,10 +3259,10 @@
         }
         const pctCorteBruto = (realCorte / progCorte) * 100;
         // Si cumple >= 90% (incluso 100% del corte trimestral) pero aún no llega al 100% anual -> En curso
-        if (pctCorteBruto >= 90) {
+        if (pctCorteBruto >= limitesSemaforo.limite_en_curso) {
           return { semaforo: 'En curso', pctAnualAlCorte, pctCorteAcotado };
         }
-        if (pctCorteBruto >= 75) {
+        if (pctCorteBruto >= limitesSemaforo.limite_en_atencion) {
           return { semaforo: 'En atención', pctAnualAlCorte, pctCorteAcotado };
         }
         return { semaforo: 'Con retraso', pctAnualAlCorte, pctCorteAcotado };
@@ -3248,7 +3322,7 @@
       const acum = calcularAcumuladoReal(act);
       const updates = {};
       if (act.estado_avance !== sem.label) updates.estado_avance = sem.label;
-      if (acum >= 99.95 && Number(act.acumulado_anual || 0) < 100) updates.acumulado_anual = 100;
+      if (acum >= limitesSemaforo.limite_finalizada && Number(act.acumulado_anual || 0) < 100) updates.acumulado_anual = 100;
       if (Object.keys(updates).length > 0) {
         await sb.from('actividades_poa').update(updates).eq('id', actId);
       }
@@ -3481,6 +3555,168 @@
       ]);
     }
 
+    function formatearLimitePorcentaje(valor) {
+      const numero = Number(valor);
+      if (!Number.isFinite(numero)) return '0%';
+      const texto = Number.isInteger(numero) ? String(numero) : numero.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+      return texto + '%';
+    }
+
+    function mostrarLimitesSemaforoEnInterfaz() {
+      const finalizada = limitesSemaforo.limite_finalizada;
+      const enCurso = limitesSemaforo.limite_en_curso;
+      const enAtencion = limitesSemaforo.limite_en_atencion;
+      const finalizadaTexto = formatearLimitePorcentaje(finalizada);
+      const enCursoTexto = formatearLimitePorcentaje(enCurso);
+      const enAtencionTexto = formatearLimitePorcentaje(enAtencion);
+
+      const finalizadaTooltip = document.getElementById('tooltip-semaforo-finalizada');
+      if (finalizadaTooltip) finalizadaTooltip.innerHTML =
+        `<strong class="text-emerald-300">Finalizada:</strong> ejecución acumulada anual ≥${finalizadaTexto} de la meta anual. Equivale a 100%, con margen técnico configurado.`;
+      const enCursoTooltip = document.getElementById('tooltip-semaforo-en-curso');
+      if (enCursoTooltip) enCursoTooltip.innerHTML =
+        `<strong class="text-sky-300">En curso:</strong> ${enCursoTexto} a menos de ${finalizadaTexto} anual, o 100% del corte si aún no alcanza la meta anual. También aplica si hay ejecución real sin programación al corte.`;
+      const enAtencionTooltip = document.getElementById('tooltip-semaforo-en-atencion');
+      if (enAtencionTooltip) enAtencionTooltip.innerHTML =
+        `<strong class="text-amber-300">En atención:</strong> ${enAtencionTexto} hasta menos de ${enCursoTexto} del corte acumulado.`;
+      const retrasoTooltip = document.getElementById('tooltip-semaforo-retraso');
+      if (retrasoTooltip) retrasoTooltip.innerHTML =
+        `<strong class="text-rose-300">Con retraso:</strong> existe programación al corte y la ejecución acumulada es menor al ${enAtencionTexto} del plan acumulado.`;
+
+      const listaFinalizada = document.getElementById('tooltip-lista-semaforo-finalizada');
+      if (listaFinalizada) listaFinalizada.innerHTML =
+        `<strong class="text-emerald-300">Finalizada:</strong> meta anual alcanzada en ≥${finalizadaTexto}.`;
+      const listaEnCurso = document.getElementById('tooltip-lista-semaforo-en-curso');
+      if (listaEnCurso) listaEnCurso.innerHTML =
+        `<strong class="text-sky-300">En curso:</strong> corte acumulado ≥${enCursoTexto} y aún no alcanza la meta anual.`;
+      const listaEnAtencion = document.getElementById('tooltip-lista-semaforo-en-atencion');
+      if (listaEnAtencion) listaEnAtencion.innerHTML =
+        `<strong class="text-amber-300">En atención:</strong> corte acumulado ≥${enAtencionTexto} y &lt;${enCursoTexto}.`;
+      const listaRetraso = document.getElementById('tooltip-lista-semaforo-retraso');
+      if (listaRetraso) listaRetraso.innerHTML =
+        `<strong class="text-rose-300">Con retraso:</strong> corte acumulado &lt;${enAtencionTexto}.`;
+
+      const opcionEnCurso = document.getElementById('opcion-semaforo-en-curso');
+      if (opcionEnCurso) opcionEnCurso.textContent = `En curso (≥ ${enCursoTexto})`;
+      const opcionEnAtencion = document.getElementById('opcion-semaforo-en-atencion');
+      if (opcionEnAtencion) opcionEnAtencion.textContent =
+        `En atención (≥ ${enAtencionTexto} y < ${enCursoTexto})`;
+      const opcionRetraso = document.getElementById('opcion-semaforo-retraso');
+      if (opcionRetraso) opcionRetraso.textContent = `Con retraso (< ${enAtencionTexto})`;
+
+      const campoFinalizada = document.getElementById('limite-semaforo-finalizada');
+      const campoEnCurso = document.getElementById('limite-semaforo-en-curso');
+      const campoEnAtencion = document.getElementById('limite-semaforo-en-atencion');
+      if (campoFinalizada) campoFinalizada.value = String(finalizada);
+      if (campoEnCurso) campoEnCurso.value = String(enCurso);
+      if (campoEnAtencion) campoEnAtencion.value = String(enAtencion);
+      const botonGuardar = document.querySelector('#form-limites-semaforo button[type="submit"]');
+      const botonRestaurar = document.getElementById('btn-restaurar-limites-semaforo');
+      const soloLectura = !esAdminPlanificacion();
+      [campoFinalizada, campoEnCurso, campoEnAtencion, botonGuardar, botonRestaurar].forEach(elemento => {
+        if (elemento) elemento.disabled = soloLectura;
+      });
+    }
+
+    window.cargarLimitesSemaforo = async function() {
+      limitesSemaforo = { ...LIMITES_SEMAFORO_PREDETERMINADOS };
+      if (!sb) return;
+      const { data, error } = await sb.from('configuracion_semaforo')
+        .select('limite_finalizada, limite_en_curso, limite_en_atencion')
+        .eq('id', 1)
+        .maybeSingle();
+      if (error) {
+        console.warn('No se pudo cargar la configuración del semáforo:', error.message);
+        const estado = document.getElementById('limites-semaforo-estado');
+        if (estado) estado.textContent = 'No se pudo cargar la configuración; se usan temporalmente los límites predeterminados.';
+      } else if (data) {
+        limitesSemaforo = {
+          limite_finalizada: Number(data.limite_finalizada),
+          limite_en_curso: Number(data.limite_en_curso),
+          limite_en_atencion: Number(data.limite_en_atencion)
+        };
+      }
+      mostrarLimitesSemaforoEnInterfaz();
+      const estado = document.getElementById('limites-semaforo-estado');
+      if (estado && !estado.textContent.startsWith('No se pudo')) {
+        estado.textContent = `Vigente: Finalizada ${formatearLimitePorcentaje(limitesSemaforo.limite_finalizada)} · En curso ${formatearLimitePorcentaje(limitesSemaforo.limite_en_curso)} · En atención ${formatearLimitePorcentaje(limitesSemaforo.limite_en_atencion)}.`;
+      }
+    };
+
+    function validarLimitesSemaforo(limites) {
+      const finalizada = Number(limites.limite_finalizada);
+      const enCurso = Number(limites.limite_en_curso);
+      const enAtencion = Number(limites.limite_en_atencion);
+      if (![finalizada, enCurso, enAtencion].every(Number.isFinite)) return 'Todos los límites deben ser valores numéricos.';
+      if (finalizada <= 0 || finalizada > 100) return 'El límite de Finalizada debe ser mayor que 0% y menor o igual a 100%.';
+      if (enCurso <= 0 || enCurso >= 100) return 'El límite de En curso debe estar entre 0% y 100%, sin incluir 100%.';
+      if (enAtencion <= 0 || enAtencion >= 100) return 'El límite de En atención debe estar entre 0% y 100%, sin incluir 100%.';
+      if (!(enAtencion < enCurso && enCurso < finalizada)) {
+        return 'La configuración debe mantener este orden: En atención < En curso < Finalizada.';
+      }
+      return '';
+    }
+
+    async function guardarLimitesSemaforo(limites, mensajeConfirmacion) {
+      if (!esAdminPlanificacion()) {
+        alert('Solo Planificación puede modificar los límites del semáforo.');
+        return;
+      }
+      const errorValidacion = validarLimitesSemaforo(limites);
+      if (errorValidacion) {
+        alert(errorValidacion);
+        return;
+      }
+      if (!confirm(mensajeConfirmacion)) return;
+
+      const limitesNormalizados = {
+        limite_finalizada: Number(limites.limite_finalizada),
+        limite_en_curso: Number(limites.limite_en_curso),
+        limite_en_atencion: Number(limites.limite_en_atencion)
+      };
+      const { error } = await sb.from('configuracion_semaforo')
+        .update({
+          ...limitesNormalizados,
+          actualizado_en: new Date().toISOString(),
+          actualizado_por: currentUser?.id || null
+        })
+        .eq('id', 1);
+      if (error) {
+        alert('No se pudieron guardar los límites del semáforo: ' + error.message);
+        return;
+      }
+
+      const { error: historialError } = await sb.from('configuracion_semaforo_historial').insert({
+        ...limitesNormalizados,
+        modificado_por: currentUser?.id || null
+      });
+      if (historialError) {
+        console.warn('Se guardaron los límites, pero no se pudo registrar el historial:', historialError.message);
+      }
+
+      limitesSemaforo = limitesNormalizados;
+      mostrarLimitesSemaforoEnInterfaz();
+      document.getElementById('limites-semaforo-estado').textContent =
+        'Límites guardados. Se recalcularán los módulos consultables.';
+      await reloadAllCycleData();
+    }
+
+    document.getElementById('form-limites-semaforo')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      await guardarLimitesSemaforo({
+        limite_finalizada: document.getElementById('limite-semaforo-finalizada').value,
+        limite_en_curso: document.getElementById('limite-semaforo-en-curso').value,
+        limite_en_atencion: document.getElementById('limite-semaforo-en-atencion').value
+      }, '¿Guardar estos límites como criterios oficiales del semáforo?');
+    });
+
+    document.getElementById('btn-restaurar-limites-semaforo')?.addEventListener('click', async () => {
+      await guardarLimitesSemaforo(
+        { ...LIMITES_SEMAFORO_PREDETERMINADOS },
+        '¿Restaurar los límites predeterminados 99.95%, 90% y 75%?'
+      );
+    });
+
     function refreshActiveTab(tab) {
       if (tab === 'dash-anual') loadDashboardAnual();
       if (tab === 'dash-estrategico') loadDashboardPlurianual();
@@ -3491,7 +3727,12 @@
       if (tab === 'foda') loadFoda();
       if (tab === 'configuracion') {
         renderConfigTables();
-        if (esAdminPlanificacion()) cargarPanelFirmantesConfiguracion();
+        if (esAdminPlanificacion()) {
+          cargarPanelFirmantesConfiguracion();
+          cargarLimitesSemaforo();
+        } else {
+          mostrarLimitesSemaforoEnInterfaz();
+        }
       }
     }
 

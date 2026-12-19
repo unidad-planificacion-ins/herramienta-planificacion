@@ -1025,6 +1025,7 @@
                 <option value="alineacion">Alineación Estratégica (Eje / Est. / Línea)</option>
                 <option value="unidad">Unidad (por estructura jerárquica)</option>
                 <option value="responsable">Responsable (A - Z)</option>
+                <option value="tipo_producto">Tipo de Producto INS</option>
                 <option value="semaforo">Semáforo (estado)</option>
               </select>
 
@@ -5465,6 +5466,24 @@
     opciones = [...setR]
       .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
       .map(r => ({ val: r, label: r }));
+  } else if (crit === 'tipo_producto') {
+    const idsTiposUsados = new Set();
+    actividadesCache.forEach(actividad => {
+      const ids = obtenerTiposProductoIdsActividad(actividad);
+      ids.forEach(id => idsTiposUsados.add(id));
+    });
+
+    opciones = [...idsTiposUsados]
+      .map(id => {
+        const tipo = tiposProductoList.find(item => String(item.id) === id);
+        const estado = tipo && !tipo.activo ? ' (Inactivo)' : '';
+        return {
+          val: id,
+          label: `${tipo?.nombre || `Tipo no disponible (${id})`}${estado}`
+        };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
+    opciones.push({ val: '__SIN_TIPO_PRODUCTO__', label: 'Sin tipo de producto asignado' });
   } else if (crit === 'semaforo') {
     opciones = ESTADOS_SEMAFORO_MATRIZ.map(estado => ({ val: estado, label: estado }));
   }
@@ -5493,6 +5512,13 @@
           lista = lista.filter(a => idsUnidadFiltro.has(String(a.unidad_ins_id || '')));
         } else if (criterio === 'responsable') {
           lista = lista.filter(a => (a.responsable_nombre || '').trim() === filtroVal);
+        } else if (criterio === 'tipo_producto') {
+          lista = lista.filter(a => {
+            const tiposIds = obtenerTiposProductoIdsActividad(a);
+            return filtroVal === '__SIN_TIPO_PRODUCTO__'
+              ? tiposIds.length === 0
+              : tiposIds.includes(filtroVal);
+          });
         } else if (criterio === 'semaforo') {
           lista = lista.filter(a => calcularSemaforoYEstado(a).label === filtroVal);
         }
@@ -5538,6 +5564,14 @@
           const respB = (b.responsable_nombre || '').trim();
           return respA.localeCompare(respB, 'es', { sensitivity: 'base' });
         });
+      } else if (criterio === 'tipo_producto') {
+        lista.sort((a, b) =>
+          obtenerEtiquetaTipoProductoActividad(a).localeCompare(
+            obtenerEtiquetaTipoProductoActividad(b),
+            'es',
+            { sensitivity: 'base' }
+          )
+        );
       } else if (criterio === 'semaforo') {
         lista.sort((a, b) => {
           const estadoA = calcularSemaforoYEstado(a).label;
@@ -5547,6 +5581,29 @@
       }
 
       return lista;
+    }
+
+    function obtenerTiposProductoIdsActividad(actividad) {
+      if (actividad?.consolida_desde_productos) {
+        return [...new Set((productosCicloCache || [])
+          .filter(producto => String(producto.actividad_poa_id) === String(actividad.id))
+          .map(producto => producto.tipo_producto_id)
+          .filter(Boolean)
+          .map(String))];
+      }
+
+      const tipoId = obtenerTipoProductoActividad(actividad);
+      return tipoId ? [String(tipoId)] : [];
+    }
+
+    function obtenerEtiquetaTipoProductoActividad(actividad) {
+      const ids = obtenerTiposProductoIdsActividad(actividad);
+      if (ids.length === 0) return 'Sin tipo de producto';
+
+      return ids.map(id => {
+        const tipo = tiposProductoList.find(item => String(item.id) === id);
+        return tipo?.nombre || `Tipo no disponible (${id})`;
+      }).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).join(', ');
     }
 
     function construirSubtituloMetadatos(a, localTpMap) {

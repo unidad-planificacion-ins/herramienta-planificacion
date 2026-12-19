@@ -3108,6 +3108,11 @@
       localStorage.setItem(LOCAL_ACT_TP_KEY, JSON.stringify(map));
     }
 
+    function obtenerTipoProductoActividad(act, localTpMap = getLocalActTpMap()) {
+      if (!act) return null;
+      return act.tipo_producto_id || localTpMap[act.id] || null;
+    }
+
     function inferirCategoriaProducto(tp) {
       const localMap = getLocalTpCats();
       if (tp.categoria) return tp.categoria;
@@ -3120,8 +3125,8 @@
       return 'General INS';
     }
 
-    function construirOpcionesTiposProductoHTML() {
-      const activos = tiposProductoList.filter(t => t.activo).map(t => ({
+    function construirOpcionesTiposProductoHTML(tipoActualId = null) {
+      const activos = tiposProductoList.filter(t => t.activo || String(t.id) === String(tipoActualId)).map(t => ({
         ...t,
         _cat: inferirCategoriaProducto(t)
       })).sort((a, b) => a._cat.localeCompare(b._cat) || a.nombre.localeCompare(b.nombre));
@@ -3132,10 +3137,16 @@
         grupos[t._cat].push(t);
       });
 
-      return `<option value="">-- Seleccione el tipo de producto INS --</option>` +
+      const tipoActualNoCatalogado = tipoActualId && !tiposProductoList.some(t => String(t.id) === String(tipoActualId));
+      const opcionHistorica = tipoActualNoCatalogado
+        ? `<optgroup label="Asignación histórica"><option value="${escapeHtml(tipoActualId)}">Tipo no disponible en el catálogo (${escapeHtml(tipoActualId)})</option></optgroup>`
+        : '';
+
+      return `<option value="">-- Sin tipo de producto --</option>` +
+        opcionHistorica +
         Object.keys(grupos).map(cat => `
           <optgroup label="${escapeHtml(cat)}">
-            ${grupos[cat].map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)}</option>`).join('')}
+            ${grupos[cat].map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)}${t.activo ? '' : ' (Inactivo; asignado previamente)'}</option>`).join('')}
           </optgroup>
         `).join('');
     }
@@ -5205,10 +5216,11 @@
       document.getElementById('modal-act-titulo').textContent = 'Editar Actividad Registrada en Matriz PAO';
       document.getElementById('btn-submit-actividad').textContent = 'Guardar Cambios';
 
-      const tpSelDirecto = document.getElementById('act-tipo-producto-directo');
-      tpSelDirecto.innerHTML = construirOpcionesTiposProductoHTML();
       const localTpMap = getLocalActTpMap();
-      tpSelDirecto.value = act.tipo_producto_id || localTpMap[act.id] || '';
+      const tipoProductoActualId = obtenerTipoProductoActividad(act, localTpMap);
+      const tpSelDirecto = document.getElementById('act-tipo-producto-directo');
+      tpSelDirecto.innerHTML = construirOpcionesTiposProductoHTML(tipoProductoActualId);
+      tpSelDirecto.value = tipoProductoActualId || '';
 
       const linObj = lineasList.find(l => l.id === act.linea_accion_id);
       const estObj = linObj ? estrategiasList.find(s => s.id === linObj.estrategia_id) : null;
@@ -5286,6 +5298,13 @@
       const editId = document.getElementById('act-edit-id').value;
       const consolida = document.getElementById('act-consolida-productos').checked;
       const tpDirectoId = document.getElementById('act-tipo-producto-directo').value || null;
+      const actividadExistente = editId
+        ? actividadesCache.find(actividad => String(actividad.id) === String(editId))
+        : null;
+      const tipoProductoOriginalId = obtenerTipoProductoActividad(actividadExistente);
+      const cambioTipoProducto = editId
+        ? tpDirectoId !== tipoProductoOriginalId
+        : Boolean(tpDirectoId);
 
       const payload = {
         ciclo_id: activeCicloId,
@@ -5308,7 +5327,6 @@
         return;
       }
       if (editId) {
-        const actividadExistente = actividadesCache.find(actividad => String(actividad.id) === String(editId));
         if (!actividadExistente || !puedeEditarEstructuraUnidad(actividadExistente.unidad_ins_id)) {
           alert('No puedes editar la estructura de esa actividad en el estado actual del ciclo o fuera de tu alcance autorizado.');
           return;
@@ -5328,31 +5346,27 @@
       }
 
       if (editId) {
-        let { error } = await sb.from('actividades_poa').update({ ...payload, tipo_producto_id: tpDirectoId }).eq('id', editId);
-        if (error && error.message && error.message.includes('tipo_producto_id')) {
-          const retry = await sb.from('actividades_poa').update(payload).eq('id', editId);
-          error = retry.error;
-        }
+        const payloadActualizacion = cambioTipoProducto
+          ? { ...payload, tipo_producto_id: tpDirectoId }
+          : payload;
+        const { error } = await sb.from('actividades_poa').update(payloadActualizacion).eq('id', editId);
         if (error) {
           alert('Error al actualizar actividad: ' + error.message);
         } else {
-          setLocalActTp(editId, tpDirectoId);
+          if (cambioTipoProducto) setLocalActTp(editId, null);
           await sincronizarEstadoActividadDB(editId);
           cerrarModal('modal-actividad');
           document.getElementById('act-edit-id').value = '';
           await reloadAllCycleData();
         }
       } else {
-        let { data: inserted, error } = await sb.from('actividades_poa').insert({ ...payload, tipo_producto_id: tpDirectoId }).select().single();
-        if (error && error.message && error.message.includes('tipo_producto_id')) {
-          const retry = await sb.from('actividades_poa').insert(payload).select().single();
-          inserted = retry.data;
-          error = retry.error;
-        }
+        const payloadInsercion = cambioTipoProducto
+          ? { ...payload, tipo_producto_id: tpDirectoId }
+          : payload;
+        const { data: inserted, error } = await sb.from('actividades_poa').insert(payloadInsercion).select().single();
         if (error) {
           alert('Error al guardar actividad: ' + error.message);
         } else {
-          if (inserted?.id) setLocalActTp(inserted.id, tpDirectoId);
           cerrarModal('modal-actividad');
           e.target.reset();
           document.getElementById('bloque-prog-directa').classList.remove('hidden');
@@ -5537,7 +5551,7 @@
 
     function construirSubtituloMetadatos(a, localTpMap) {
       const unidadNombre = a.unidades_ins?.nombre || '-';
-      const tpIdDirecto = a.tipo_producto_id || localTpMap[a.id];
+      const tpIdDirecto = obtenerTipoProductoActividad(a, localTpMap);
       const tpObjDirecto = tpIdDirecto ? tiposProductoList.find(t => t.id === tpIdDirecto) : null;
       const prodTexto = (tpObjDirecto && !a.consolida_desde_productos) ? ` • Prod: ${escapeHtml(tpObjDirecto.nombre)}` : '';
       return `Unidad: ${escapeHtml(unidadNombre)} • Resp: ${escapeHtml(a.responsable_nombre)}${prodTexto} • Pond: ${escapeHtml(a.ponderacion)}`;
@@ -5708,7 +5722,7 @@
           const ejeObj = a.pei_lineas_accion?.pei_estrategias?.pei_ejes;
           const ejeNum = ejeObj ? `Eje ${ejeObj.numero_orden}` : 'Ver';
 
-          const tpIdDirecto = a.tipo_producto_id || localTpMap[a.id];
+          const tpIdDirecto = obtenerTipoProductoActividad(a, localTpMap);
           const tpObjDirecto = tpIdDirecto ? tiposProductoList.find(t => t.id === tpIdDirecto) : null;
 
           const badgeModo = a.consolida_desde_productos
@@ -10556,7 +10570,7 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
               registrarEnGrupo(tpNom, tpNom, tpNom, a, { pctAcotado: pPct }, 1, pProg, pReal);
             });
           } else {
-            const tpId = a.tipo_producto_id || localTpMap[a.id];
+            const tpId = obtenerTipoProductoActividad(a, localTpMap);
             const tp = tpId ? tiposProductoList.find(t => t.id === tpId) : null;
             const tpNom = tp ? tp.nombre : 'Actividad Directa (Sin tipo producto catalogado)';
             registrarEnGrupo(tpNom, tpNom, tpNom, a, ev, 0, ev.progCorte, ev.realCorte);

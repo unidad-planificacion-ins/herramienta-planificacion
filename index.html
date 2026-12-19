@@ -118,6 +118,14 @@
       limite_en_atencion: 75
     });
     let limitesSemaforo = { ...LIMITES_SEMAFORO_PREDETERMINADOS };
+    const PONDERACION_GERENCIAL_PREDETERMINADA = Object.freeze({
+      valores: [1, 1.5, 2],
+      texto_ayuda: 'Peso estratégico interno INS:\n• 1.0: Operativa estándar\n• 1.5: Prioritaria de unidad\n• 2.0: Estratégica / Alto impacto'
+    });
+    let ponderacionGerencial = {
+      valores: [...PONDERACION_GERENCIAL_PREDETERMINADA.valores],
+      texto_ayuda: PONDERACION_GERENCIAL_PREDETERMINADA.texto_ayuda
+    };
     const TIPOS_RESPONSABILIDAD_UNIDAD = {
       jefe_unidad: {
         etiqueta: 'Jefatura de unidad',
@@ -220,6 +228,9 @@
         window.renderIconsSafe();
         if (typeof window.cargarLimitesSemaforo === 'function') {
           await window.cargarLimitesSemaforo();
+        }
+        if (typeof window.cargarPonderacionGerencial === 'function') {
+          await window.cargarPonderacionGerencial();
         }
         if (typeof window.initMasterData === 'function') {
           await window.initMasterData();
@@ -527,17 +538,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase">Ejecución acotada (máx. 100%)</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">Índice de ejecución simple acotado (máx. 100%)</div>
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Información sobre ejecución acotada"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Promedio de ejecución acumulada al corte ÷ plan acumulado al corte. Cada actividad se limita a 100% para evitar que una sobreejecución oculte retrasos. Debajo se muestra el promedio bruto sin acotar.
+                  <strong>Ejecución acumulada acotada:</strong> Se calcula obteniendo el porcentaje de ejecución acumulada de cada actividad al corte (relación entre lo ejecutado acumulado y lo programado acumulado), limitando cada actividad a un máximo del 100%, y promediando esos valores entre las actividades consideradas. Refleja el cumplimiento operativo general del plan sin que la sobreejecución de una actividad compense o disfraze el retraso de otras.
                 </div>
               </div>
             </div>
             <div id="kpi-cumplimiento-corte" class="text-3xl font-bold text-indigo-700 mt-1">0.0%</div>
-            <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto con sobreejecución: 0.0%</div>
+            <div id="kpi-cumplimiento-corte-detalle" class="text-xs text-slate-500 mt-2">Promedio bruto sin acotar: 0.0%</div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
@@ -590,12 +601,14 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-white p-3 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-start justify-between gap-2">
-              <div class="text-[10px] font-semibold text-slate-500 uppercase">Avance ponderado</div>
+              <div class="text-[10px] font-semibold text-slate-500 uppercase">Índice de ejecución ponderada</div>
               <div class="relative group inline-flex items-center shrink-0">
-                <button type="button" aria-label="Información sobre avance ponderado"
+                <button type="button" aria-label="Información sobre índice de ejecución ponderada"
                   class="w-4 h-4 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[9px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-72 p-3 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  Promedio del avance real acumulado ponderado por la importancia estratégica registrada en cada actividad.
+                  <p><strong>Cómo se calcula:</strong> se obtiene el cumplimiento acotado de cada actividad al corte, con un máximo de 100%, se multiplica por su ponderación estratégica y se divide el total entre la suma de las ponderaciones consideradas.</p>
+                  <p class="mt-2"><strong>Cómo se interpreta:</strong> el resultado expresa el nivel real de ejecución institucional con mayor peso en las actividades estratégicamente prioritarias. Un valor cercano a 100% refleja un cumplimiento favorable de las metas prioritarias; valores menores indican que las actividades con mayor ponderación presentan brechas o retrasos.</p>
+                  <p class="mt-2">Las sobreejecuciones no pueden superar 100% en este índice, por lo que una meta ejecutada por encima de su plan no oculta el rezago de otras actividades.</p>
                 </div>
               </div>
             </div>
@@ -2153,6 +2166,30 @@
               </div>
             </form>
           </div>
+          <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200 space-y-3 h-full">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">Ponderación gerencial de actividades</h4>
+              <p class="text-[11px] text-slate-500">Configura los valores permitidos y el texto de ayuda que verá el usuario al registrar una actividad.</p>
+            </div>
+            <form id="form-ponderacion-gerencial" class="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="lg:col-span-4 space-y-1">
+                <span class="block font-semibold text-slate-700">Valores permitidos</span>
+                <input id="ponderacion-valores" type="text" required placeholder="Ejemplo: 1, 1.5, 2, 3, 5"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                <span class="block text-[10px] text-slate-500">Separe los valores con comas. Solo se permiten valores entre 1 y 5.</span>
+              </label>
+              <label class="lg:col-span-8 space-y-1">
+                <span class="block font-semibold text-slate-700">Texto de ayuda del control</span>
+                <textarea id="ponderacion-texto-ayuda" rows="4" required
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></textarea>
+              </label>
+              <div class="lg:col-span-12 flex flex-wrap items-center justify-between gap-2">
+                <p id="ponderacion-gerencial-estado" role="status" aria-live="polite" class="text-[11px] text-slate-500">Cargando configuración vigente...</p>
+                <button type="submit"
+                  class="px-3 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">Guardar ponderación</button>
+              </div>
+            </form>
+          </div>
         </div>
 
         <div class="space-y-3">
@@ -2427,18 +2464,15 @@
           <div>
             <div class="flex items-center gap-1 mb-1">
               <label class="block font-semibold text-slate-700">Ponderación Gerencial</label>
-              <span title="Peso estratégico interno para el Dashboard Plurianual del INS (no afecta el Excel MINSAL):&#10;• 1.0 = Actividad operativa estándar&#10;• 1.5 = Actividad prioritaria de unidad&#10;• 2.0 = Proyecto insignia / alto impacto institucional"
+              <span id="ponderacion-help-trigger" title="Cargando ayuda institucional..."
                 class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-sky-100 text-sky-700 font-bold text-[10px] cursor-help">?</span>
             </div>
-            <input type="number" step="0.1" min="0.1" max="5" id="act-ponderacion" value="1.0" required
+            <select id="act-ponderacion" required
               onfocus="document.getElementById('ponderacion-help-box').classList.remove('hidden')"
               onblur="setTimeout(()=>document.getElementById('ponderacion-help-box').classList.add('hidden'), 200)"
-              class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
             <div id="ponderacion-help-box" class="hidden mt-1 p-2 rounded-lg bg-sky-50 border border-sky-200 text-[10px] text-sky-900 leading-snug">
-              <b>Peso estratégico interno INS:</b><br/>
-              • <b>1.0</b>: Operativa estándar<br/>
-              • <b>1.5</b>: Prioritaria de unidad<br/>
-              • <b>2.0</b>: Estratégica / Alto impacto
+              Cargando ayuda institucional...
             </div>
           </div>
         </div>
@@ -3738,6 +3772,110 @@
       );
     });
 
+    function formatearValorPonderacion(valor) {
+      const numero = Number(valor);
+      return Number.isFinite(numero)
+        ? String(Number(numero.toFixed(2)))
+        : '1';
+    }
+
+    function mostrarPonderacionGerencialEnInterfaz() {
+      const valores = [...new Set(ponderacionGerencial.valores
+        .map(Number)
+        .filter(valor => Number.isFinite(valor) && valor >= 1 && valor <= 5))]
+        .sort((a, b) => a - b);
+      if (!valores.length) valores.push(1);
+
+      const select = document.getElementById('act-ponderacion');
+      if (select) {
+        const seleccionado = select.value ? Number(select.value) : (valores.includes(1) ? 1 : valores[0]);
+        select.innerHTML = valores.map(valor =>
+          `<option value="${valor}">${formatearValorPonderacion(valor)}</option>`
+        ).join('');
+        select.value = valores.includes(seleccionado) ? String(seleccionado) : String(valores.includes(1) ? 1 : valores[0]);
+      }
+
+      const ayuda = ponderacionGerencial.texto_ayuda || PONDERACION_GERENCIAL_PREDETERMINADA.texto_ayuda;
+      const trigger = document.getElementById('ponderacion-help-trigger');
+      if (trigger) trigger.title = ayuda;
+      const ayudaVisible = document.getElementById('ponderacion-help-box');
+      if (ayudaVisible) ayudaVisible.textContent = ayuda;
+
+      const campoValores = document.getElementById('ponderacion-valores');
+      const campoAyuda = document.getElementById('ponderacion-texto-ayuda');
+      if (campoValores) campoValores.value = valores.map(formatearValorPonderacion).join(', ');
+      if (campoAyuda) campoAyuda.value = ayuda;
+    }
+
+    window.cargarPonderacionGerencial = async function() {
+      ponderacionGerencial = {
+        valores: [...PONDERACION_GERENCIAL_PREDETERMINADA.valores],
+        texto_ayuda: PONDERACION_GERENCIAL_PREDETERMINADA.texto_ayuda
+      };
+      if (sb) {
+        const { data, error } = await sb.from('configuracion_ponderacion_gerencial')
+          .select('valores, texto_ayuda')
+          .eq('id', 1)
+          .maybeSingle();
+        if (error) {
+          console.warn('No se pudo cargar la ponderación gerencial:', error.message);
+        } else if (data) {
+          const valores = Array.isArray(data.valores)
+            ? data.valores.map(item => typeof item === 'object' && item !== null ? Number(item.valor) : Number(item)).filter(Number.isFinite)
+            : [];
+          ponderacionGerencial = {
+            valores: valores.length ? valores : [...PONDERACION_GERENCIAL_PREDETERMINADA.valores],
+            texto_ayuda: String(data.texto_ayuda || PONDERACION_GERENCIAL_PREDETERMINADA.texto_ayuda)
+          };
+        }
+      }
+      mostrarPonderacionGerencialEnInterfaz();
+      const estado = document.getElementById('ponderacion-gerencial-estado');
+      if (estado) {
+        estado.textContent = `Vigente: ${ponderacionGerencial.valores.map(formatearValorPonderacion).join(', ')}`;
+      }
+    };
+
+    function validarValoresPonderacion(texto) {
+      const valores = [...new Set(String(texto || '').split(',')
+        .map(valor => Number(valor.trim()))
+        .filter(Number.isFinite))]
+        .sort((a, b) => a - b);
+      if (!valores.length) return { error: 'Ingresa al menos un valor de ponderación.' };
+      if (valores.length > 10) return { error: 'Puedes configurar hasta 10 valores de ponderación.' };
+      if (valores.some(valor => valor < 1 || valor > 5)) {
+        return { error: 'Todos los valores deben estar entre 1 y 5.' };
+      }
+      return { valores };
+    }
+
+    document.getElementById('form-ponderacion-gerencial')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!esAdminPlanificacion()) return alert('Solo Planificación puede modificar la ponderación gerencial.');
+      if (!sb) return alert('Supabase no está disponible.');
+
+      const validacion = validarValoresPonderacion(document.getElementById('ponderacion-valores').value);
+      if (validacion.error) return alert(validacion.error);
+      const textoAyuda = document.getElementById('ponderacion-texto-ayuda').value.trim();
+      if (!textoAyuda) return alert('El texto de ayuda no puede estar vacío.');
+      if (!confirm('¿Guardar estos valores y el texto de ayuda como configuración institucional?')) return;
+
+      const { error } = await sb.from('configuracion_ponderacion_gerencial')
+        .update({
+          valores: validacion.valores,
+          texto_ayuda: textoAyuda,
+          actualizado_en: new Date().toISOString(),
+          actualizado_por: currentUser?.id || null
+        })
+        .eq('id', 1);
+      if (error) return alert(`No se pudo guardar la ponderación gerencial: ${error.message}`);
+
+      await window.cargarPonderacionGerencial();
+      await reloadAllCycleData();
+      const estado = document.getElementById('ponderacion-gerencial-estado');
+      if (estado) estado.textContent = 'Configuración guardada y aplicada al formulario de actividades.';
+    });
+
     function refreshActiveTab(tab) {
       if (tab === 'dash-anual') loadDashboardAnual();
       if (tab === 'dash-estrategico') loadDashboardPlurianual();
@@ -3751,6 +3889,7 @@
         if (esAdminPlanificacion()) {
           cargarPanelFirmantesConfiguracion();
           cargarLimitesSemaforo();
+          cargarPonderacionGerencial();
         } else {
           mostrarLimitesSemaforoEnInterfaz();
         }
@@ -4391,13 +4530,21 @@
       const alertasSinEvidencia = rows.filter(item =>
         item.datos_validos && !item.tiene_evidencia
       ).length;
-      const pesoTotal = validas.reduce((sum, item) => sum + item.ponderacion, 0);
+      const cumplimientoPonderado = validas.filter(item =>
+        item.cumplimiento_corte !== null
+        && Number.isFinite(Number(item.cumplimiento_corte))
+      );
+      const pesoTotal = cumplimientoPonderado.reduce((sum, item) =>
+        sum + Math.max(0, Number(item.ponderacion || 0)), 0);
       const avancePonderado = pesoTotal > 0
-        ? validas.reduce((sum, item) => sum + (item.avance_anual * item.ponderacion), 0) / pesoTotal
+        ? cumplimientoPonderado.reduce((sum, item) => {
+            const cumplimientoAcotado = Math.max(0, Math.min(100, Number(item.cumplimiento_corte)));
+            return sum + (cumplimientoAcotado * Math.max(0, Number(item.ponderacion || 0)));
+          }, 0) / pesoTotal
         : 0;
 
       actualizarTextoDashboard('kpi-cumplimiento-corte', `${cumplimientoCorte.toFixed(1)}%`);
-      actualizarTextoDashboard('kpi-cumplimiento-corte-detalle', `Promedio bruto con sobreejecución: ${cumplimientoBrutoPromedio.toFixed(1)}%`);
+      actualizarTextoDashboard('kpi-cumplimiento-corte-detalle', `Promedio bruto sin acotar: ${cumplimientoBrutoPromedio.toFixed(1)}%`);
       actualizarTextoDashboard('kpi-actividades-evaluadas', String(validas.length));
       actualizarTextoDashboard('kpi-actividades-evaluadas-detalle', `${finalizadas} finalizadas al 100% anual`);
       actualizarTextoDashboard('kpi-en-curso', String(enCurso + enAtencion));
@@ -4415,7 +4562,7 @@
       actualizarTextoDashboard(
         'kpi-avance-ponderado-detalle',
         ponderacionConfigurada
-          ? 'Ponderado por importancia estratégica'
+          ? 'Cumplimiento acotado × ponderación estratégica'
           : 'Ponderación no configurada: todas las actividades = 1.0'
       );
 
@@ -5200,7 +5347,10 @@
       document.getElementById('modal-act-titulo').textContent = 'Registrar Actividad en Matriz PAO (25 Columnas MINSAL)';
       document.getElementById('btn-submit-actividad').textContent = 'Guardar Actividad';
       document.getElementById('form-actividad-poa').reset();
-      document.getElementById('act-ponderacion').value = '1.0';
+      const selectPonderacion = document.getElementById('act-ponderacion');
+      if (selectPonderacion) selectPonderacion.value = ponderacionGerencial.valores.includes(1)
+        ? '1'
+        : String(ponderacionGerencial.valores[0] || 1);
       document.getElementById('act-p1').value = '25';
       document.getElementById('act-p2').value = '25';
       document.getElementById('act-p3').value = '25';
@@ -5269,7 +5419,15 @@
       document.getElementById('act-responsable').dispatchEvent(new Event('input'));
       document.getElementById('act-descripcion').value = act.actividad || '';
       document.getElementById('act-indicador').value = act.indicador || '';
-      document.getElementById('act-ponderacion').value = act.ponderacion ?? 1.0;
+      const selectPonderacionEdicion = document.getElementById('act-ponderacion');
+      if (selectPonderacionEdicion) {
+        const ponderacionEdicion = Number(act.ponderacion ?? 1);
+        const opcionVigente = [...selectPonderacionEdicion.options]
+          .find(option => Math.abs(Number(option.value) - ponderacionEdicion) < 0.0001);
+        selectPonderacionEdicion.value = opcionVigente
+          ? opcionVigente.value
+          : String(selectPonderacionEdicion.options[0]?.value || 1);
+      }
 
       const consolida = Boolean(act.consolida_desde_productos);
       document.getElementById('act-consolida-productos').checked = consolida;
@@ -5381,6 +5539,11 @@
       const cambioTipoProducto = editId
         ? tpDirectoId !== tipoProductoOriginalId
         : Boolean(tpDirectoId);
+      const ponderacionSeleccionada = Number(document.getElementById('act-ponderacion').value);
+      if (!ponderacionGerencial.valores.some(valor => Math.abs(Number(valor) - ponderacionSeleccionada) < 0.0001)) {
+        alert('La ponderación seleccionada no está configurada actualmente. Selecciona uno de los valores vigentes.');
+        return;
+      }
 
       const payload = {
         ciclo_id: activeCicloId,

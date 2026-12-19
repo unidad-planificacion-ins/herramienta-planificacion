@@ -22,10 +22,10 @@
   color: #0f172a;
   background-color: #ffffff;
 }
-    .unidad-nivel-direccion { color: #15803d; font-weight: 700; font-size: 0.95rem; }
-    .unidad-nivel-unidad { color: #0369a1; font-weight: 700; font-size: 0.9rem; }
-    .unidad-nivel-oficina { color: #c2410c; font-weight: 400; font-size: 0.85rem; }
-    .unidad-nivel-area { color: #000000; font-weight: 400; font-style: italic; font-size: 0.8rem; }
+    .unidad-nivel-direccion { color: #15803d; font-weight: 700; font-size: 0.9rem; }
+    .unidad-nivel-unidad { color: #0369a1; font-weight: 700; font-size: 0.85rem; }
+    .unidad-nivel-oficina { color: #c2410c; font-weight: 400; font-size: 0.8rem; }
+    .unidad-nivel-area { color: #000000; font-weight: 400; font-style: italic; font-size: 0.75rem; }
     .ins-gradient { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 55%, #0284c7 100%); }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06); }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -436,14 +436,14 @@
             <!-- Multi-Select Jerárquico de Unidades y Oficinas Subordinadas -->
             <div class="relative" id="dash-unidad-multiselect-wrapper">
               <button type="button" id="btn-dash-unidad-multiselect" onclick="toggleDashUnidadDropdown(event)"
-                class="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-sky-400 text-xs font-semibold bg-slate-50 text-slate-800 flex items-center gap-2 max-w-xs sm:max-w-sm transition shadow-2xs">
+                class="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-sky-400 text-[11px] font-semibold bg-slate-50 text-slate-800 flex items-center gap-2 max-w-xs sm:max-w-sm transition shadow-2xs">
                 <i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-700 shrink-0"></i>
                 <span id="dash-unidad-btn-label" class="truncate">Todas las Unidades INS</span>
                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
               </button>
 
               <div id="dash-unidad-dropdown-panel"
-                class="hidden absolute right-0 top-full mt-1.5 w-max max-w-[calc(100vw_-_2rem)] bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-xs">
+                class="hidden absolute right-0 top-full mt-1.5 w-max max-w-[calc(100vw_-_2rem)] bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-[11px]">
                 <!-- Cabecera y Buscador -->
                 <div class="p-2.5 bg-slate-50 border-b border-slate-200 space-y-2">
                   <div class="flex items-start justify-between gap-2">

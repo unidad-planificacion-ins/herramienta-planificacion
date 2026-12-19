@@ -30,8 +30,8 @@
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06); }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-    #ev-actividad-id:invalid, #ev-trimestre:invalid, #ev-categoria:invalid { color: #94a3b8; }
-    #ev-actividad-id option, #ev-trimestre option, #ev-categoria option { color: #334155; }
+    #ev-trimestre:invalid, #ev-categoria:invalid { color: #94a3b8; }
+    #ev-trimestre option, #ev-categoria option { color: #334155; }
     #tab-riesgos table th:nth-child(1), #tab-riesgos table td:nth-child(1),
     #tab-riesgos table th:nth-child(2), #tab-riesgos table td:nth-child(2),
     #tab-riesgos table th:nth-child(6), #tab-riesgos table td:nth-child(6),
@@ -1170,8 +1170,11 @@
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-700 mb-1">Actividad PAO Vinculada</label>
-                <select id="ev-actividad-id" required onchange="actualizarPreviewSnapshot()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+                <label class="block font-semibold text-slate-700 mb-1">Actividades PAO Vinculadas</label>
+                <p class="text-[10px] text-slate-500 mb-1">Selecciona una o varias actividades. El documento se cargará una sola vez.</p>
+                <div id="ev-actividad-lista" class="max-h-44 overflow-y-auto rounded-lg border border-slate-300 bg-white p-2 space-y-1">
+                  <div class="text-[11px] text-slate-400">No hay actividades disponibles.</div>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -1184,6 +1187,7 @@
                     <option value="3">Trimestre 3</option>
                     <option value="4">Trimestre 4</option>
                   </select>
+                  <p class="mt-1 text-[10px] text-slate-500">El trimestre y el tipo de registro aplican a todas las actividades seleccionadas.</p>
                 </div>
                 <div>
                   <label class="block font-semibold text-slate-700 mb-1">Tipo de Registro</label>
@@ -2685,6 +2689,7 @@
     let charts = {};
     let modoControlMatriz = 'ordenar';
     let bitacoraActIdActual = null;
+    let seleccionActividadEvidenciaIds = new Set();
     const MAX_BUCKET_FILE_BYTES = 3 * 1024 * 1024; // 3 MB
 
     const LOCAL_TP_CAT_KEY = 'ins_tp_categorias_v11';
@@ -4217,7 +4222,7 @@
       const brechaCorte = planCorte - ejecucionCorte;
       const brechaPct = planCorte > 0 ? Math.max(0, (brechaCorte / planCorte) * 100) : 0;
       const evidenciasAct = (evidenciasCache || []).filter(ev =>
-        ev.actividad_poa_id === act?.id && Number(ev.trimestre) <= tCorte
+        evidenciaVinculadaAActividad(ev, act?.id) && Number(ev.trimestre) <= tCorte
       );
       const tieneEvidencia = evidenciasAct.some(evidenciaTieneRespaldo);
       const causaRetraso = evidenciasAct.find(ev =>
@@ -4730,7 +4735,7 @@
       const corteActual = parseInt(document.getElementById('dash-trimestre-corte')?.value || '4');
       const actividadIds = new Set(rows.map(item => String(item.actividad_id || '')).filter(Boolean));
       const evidenciasAlCorte = (evidenciasCache || []).filter(ev =>
-        actividadIds.has(String(ev.actividad_poa_id || ''))
+        obtenerActividadIdsVinculadasEvidencia(ev).some(id => actividadIds.has(String(id)))
         && Number(ev.trimestre) <= corteActual
         && evidenciaTieneRespaldo(ev)
       );
@@ -5272,12 +5277,61 @@
       const confirmar = confirm(
         `¿Estás seguro de eliminar completamente esta actividad del PAO?\n\n` +
         `"${nombreCorto}${act && act.actividad.length > 90 ? '...' : ''}"\n\n` +
-        `Esta acción también eliminará todos sus productos/entregables hijos y evidencias asociadas, y no se puede deshacer.`
+        `Esta acción también eliminará sus productos/entregables y las evidencias vinculadas únicamente a ella. Los documentos compartidos permanecerán asociados a las demás actividades.`
       );
       if (!confirmar) return;
 
-      await sb.from('productos_poa').delete().eq('actividad_poa_id', actId);
-      await sb.from('evidencias_poa').delete().eq('actividad_poa_id', actId);
+      const { error: productosError } = await sb.from('productos_poa').delete().eq('actividad_poa_id', actId);
+      if (productosError) {
+        alert('No se pudieron eliminar los productos asociados: ' + productosError.message);
+        return;
+      }
+
+      const evidenciasAct = evidenciasCache.filter(evidencia => evidenciaVinculadaAActividad(evidencia, actId));
+      for (const evidencia of evidenciasAct) {
+        const idsRestantes = obtenerActividadIdsVinculadasEvidencia(evidencia)
+          .filter(id => id !== String(actId));
+        if (idsRestantes.length === 0) {
+          const { error: borrarError } = await sb.from('evidencias_poa').delete().eq('id', evidencia.id);
+          if (borrarError) {
+            alert('No se pudo eliminar una evidencia vinculada: ' + borrarError.message);
+            return;
+          }
+          if (evidencia.archivo_storage_path) {
+            const { error: storageError } = await sb.storage.from('evidencias-ins').remove([evidencia.archivo_storage_path]);
+            if (storageError) alert('La evidencia se eliminó, pero no se pudo borrar su archivo: ' + storageError.message);
+          }
+          continue;
+        }
+
+        if (String(evidencia.actividad_poa_id) === String(actId)) {
+          const nuevoPrincipal = evidencia.evidencia_actividades?.find(link =>
+            idsRestantes.includes(String(link.actividad_poa_id))
+          );
+          const { error: actualizarError } = await sb.from('evidencias_poa')
+            .update({ actividad_poa_id: idsRestantes[0], snapshot_contexto: nuevoPrincipal?.snapshot_contexto || null })
+            .eq('id', evidencia.id);
+          if (actualizarError && actualizarError.message.includes('snapshot_contexto')) {
+            const retry = await sb.from('evidencias_poa')
+              .update({ actividad_poa_id: idsRestantes[0] })
+              .eq('id', evidencia.id);
+            if (retry.error) {
+              alert('No se pudo conservar el documento compartido al eliminar la actividad: ' + retry.error.message);
+              return;
+            }
+          } else if (actualizarError) {
+            alert('No se pudo conservar el documento compartido al eliminar la actividad: ' + actualizarError.message);
+            return;
+          }
+        }
+      }
+
+      const { error: vinculosError } = await sb.from('evidencias_poa_actividades')
+        .delete().eq('actividad_poa_id', actId);
+      if (vinculosError) {
+        alert('No se pudieron actualizar los vínculos de evidencia: ' + vinculosError.message);
+        return;
+      }
 
       const { error } = await sb.from('actividades_poa').delete().eq('id', actId);
       if (error) {
@@ -5798,7 +5852,7 @@
 
           const metadatosGris = construirSubtituloMetadatos(a, localTpMap);
 
-          const evsAct = evidenciasCache.filter(e => e.actividad_poa_id === a.id);
+          const evsAct = evidenciasCache.filter(e => evidenciaVinculadaAActividad(e, a.id));
           const tieneJustif = evsAct.some(e => e.categoria !== 'evidencia_cumplimiento');
           const badgeTrazabilidad = evsAct.length > 0
             ? `<button type="button" onclick="abrirModalBitacoraActividad('${a.id}')" title="Ver historial de evidencias y justificaciones (${evsAct.length})"
@@ -6840,8 +6894,7 @@
       const val = document.getElementById('ev-filtro-valor')?.value || 'ALL';
       const txt = (document.getElementById('ev-filtro-texto')?.value || '').toLowerCase().trim();
 
-      const modoEdicion = Boolean(document.getElementById('ev-edit-id')?.value);
-      let filtradas = actividadesCache.filter(a => modoEdicion || puedeEditarUnidad(a.unidad_ins_id));
+      let filtradas = actividadesCache.filter(a => puedeEditarUnidad(a.unidad_ins_id));
       if (crit !== 'ALL' && val !== 'ALL') {
         if (crit === 'unidad') {
           const idsUnidadFiltro = obtenerIdsUnidadYDescendientes(val);
@@ -6862,43 +6915,59 @@
       const badgeCount = document.getElementById('ev-contador-actividades');
       if (badgeCount) badgeCount.textContent = `${filtradas.length} disp.`;
 
-      const sel = document.getElementById('ev-actividad-id');
-      if (!sel) return;
-      const seleccionActual = sel.value;
-
+      const lista = document.getElementById('ev-actividad-lista');
+      if (!lista) return;
+      if (preseleccionarId && filtradas.some(a => String(a.id) === String(preseleccionarId))) {
+        seleccionActividadEvidenciaIds.add(String(preseleccionarId));
+      }
       if (filtradas.length === 0) {
-        sel.innerHTML = `<option value="" selected disabled>No hay actividades que coincidan con el filtro</option>`;
-        document.getElementById('ev-snapshot-preview').classList.add('hidden');
+        lista.innerHTML = `<div class="text-[11px] text-slate-400">No hay actividades que coincidan con el filtro.</div>`;
+        actualizarPreviewSnapshot();
         return;
       }
 
-      sel.innerHTML = `<option value="" selected disabled>Selecciona una actividad PAO...</option>` + filtradas.map(a => {
+      lista.innerHTML = filtradas.map(a => {
         const uSigla = a.unidades_ins?.siglas || a.unidades_ins?.nombre || 'INS';
-        return `<option value="${escapeHtml(a.id)}">[${escapeHtml(uSigla)}] ${escapeHtml(a.actividad)}</option>`;
+        const checked = seleccionActividadEvidenciaIds.has(String(a.id)) ? 'checked' : '';
+        return `
+          <label class="flex items-start gap-2 rounded px-1.5 py-1 hover:bg-sky-50 cursor-pointer">
+            <input type="checkbox" class="ev-actividad-check mt-0.5 rounded border-slate-300 text-sky-700"
+              value="${escapeHtml(a.id)}" ${checked} onchange="cambiarSeleccionActividadEvidencia(this)" />
+            <span class="leading-snug"><span class="font-semibold text-slate-600">[${escapeHtml(uSigla)}]</span> ${escapeHtml(a.actividad)}</span>
+          </label>
+        `;
       }).join('');
-
-      const idSeleccionado = preseleccionarId || seleccionActual;
-      if (idSeleccionado && filtradas.some(a => String(a.id) === String(idSeleccionado))) {
-        sel.value = String(idSeleccionado);
-      } else {
-        sel.value = '';
-      }
       actualizarPreviewSnapshot();
     }
 
+    function cambiarSeleccionActividadEvidencia(input) {
+      const id = String(input.value);
+      if (input.checked) seleccionActividadEvidenciaIds.add(id);
+      else seleccionActividadEvidenciaIds.delete(id);
+      actualizarPreviewSnapshot();
+    }
+
+    function obtenerActividadIdsEvidenciaSeleccionadas() {
+      return [...seleccionActividadEvidenciaIds];
+    }
+
     function actualizarPreviewSnapshot() {
-      const actId = document.getElementById('ev-actividad-id')?.value;
+      const actIds = obtenerActividadIdsEvidenciaSeleccionadas();
       const trim = document.getElementById('ev-trimestre')?.value;
       const box = document.getElementById('ev-snapshot-preview');
       if (!box) return;
 
-      const act = actividadesCache.find(a => a.id === actId);
-      if (!act || !trim) {
+      const actividades = actIds
+        .map(id => actividadesCache.find(a => String(a.id) === String(id)))
+        .filter(Boolean);
+      if (actividades.length === 0 || !trim) {
         box.classList.add('hidden');
         return;
       }
-      const snap = generarSnapshotTrimestre(act, trim);
-      box.innerHTML = `<b>Contexto trimestral que quedará registrado:</b> ${snap}`;
+      const contextos = actividades.map(act =>
+        `<div><b>${escapeHtml(act.actividad)}:</b> ${generarSnapshotTrimestre(act, trim)}</div>`
+      ).join('');
+      box.innerHTML = `<b>Contexto trimestral que quedará registrado para cada actividad:</b>${contextos}`;
       box.classList.remove('hidden');
     }
 
@@ -6921,28 +6990,153 @@
       return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 font-semibold hover:underline">Abrir Enlace Externo</a>`;
     }
 
+    function obtenerActividadIdsVinculadasEvidencia(evidencia) {
+      const vinculos = evidencia?.evidencia_actividades || evidencia?.evidencias_poa_actividades;
+      const idsVinculados = (vinculos || [])
+        .map(vinculo => vinculo.actividad_poa_id)
+        .filter(Boolean)
+        .map(String);
+      if (idsVinculados.length > 0) return [...new Set(idsVinculados)];
+      const idsGuardados = (evidencia?.actividad_poa_ids || []).filter(Boolean).map(String);
+      if (idsGuardados.length > 0) return [...new Set(idsGuardados)];
+      return evidencia?.actividad_poa_id ? [String(evidencia.actividad_poa_id)] : [];
+    }
+
+    function evidenciaVinculadaAActividad(evidencia, actividadId) {
+      return obtenerActividadIdsVinculadasEvidencia(evidencia)
+        .includes(String(actividadId));
+    }
+
+    function obtenerSnapshotEvidenciaParaActividad(evidencia, actividadId) {
+      const vinculos = evidencia?.evidencia_actividades || evidencia?.evidencias_poa_actividades || [];
+      const vinculo = vinculos.find(item => String(item.actividad_poa_id) === String(actividadId));
+      return vinculo?.snapshot_contexto || evidencia?.snapshot_contexto || '';
+    }
+
+    function obtenerActividadesEvidencia(evidencia) {
+      const ids = obtenerActividadIdsVinculadasEvidencia(evidencia);
+      return ids.map(id => {
+        const vinculada = (evidencia?.evidencia_actividades || evidencia?.evidencias_poa_actividades || [])
+          .find(item => String(item.actividad_poa_id) === id)?.actividades_poa;
+        return actividadesCache.find(actividad => String(actividad.id) === id)
+          || vinculada
+          || (String(evidencia?.actividad_poa_id) === id ? evidencia.actividades_poa : null);
+      }).filter(Boolean);
+    }
+
+    async function enriquecerEvidenciasConVinculos(evidencias) {
+      if (evidencias.length === 0) return [];
+      const evidenciaIds = evidencias.map(evidencia => evidencia.id);
+      const { data: vinculos, error: vinculosError } = await sb.from('evidencias_poa_actividades')
+        .select('evidencia_poa_id, actividad_poa_id, snapshot_contexto')
+        .in('evidencia_poa_id', evidenciaIds);
+      if (vinculosError) throw new Error('No se pudieron cargar las actividades vinculadas: ' + vinculosError.message);
+
+      const actividadesPorId = new Map(actividadesCache.map(actividad => [String(actividad.id), actividad]));
+      evidencias.forEach(evidencia => {
+        if (evidencia.actividades_poa?.id) {
+          actividadesPorId.set(String(evidencia.actividades_poa.id), evidencia.actividades_poa);
+        }
+      });
+
+      const actividadIdsPendientes = [...new Set((vinculos || [])
+        .map(vinculo => String(vinculo.actividad_poa_id))
+        .filter(id => !actividadesPorId.has(id)))];
+      if (actividadIdsPendientes.length > 0) {
+        const { data: actividades, error: actividadesError } = await sb.from('actividades_poa')
+          .select('id, actividad, unidad_ins_id, responsable_nombre')
+          .in('id', actividadIdsPendientes);
+        if (actividadesError) throw new Error('No se pudieron cargar las actividades vinculadas: ' + actividadesError.message);
+        (actividades || []).forEach(actividad => {
+          const unidad = unidadesList.find(item => String(item.id) === String(actividad.unidad_ins_id));
+          actividadesPorId.set(String(actividad.id), {
+            ...actividad,
+            unidades_ins: unidad ? { nombre: unidad.nombre, siglas: unidad.siglas } : null
+          });
+        });
+      }
+
+      const vinculosPorEvidencia = new Map();
+      (vinculos || []).forEach(vinculo => {
+        const key = String(vinculo.evidencia_poa_id);
+        if (!vinculosPorEvidencia.has(key)) vinculosPorEvidencia.set(key, []);
+        vinculosPorEvidencia.get(key).push({
+          ...vinculo,
+          actividades_poa: actividadesPorId.get(String(vinculo.actividad_poa_id))
+            || { id: vinculo.actividad_poa_id, actividad: `Actividad ${vinculo.actividad_poa_id}` }
+        });
+      });
+
+      return evidencias.map(evidencia => {
+        const links = vinculosPorEvidencia.get(String(evidencia.id)) || [];
+        const linksEfectivos = links.length > 0 ? links : [{
+          actividad_poa_id: evidencia.actividad_poa_id,
+          snapshot_contexto: evidencia.snapshot_contexto || null,
+          actividades_poa: evidencia.actividades_poa
+        }];
+        const ids = [...new Set(linksEfectivos.map(link => String(link.actividad_poa_id)).filter(Boolean))];
+        return {
+          ...evidencia,
+          evidencia_actividades: linksEfectivos,
+          evidencias_poa_actividades: linksEfectivos,
+          actividad_poa_ids: ids
+        };
+      });
+    }
+
+    async function guardarVinculosEvidencia(evidenciaId, actividadIds, trimestre) {
+      const vinculos = actividadIds.map(actividadId => {
+        const actividad = actividadesCache.find(item => String(item.id) === String(actividadId));
+        return {
+          evidencia_poa_id: evidenciaId,
+          actividad_poa_id: actividadId,
+          snapshot_contexto: actividad ? generarSnapshotTrimestre(actividad, trimestre) : null
+        };
+      });
+      const { error: upsertError } = await sb.from('evidencias_poa_actividades')
+        .upsert(vinculos, { onConflict: 'evidencia_poa_id,actividad_poa_id' });
+      if (upsertError) return upsertError;
+
+      const { data: existentes, error: consultaError } = await sb.from('evidencias_poa_actividades')
+        .select('actividad_poa_id')
+        .eq('evidencia_poa_id', evidenciaId);
+      if (consultaError) return consultaError;
+
+      const idsQuitar = (existentes || [])
+        .map(vinculo => String(vinculo.actividad_poa_id))
+        .filter(id => !actividadIds.includes(id));
+      if (idsQuitar.length === 0) return null;
+
+      const { error: borrarError } = await sb.from('evidencias_poa_actividades')
+        .delete()
+        .eq('evidencia_poa_id', evidenciaId)
+        .in('actividad_poa_id', idsQuitar);
+      return borrarError;
+    }
+
     document.getElementById('form-evidencia').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('ev-edit-id').value;
       const oldPath = document.getElementById('ev-edit-old-path').value;
-      const actId = document.getElementById('ev-actividad-id').value;
-      const actObj = actividadesCache.find(a => String(a.id) === String(actId));
+      const actividadIds = obtenerActividadIdsEvidenciaSeleccionadas();
+      const actividades = actividadIds.map(id => actividadesCache.find(a => String(a.id) === String(id)));
       const trim = parseInt(document.getElementById('ev-trimestre').value);
       const fileInput = document.getElementById('ev-archivo');
       const urlExterna = document.getElementById('ev-url').value.trim();
       const urlExternaNormalizada = normalizarUrlEvidencia(urlExterna);
 
-      if (!actId) return alert('Por favor selecciona una actividad PAO válida.');
-      if (!actObj || !puedeEditarUnidad(actObj.unidad_ins_id)) {
-        return alert('Solo puedes gestionar evidencias de actividades dentro de tu estructura autorizada.');
+      if (actividadIds.length === 0 || actividades.some(actividad => !actividad)) {
+        return alert('Selecciona al menos una actividad PAO válida.');
+      }
+      if (actividades.some(actividad => !puedeEditarUnidad(actividad.unidad_ins_id))) {
+        return alert('Solo puedes vincular evidencias con actividades dentro de tu estructura autorizada.');
       }
       if (editId) {
         const evidenciaExistente = evidenciasCache.find(evidencia => String(evidencia.id) === String(editId));
-        const actividadExistente = actividadesCache.find(actividad =>
-          String(actividad.id) === String(evidenciaExistente?.actividad_poa_id)
-        );
-        if (!actividadExistente || !puedeEditarUnidad(actividadExistente.unidad_ins_id)) {
-          return alert('Solo puedes editar evidencias existentes dentro de tu estructura autorizada.');
+        const actividadesExistentes = obtenerActividadIdsVinculadasEvidencia(evidenciaExistente)
+          .map(id => actividadesCache.find(actividad => String(actividad.id) === id));
+        if (actividadesExistentes.some(actividad => !actividad || !puedeEditarUnidad(actividad.unidad_ins_id))) {
+          return alert('Solo puedes editar una evidencia compartida si todas las actividades vinculadas están dentro de tu estructura autorizada.');
         }
       }
       if (urlExterna && !urlExternaNormalizada) {
@@ -6957,6 +7151,7 @@
       btn.textContent = editId ? 'Actualizando registro...' : 'Guardando en Bóveda...';
 
       let storagePath = oldPath || null;
+      let uploadedPath = null;
 
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
@@ -6972,12 +7167,17 @@
           btn.textContent = editId ? 'Actualizar Evidencia' : 'Guardar en Bóveda Documental';
           return alert('Error subiendo archivo al Bucket INS: ' + upErr.message);
         }
-        if (oldPath) {
-          await sb.storage.from('evidencias-ins').remove([oldPath]);
-        }
         storagePath = fileName;
+        uploadedPath = fileName;
       }
 
+      const evidenciaExistente = editId
+        ? evidenciasCache.find(evidencia => String(evidencia.id) === String(editId))
+        : null;
+      const actId = actividadIds.includes(String(evidenciaExistente?.actividad_poa_id))
+        ? evidenciaExistente.actividad_poa_id
+        : actividadIds[0];
+      const actObj = actividades.find(actividad => String(actividad.id) === String(actId));
       const snapshot = generarSnapshotTrimestre(actObj, trim);
 
       const payload = {
@@ -6994,39 +7194,71 @@
       };
 
       let error = null;
+      let evidenciaId = editId;
+      let registroPrincipalGuardado = false;
       if (editId) {
         let res = await sb.from('evidencias_poa').update({ ...payload, snapshot_contexto: snapshot }).eq('id', editId);
         if (res.error && res.error.message && res.error.message.includes('snapshot_contexto')) {
           res = await sb.from('evidencias_poa').update(payload).eq('id', editId);
         }
         error = res.error;
+        registroPrincipalGuardado = !error;
       } else {
-        let res = await sb.from('evidencias_poa').insert({ ...payload, snapshot_contexto: snapshot });
+        let res = await sb.from('evidencias_poa').insert({ ...payload, snapshot_contexto: snapshot }).select('id').single();
         if (res.error && res.error.message && res.error.message.includes('snapshot_contexto')) {
-          res = await sb.from('evidencias_poa').insert(payload);
+          res = await sb.from('evidencias_poa').insert(payload).select('id').single();
         }
+        evidenciaId = res.data?.id || null;
         error = res.error;
+        registroPrincipalGuardado = !error && Boolean(evidenciaId);
+      }
+
+      if (!error && !evidenciaId) {
+        error = { message: 'No se recibió el identificador de la evidencia guardada.' };
+      }
+
+      if (!error && evidenciaId) {
+        error = await guardarVinculosEvidencia(evidenciaId, actividadIds, trim);
+        if (error && !editId) {
+          const { error: borrarError } = await sb.from('evidencias_poa').delete().eq('id', evidenciaId);
+          if (borrarError) {
+            error = { message: `${error.message}. Además, no se pudo revertir la evidencia creada: ${borrarError.message}` };
+          } else {
+            registroPrincipalGuardado = false;
+          }
+        } else if (error) {
+          error = { message: `El documento se actualizó, pero no se completaron sus vínculos con actividades: ${error.message}` };
+        }
       }
 
       btn.disabled = false;
       btn.textContent = 'Guardar en Bóveda Documental';
 
       if (error) {
+        if (uploadedPath && !registroPrincipalGuardado) {
+          const { error: storageError } = await sb.storage.from('evidencias-ins').remove([uploadedPath]);
+          if (storageError) error.message += `. No se pudo limpiar el archivo temporal: ${storageError.message}`;
+        }
         alert('Error al guardar en base de datos: ' + error.message);
       } else {
+        if (oldPath && uploadedPath) {
+          const { error: storageError } = await sb.storage.from('evidencias-ins').remove([oldPath]);
+          if (storageError) alert('El registro se actualizó, pero no se pudo retirar el archivo anterior: ' + storageError.message);
+        }
         cancelarEdicionEvidencia();
         await loadEvidencias();
         renderTablaActividadesPOA();
-        alert(editId ? 'Registro actualizado correctamente.' : 'Documento registrado en el expediente de auditoría.');
+        alert(editId ? 'Registro compartido actualizado correctamente.' : 'Documento registrado y vinculado con las actividades seleccionadas.');
       }
     });
 
     function prepararEdicionEvidencia(evId) {
       const ev = evidenciasCache.find(x => x.id === evId);
       if (!ev) return;
-      const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
-      if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
-        alert('Solo puedes editar evidencias de actividades dentro de tu estructura autorizada.');
+      const actividadIds = obtenerActividadIdsVinculadasEvidencia(ev);
+      const actividades = actividadIds.map(id => actividadesCache.find(a => String(a.id) === id));
+      if (actividades.some(actividad => !actividad || !puedeEditarUnidad(actividad.unidad_ins_id))) {
+        alert('Solo puedes editar una evidencia compartida si todas las actividades vinculadas están dentro de tu estructura autorizada.');
         return;
       }
 
@@ -7036,7 +7268,8 @@
 
       document.getElementById('ev-edit-id').value = ev.id;
       document.getElementById('ev-edit-old-path').value = ev.archivo_storage_path || '';
-      document.getElementById('ev-actividad-id').value = ev.actividad_poa_id;
+      seleccionActividadEvidenciaIds = new Set(actividadIds);
+      filtrarSelectorActividadesEvidencia();
       document.getElementById('ev-trimestre').value = String(ev.trimestre);
       document.getElementById('ev-categoria').value = ev.categoria;
       document.getElementById('ev-titulo').value = ev.titulo || '';
@@ -7087,7 +7320,7 @@
       document.getElementById('form-evidencia').reset();
       document.getElementById('ev-edit-id').value = '';
       document.getElementById('ev-edit-old-path').value = '';
-      document.getElementById('ev-actividad-id').value = '';
+      seleccionActividadEvidenciaIds.clear();
       document.getElementById('campos-form-evidencia').disabled = true;
       document.getElementById('ev-archivo-alerta').classList.add('hidden');
       document.getElementById('ev-archivo-actual-info').classList.add('hidden');
@@ -7105,35 +7338,99 @@
     async function eliminarEvidencia(evId) {
       const ev = evidenciasCache.find(x => x.id === evId);
       if (!ev) return;
-      const actividad = actividadesCache.find(a => String(a.id) === String(ev.actividad_poa_id));
-      if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
-        alert('Solo puedes eliminar evidencias de actividades dentro de tu estructura autorizada.');
+      const actividades = obtenerActividadIdsVinculadasEvidencia(ev)
+        .map(id => actividadesCache.find(a => String(a.id) === id));
+      if (actividades.some(actividad => !actividad || !puedeEditarUnidad(actividad.unidad_ins_id))) {
+        alert('Solo puedes eliminar el documento si todas las actividades vinculadas están dentro de tu estructura autorizada.');
         return;
       }
-      if (!confirm(`¿Estás seguro de eliminar el registro "${ev.titulo}"?\n\nEsta acción borrará también el archivo físico adjunto en el Bucket INS y no se puede deshacer.`)) return;
-
-      if (ev.archivo_storage_path) {
-        await sb.storage.from('evidencias-ins').remove([ev.archivo_storage_path]);
-      }
+      if (!confirm(`¿Estás seguro de eliminar el documento compartido "${ev.titulo}"?\n\nSe quitará de todas las actividades vinculadas y se borrará también el archivo adjunto. Esta acción no se puede deshacer.`)) return;
 
       const { error } = await sb.from('evidencias_poa').delete().eq('id', evId);
       if (error) {
         alert('Error al eliminar registro: ' + error.message);
       } else {
+        if (ev.archivo_storage_path) {
+          const { error: storageError } = await sb.storage.from('evidencias-ins').remove([ev.archivo_storage_path]);
+          if (storageError) alert('El registro se eliminó, pero no se pudo borrar el archivo: ' + storageError.message);
+        }
         await loadEvidencias();
         renderTablaActividadesPOA();
       }
     }
 
+    async function desvincularEvidenciaActividad(evId, actividadId) {
+      const evidencia = evidenciasCache.find(item => String(item.id) === String(evId));
+      if (!evidencia) return;
+      const idsVinculados = obtenerActividadIdsVinculadasEvidencia(evidencia);
+      if (idsVinculados.length <= 1 || !idsVinculados.includes(String(actividadId))) return;
+
+      const actividad = actividadesCache.find(item => String(item.id) === String(actividadId));
+      if (!actividad || !puedeEditarUnidad(actividad.unidad_ins_id)) {
+        alert('Solo puedes quitar el vínculo de actividades dentro de tu estructura autorizada.');
+        return;
+      }
+      if (!confirm(`¿Quitar "${evidencia.titulo}" de esta actividad?\n\nEl documento y sus vínculos con las demás actividades se conservarán.`)) return;
+
+      const idsRestantes = idsVinculados.filter(id => id !== String(actividadId));
+      const eraPrincipal = String(evidencia.actividad_poa_id) === String(actividadId);
+      const nuevoPrincipal = evidencia.evidencia_actividades?.find(link =>
+        idsRestantes.includes(String(link.actividad_poa_id))
+      );
+      if (eraPrincipal) {
+        const { error: actualizarError } = await sb.from('evidencias_poa')
+          .update({ actividad_poa_id: idsRestantes[0], snapshot_contexto: nuevoPrincipal?.snapshot_contexto || null })
+          .eq('id', evidencia.id);
+        if (actualizarError && actualizarError.message.includes('snapshot_contexto')) {
+          const retry = await sb.from('evidencias_poa')
+            .update({ actividad_poa_id: idsRestantes[0] })
+            .eq('id', evidencia.id);
+          if (retry.error) return alert('No se pudo conservar el documento compartido: ' + retry.error.message);
+        } else if (actualizarError) {
+          return alert('No se pudo conservar el documento compartido: ' + actualizarError.message);
+        }
+      }
+
+      const { error } = await sb.from('evidencias_poa_actividades')
+        .delete()
+        .eq('evidencia_poa_id', evidencia.id)
+        .eq('actividad_poa_id', actividadId);
+      if (error) {
+        if (eraPrincipal) {
+          await sb.from('evidencias_poa')
+            .update({ actividad_poa_id: actividadId, snapshot_contexto: evidencia.snapshot_contexto || null })
+            .eq('id', evidencia.id);
+        }
+        alert('No se pudo quitar el vínculo de la actividad: ' + error.message);
+        return;
+      }
+
+      await loadEvidencias();
+      renderTablaActividadesPOA();
+      abrirModalBitacoraActividad(actividadId);
+    }
+
     async function loadEvidencias() {
       if (!activeCicloId) return;
-      const { data } = await sb.from('evidencias_poa')
-        .select('*, actividades_poa(id, actividad, unidad_ins_id, responsable_nombre, unidades_ins(nombre, siglas))')
+      const { data, error } = await sb.from('evidencias_poa')
+        .select('*')
         .eq('ciclo_id', activeCicloId)
         .order('created_at', { ascending: false });
 
-      evidenciasCache = data || [];
+      if (error) {
+        console.error('No se pudieron cargar las evidencias y sus actividades vinculadas:', error);
+        alert('Error al cargar evidencias compartidas: ' + error.message + '. Verifica que la migración de evidencias multi-actividad esté aplicada.');
+        return;
+      }
+      try {
+        evidenciasCache = await enriquecerEvidenciasConVinculos(data || []);
+      } catch (vinculosError) {
+        console.error('No se pudieron cargar las evidencias y sus actividades vinculadas:', vinculosError);
+        alert(vinculosError.message);
+        return;
+      }
       renderListaEvidencias();
+      renderTablaActividadesPOA();
     }
 
     function obtenerEvidenciasFiltradas() {
@@ -7146,14 +7443,16 @@
 
       const allowedActIds = new Set(actividadesCache.map(a => a.id));
       return evidenciasCache.filter(ev => {
-        if ((esOperativoReferente() || actividadesCache.length > 0) && !allowedActIds.has(ev.actividad_poa_id)) return false;
+        const actividadIds = obtenerActividadIdsVinculadasEvidencia(ev);
+        if ((esOperativoReferente() || actividadesCache.length > 0)
+          && !actividadIds.some(id => allowedActIds.has(id) || allowedActIds.has(String(id)))) return false;
         if (Number(ev.trimestre) > corteMax) return false;
         if (catFilter === 'SOLO_JUSTIFICACIONES' && ev.categoria === 'evidencia_cumplimiento') return false;
         if (catFilter !== 'ALL' && catFilter !== 'SOLO_JUSTIFICACIONES' && ev.categoria !== catFilter) return false;
 
         if (unitFilter !== 'ALL') {
-          const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
-          if (!actObj || !idsUnidadFiltro.has(String(actObj.unidad_ins_id || ''))) return false;
+          const actObjs = obtenerActividadesEvidencia(ev);
+          if (!actObjs.some(actObj => idsUnidadFiltro.has(String(actObj.unidad_ins_id || '')))) return false;
         }
         return true;
       });
@@ -7178,9 +7477,15 @@
             ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Acción Correctiva / Reprog.</span>`
             : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Evidencia Cumplimiento</span>`;
 
-        const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
-        const unidadNom = actObj?.unidades_ins?.nombre || '';
-        const puedeEditar = Boolean(actObj && puedeEditarUnidad(actObj.unidad_ins_id));
+        const actObjs = obtenerActividadesEvidencia(ev);
+        const puedeEditar = actObjs.length > 0 && actObjs.every(actObj => puedeEditarUnidad(actObj.unidad_ins_id));
+        const actividadesLabel = actObjs.map(actObj =>
+          `${actObj.unidades_ins?.nombre || 'INS'} • ${actObj.actividad || 'Actividad PAO'}`
+        ).join(' · ');
+        const snapshotLabel = actObjs.map(actObj => ({
+          actividad: actObj.actividad || 'Actividad PAO',
+          snapshot: obtenerSnapshotEvidenciaParaActividad(ev, actObj.id)
+        })).filter(item => item.snapshot);
 
         return `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs space-y-1.5">
@@ -7200,8 +7505,9 @@
                 ` : '<span class="text-[10px] text-slate-400 italic">Solo lectura</span>'}
               </div>
             </div>
-            <div class="text-[11px] text-sky-800 font-medium">${unidadNom ? `[${escapeHtml(unidadNom)}] ` : ''}${escapeHtml(actObj?.actividad || '')}</div>
-            ${ev.snapshot_contexto ? `<div class="text-[10px] text-slate-600 bg-white border border-slate-200 px-2 py-1 rounded"><b>Contexto al registrar:</b> ${escapeHtml(ev.snapshot_contexto)}</div>` : ''}
+            <div class="text-[11px] text-sky-800 font-medium">${actObjs.length > 1 ? 'Actividades vinculadas: ' : ''}${escapeHtml(actividadesLabel)}</div>
+            ${actObjs.length > 1 ? `<span class="inline-flex px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold">Documento compartido · ${actObjs.length} actividades</span>` : ''}
+            ${snapshotLabel.map(item => `<div class="text-[10px] text-slate-600 bg-white border border-slate-200 px-2 py-1 rounded"><b>Contexto · ${escapeHtml(item.actividad)}:</b> ${escapeHtml(item.snapshot)}</div>`).join('')}
             ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa tipificada: ${escapeHtml(ev.causa_retraso_tipificada)}</div>` : ''}
             <p class="text-slate-600">${escapeHtml(ev.descripcion_narrativa)}</p>
             <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
@@ -7224,7 +7530,7 @@
       bitacoraActIdActual = actId;
       const act = actividadesCache.find(a => a.id === actId);
       const evs = evidenciasCache
-        .filter(e => e.actividad_poa_id === actId)
+        .filter(e => evidenciaVinculadaAActividad(e, actId))
         .sort((a, b) => Number(a.trimestre) - Number(b.trimestre));
 
       document.getElementById('bitacora-act-titulo').textContent = act ? act.actividad : 'Actividad PAO';
@@ -7234,6 +7540,11 @@
 
       const cont = document.getElementById('bitacora-lista-items');
       cont.innerHTML = evs.map(ev => {
+        const idsVinculados = obtenerActividadIdsVinculadasEvidencia(ev);
+        const puedeGestionar = idsVinculados.every(id => {
+          const actividad = actividadesCache.find(item => String(item.id) === id);
+          return actividad && puedeEditarUnidad(actividad.unidad_ins_id);
+        });
         const badge = ev.categoria === 'justificacion_retraso'
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold text-[10px]">Justificación Retraso</span>`
           : ev.categoria === 'accion_correctiva'
@@ -7249,13 +7560,16 @@
               </div>
               <span class="text-[10px] text-slate-400">${ev.created_at ? new Date(ev.created_at).toLocaleDateString('es-SV') : ''}</span>
             </div>
-            ${ev.snapshot_contexto ? `<div class="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded"><b>Estado al momento del registro:</b> ${escapeHtml(ev.snapshot_contexto)}</div>` : ''}
+            ${obtenerSnapshotEvidenciaParaActividad(ev, actId) ? `<div class="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded"><b>Estado al momento del registro:</b> ${escapeHtml(obtenerSnapshotEvidenciaParaActividad(ev, actId))}</div>` : ''}
             <div class="font-bold text-slate-900">${escapeHtml(ev.titulo)}</div>
+            ${idsVinculados.length > 1 ? `<div class="text-[10px] text-indigo-700 font-semibold">Documento compartido con ${idsVinculados.length} actividades</div>` : ''}
             ${ev.causa_retraso_tipificada ? `<div class="text-[10px] text-rose-700 font-medium">Causa: ${escapeHtml(ev.causa_retraso_tipificada)}</div>` : ''}
             <p class="text-slate-600 leading-relaxed">${escapeHtml(ev.descripcion_narrativa)}</p>
             <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
               ${ev.archivo_storage_path ? `<button onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(ev.archivo_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
               ${crearEnlaceExternoEvidencia(ev.url_externa_drive)}
+              ${puedeGestionar ? `<button type="button" onclick="${escapeHtml(`prepararEdicionEvidencia(${JSON.stringify(ev.id)})`)}" class="text-amber-700 font-semibold hover:underline">Editar documento compartido</button>` : ''}
+              ${puedeGestionar && idsVinculados.length > 1 ? `<button type="button" onclick="${escapeHtml(`desvincularEvidenciaActividad(${JSON.stringify(ev.id)}, ${JSON.stringify(actId)})`)}" class="text-rose-700 font-semibold hover:underline">Quitar de esta actividad</button>` : ''}
             </div>
           </div>
         `;
@@ -7309,8 +7623,10 @@
       const filasHTML = listaEv.length === 0
         ? `<tr><td colspan="6" style="text-align:center;padding:12px;">No existen registros documentales para el período y criterios seleccionados.</td></tr>`
         : listaEv.map((ev, idx) => {
-            const actObj = actividadesCache.find(a => a.id === ev.actividad_poa_id) || ev.actividades_poa;
-            const unidadNom = actObj?.unidades_ins?.nombre || 'INS';
+            const actObjs = obtenerActividadesEvidencia(ev);
+            const actividadesLabel = actObjs.map(actObj =>
+              `${actObj.unidades_ins?.nombre || 'INS'} • ${actObj.actividad || 'Actividad vinculada'}`
+            ).join(' · ');
             const tipoLabel = ev.categoria === 'justificacion_retraso'
               ? 'Justificación de Retraso'
               : ev.categoria === 'accion_correctiva'
@@ -7326,8 +7642,7 @@
                 <td class="idx-cell">${idx + 1}</td>
                 <td class="trim-cell">T${ev.trimestre}</td>
                 <td class="act-cell">
-                  <div class="act-unit">${escapeHtml(unidadNom)}</div>
-                  <div class="act-title">${escapeHtml(actObj?.actividad || 'Actividad vinculada')}</div>
+                  <div class="act-title">${escapeHtml(actividadesLabel || 'Actividad vinculada')}</div>
                 </td>
                 <td class="tipo-cell">
                   <div class="tipo-title">${escapeHtml(tipoLabel)}</div>
@@ -11950,14 +12265,21 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
 
     const desviaciones = (evData || [])
       .filter((ev) => ev?.categoria !== "evidencia_cumplimiento")
-      .map((ev) => ({
-        actividad_id: ev?.actividad_poa_id || ev?.actividades_poa?.id || null,
-        actividad: ev?.actividades_poa?.actividad || ev?.actividad || ev?.actividad_poa_id || "Actividad sin título",
-        trimestre: ev?.trimestre || null,
-        justificacion: ev?.descripcion_narrativa || ev?.justificacion || ev?.observaciones || ev?.motivo || "",
-        causa: ev?.causa_retraso_tipificada || ev?.causa || ev?.tipo_causa || "No especificada",
-        accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "No registrada",
-        evidencia: ev?.titulo || ev?.archivo_nombre || ev?.medio_verificacion || "Registrada en sistema",
+      .flatMap((ev) => obtenerActividadIdsVinculadasEvidencia(ev).map((actividadId) => {
+        const vinculo = (ev.evidencias_poa_actividades || [])
+          .find((item) => String(item.actividad_poa_id) === String(actividadId));
+        const actividad = vinculo?.actividades_poa
+          || actividadesCache.find((item) => String(item.id) === String(actividadId))
+          || ev.actividades_poa;
+        return {
+          actividad_id: actividadId,
+          actividad: actividad?.actividad || ev?.actividad || actividadId || "Actividad sin título",
+          trimestre: ev?.trimestre || null,
+          justificacion: ev?.descripcion_narrativa || ev?.justificacion || ev?.observaciones || ev?.motivo || "",
+          causa: ev?.causa_retraso_tipificada || ev?.causa || ev?.tipo_causa || "No especificada",
+          accionCorrectiva: ev?.accion_correctiva || ev?.medida_ajuste || ev?.reprogramacion || "No registrada",
+          evidencia: ev?.titulo || ev?.archivo_nombre || ev?.medio_verificacion || "Registrada en sistema",
+        };
       }));
 
     const numeroProgramado = (valor) => {
@@ -11998,11 +12320,18 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     );
     const eventosPorActividad = new Map();
     for (const evento of evData || []) {
-      const actividadId = evento?.actividad_poa_id || evento?.actividades_poa?.id;
-      if (!actividadId) continue;
-      const id = String(actividadId);
-      if (!eventosPorActividad.has(id)) eventosPorActividad.set(id, []);
-      eventosPorActividad.get(id).push(evento);
+      const actividadIds = obtenerActividadIdsVinculadasEvidencia(evento);
+      for (const actividadId of actividadIds) {
+        const id = String(actividadId);
+        if (!eventosPorActividad.has(id)) eventosPorActividad.set(id, []);
+        eventosPorActividad.get(id).push({
+          ...evento,
+          actividad_poa_id: actividadId,
+          actividades_poa: (evento.evidencias_poa_actividades || [])
+            .find(vinculo => String(vinculo.actividad_poa_id) === id)?.actividades_poa
+            || evento.actividades_poa
+        });
+      }
     }
 
     const actividadesPlanificadas = (typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
@@ -12674,14 +13003,14 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
 
         const [
           { data: evalData, error: evalError },
-          { data: evData, error: evError }
+          { data: evDataSinVinculos, error: evError }
         ] = await Promise.all([
           sb.from("vw_dashboard_operativo_anual")
             .select("*")
             .eq("ciclo_id", cicloActual)
             .eq("trimestre_corte", trim),
           sb.from("evidencias_poa")
-            .select("*, actividades_poa(actividad)")
+            .select("*")
             .eq("ciclo_id", cicloActual)
             .eq("trimestre", trim)
         ]);
@@ -12689,6 +13018,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           const detalle = [evalError, evError].filter(Boolean).map(error => error.message).join("; ");
           throw new Error(`No se pudieron consultar todas las fuentes del informe: ${detalle}`);
         }
+        const evData = await enriquecerEvidenciasConVinculos(evDataSinVinculos || []);
         const actIds = typeof actividadesCache !== "undefined" ? actividadesCache.map(a => a.id) : [];
         let productosCiclo = [];
         if (actIds.length > 0) {

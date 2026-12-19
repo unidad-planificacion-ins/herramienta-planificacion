@@ -908,7 +908,7 @@
               </div>
             </div>
             <p id="dashboard-tendencia-descripcion"
-              class="mt-1.5 min-w-0 w-full truncate text-[11px] leading-4 text-slate-500"
+              class="mt-1.5 min-w-0 w-full whitespace-normal break-words text-[11px] leading-4 text-slate-500"
               title="Cada punto T1–T4 muestra el porcentaje acumulado de la meta anual planeado (azul) o ejecutado (verde); no es el cumplimiento del trimestre. Inicio = 0%.">
               Cada punto T1–T4 muestra el porcentaje acumulado de la meta anual planeado (azul) o ejecutado (verde); no es el cumplimiento del trimestre. Inicio = 0%.
             </p>
@@ -7589,7 +7589,7 @@
             <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
               ${ev.archivo_storage_path ? `<button onclick="${escapeHtml(`descargarEvidencia(${JSON.stringify(ev.archivo_storage_path)})`)}" class="text-sky-700 font-semibold hover:underline">Descargar Archivo Adjunto</button>` : ''}
               ${crearEnlaceExternoEvidencia(ev.url_externa_drive)}
-              ${puedeGestionar ? `<button type="button" onclick="${escapeHtml(`prepararEdicionEvidencia(${JSON.stringify(ev.id)})`)}" class="text-amber-700 font-semibold hover:underline">Editar documento compartido</button>` : ''}
+              ${puedeGestionar && idsVinculados.length > 1 ? `<button type="button" onclick="${escapeHtml(`prepararEdicionEvidencia(${JSON.stringify(ev.id)})`)}" class="text-amber-700 font-semibold hover:underline">Editar documento compartido</button>` : ''}
               ${puedeGestionar && idsVinculados.length > 1 ? `<button type="button" onclick="${escapeHtml(`desvincularEvidenciaActividad(${JSON.stringify(ev.id)}, ${JSON.stringify(actId)})`)}" class="text-rose-700 font-semibold hover:underline">Quitar de esta actividad</button>` : ''}
             </div>
           </div>

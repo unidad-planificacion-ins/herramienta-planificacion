@@ -646,8 +646,8 @@
         </div>
 
         <!-- Gráficos -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-4 rounded-xl card-shadow border border-slate-200">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div class="lg:col-span-2 bg-white p-4 rounded-xl card-shadow border border-slate-200">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5">
                 <h3 class="text-sm font-bold text-slate-800">Distribución por Semáforo Oficial</h3>
@@ -672,7 +672,7 @@
                 <option value="">Todas las unidades</option>
               </select>
             </div>
-            <div class="h-60 w-full flex items-center justify-center overflow-hidden">
+            <div class="h-72 w-full flex items-center justify-center overflow-hidden">
               <canvas id="chart-semaforo" class="!w-full !h-full block m-auto"></canvas>
             </div>
             <div class="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[10px]">
@@ -683,7 +683,7 @@
               </span>
             </div>
           </div>
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-2 flex flex-col">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-3 flex flex-col">
             <h3 class="text-sm font-bold text-slate-800 mb-3">Cumplimiento Promedio por Unidad Organizativa (%)</h3>
             <div id="chart-unidades-container" class="relative w-full min-h-[260px] flex-1">
               <canvas id="chart-unidades"></canvas>
@@ -967,44 +967,127 @@
       <!-- TAB 2: DASHBOARD ESTRATÉGICO PLURIANUAL                             -->
       <!-- =================================================================== -->
       <section id="tab-dash-estrategico" class="tab-content hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Tablero Estratégico Plurianual (PEI)</h2>
-            <p class="text-xs text-slate-500">Explora el avance simple y ponderado de los ciclos operativos y su distribución entre los ejes, estrategias y líneas de acción del MINSAL.</p>
+            <p class="text-xs text-slate-500">Compara el cumplimiento promedio de las actividades, su evolución por ciclos y su distribución entre los ejes, estrategias y líneas de acción del MINSAL.</p>
           </div>
-          <select id="dash-plan-select" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50"></select>
-        </div>
-
-        <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200">
-          <div class="flex flex-wrap items-end justify-end gap-3">
+          <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)] xl:w-[42rem] xl:max-w-full">
+            <label class="text-[10px] font-semibold text-slate-600">
+              Plan estratégico institucional
+              <select id="dash-plan-select" class="mt-1 block w-full min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50"></select>
+            </label>
             <label class="text-[10px] font-semibold text-slate-600">
               Año de corte
-              <select id="pei-anio-select" class="mt-1 block px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"></select>
+              <select id="pei-anio-select" class="mt-1 block w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"></select>
             </label>
             <label class="text-[10px] font-semibold text-slate-600">
               Período
-              <select id="pei-periodo-select" class="mt-1 block px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
-                <option value="acumulado">Acumulado hasta el año</option>
+              <select id="pei-periodo-select" class="mt-1 block w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <option value="acumulado">Ciclos hasta el año de corte</option>
                 <option value="anual">Solo el año seleccionado</option>
               </select>
             </label>
           </div>
-          <nav id="pei-jerarquia-ruta" aria-label="Nivel estratégico" class="mb-3 flex flex-wrap items-center gap-1 text-[11px]"></nav>
         </div>
+        <nav id="pei-jerarquia-ruta" aria-label="Ruta del nivel estratégico seleccionado" class="-mt-3 flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-[11px] shadow-sm"></nav>
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 h-full">
-            <h3 id="pei-avance-titulo" class="text-sm font-bold text-slate-800">Avance por Eje Estratégico (Simple vs. Ponderado)</h3>
-            <p id="pei-avance-subtitulo" class="mt-1 text-[11px] text-slate-500">Ordenado por avance ponderado, de mayor a menor.</p>
+            <div class="flex items-start justify-between gap-2">
+              <h3 id="pei-avance-titulo" class="text-sm font-bold text-slate-800">Cumplimiento promedio de actividades por eje estratégico</h3>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Cómo interpretar el cumplimiento promedio de actividades" aria-describedby="pei-avance-tooltip"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div id="pei-avance-tooltip" role="tooltip"
+                  class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 sm:w-[30rem] max-w-[calc(100vw_-_2rem)] p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p><strong class="text-sky-300">Qué muestra:</strong> compara el cumplimiento promedio de las actividades vinculadas a cada eje, estrategia o línea de acción. El filtro define si se observa solo el año seleccionado o las actividades de los ciclos hasta ese corte.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Cómo se calcula:</strong> para cada actividad se suman los valores programados y ejecutados de T1 a T4; se divide ejecución entre programación y el porcentaje individual se limita entre 0% y 100%. Las actividades sin programación anual positiva no entran en los promedios. El <strong>cumplimiento promedio simple</strong> promedia esos porcentajes dando el mismo peso a cada actividad. El <strong>cumplimiento ponderado</strong> promedia los mismos porcentajes según la ponderación gerencial de cada actividad.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Lectura gerencial:</strong> el simple resume el cumplimiento operativo promedio; el ponderado muestra cómo marcha el trabajo al dar mayor influencia a las prioridades estratégicas. Si el ponderado es menor que el simple, las actividades de mayor prioridad tienden a mostrar más rezago; si es mayor, tienden a avanzar mejor. No es el porcentaje de aporte al PEI del MINSAL ni una medida directa de impacto o presupuesto.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Ejemplo:</strong> un eje tiene actividades al 100%, 80% y 50%. Su cumplimiento promedio simple es 76.7%. Si la actividad al 50% tiene peso 2 y las otras peso 1, el cumplimiento ponderado baja a 70%: esto alerta al gerente de que una actividad prioritaria está rezagada, aunque el promedio simple parezca mejor. Los ciclos incluidos hasta un año vuelven a promediar todas las actividades de esos ciclos; no suman los porcentajes anuales.</p>
+                </div>
+              </div>
+            </div>
+            <p id="pei-avance-subtitulo" class="mt-1 text-[11px] text-slate-500">Promedio simple (igual peso por actividad) y promedio ponderado (según prioridad gerencial).</p>
             <div id="pei-chart-container" class="mt-3 min-h-[20rem] w-full">
               <canvas id="chart-ejes-pei"></canvas>
             </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 h-full">
-            <h3 id="pei-tendencia-titulo" class="text-sm font-bold text-slate-800">Tendencia acumulada por año</h3>
-            <p class="mt-1 text-[11px] text-slate-500">Muestra cómo evoluciona el avance simple y ponderado al incorporar cada ciclo anual hasta el año de corte.</p>
+            <div class="flex items-start justify-between gap-2">
+              <h3 id="pei-tendencia-titulo" class="text-sm font-bold text-slate-800">Evolución del cumplimiento promedio por ciclos</h3>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Cómo interpretar la evolución del cumplimiento promedio" aria-describedby="pei-tendencia-tooltip"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div id="pei-tendencia-tooltip" role="tooltip"
+                  class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 sm:w-[30rem] max-w-[calc(100vw_-_2rem)] p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p><strong class="text-indigo-300">Qué muestra:</strong> cada punto recalcula el promedio del cumplimiento simple y ponderado usando las actividades de los ciclos hasta ese año. Esta gráfica siempre incluye los ciclos hasta el año de corte, incluso si en el selector de período se elige “Solo el año seleccionado”.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Cómo se calcula:</strong> cada actividad aporta la ejecución anual acumulada (T1–T4) dividida entre su programación anual acumulada; el resultado individual se limita a 0%–100%. Luego se calcula el promedio simple y el promedio ponderado por ponderación gerencial, con la misma lógica del gráfico de avance. Las actividades sin programación anual positiva se excluyen del promedio. El número del tooltip cuenta todas las actividades del período, incluidas las que no tienen programación; por eso puede diferir del denominador efectivo.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Por qué puede bajar:</strong> al incorporar un ciclo nuevo entran actividades adicionales. Las que ya tienen programación pero aún no registran ejecución aportan 0% y pueden reducir el promedio acumulado. La caída no implica necesariamente que las actividades de años anteriores hayan retrocedido; también puede deberse a que creció el conjunto evaluado.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Ejemplo gerencial:</strong> si 93 actividades promedian 81.23% y se agregan 53 actividades con 0%, el promedio simple de 146 sería aproximadamente 51.74% (81.23 × 93 ÷ 146). Es una ilustración: confirme que las actividades nuevas tienen programación y que los conteos coinciden con las actividades que entran al promedio. Para decidir acciones, compare además el filtro anual, revise las actividades prioritarias con bajo cumplimiento ponderado y verifique si las nuevas tareas aún no debían ejecutarse.</p>
+                </div>
+              </div>
+            </div>
+            <p class="mt-1 text-[11px] text-slate-500">Cada punto representa el conjunto de actividades de los ciclos incluidos hasta ese año; el promedio puede bajar al incorporar nuevas actividades.</p>
             <div id="pei-tendencia-container" class="mt-3 min-h-[20rem] w-full">
               <canvas id="chart-ejes-pei-tendencia"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 h-full">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 id="pei-distribucion-titulo" class="text-sm font-bold text-slate-800">Distribución del cumplimiento ponderado</h3>
+                <p class="mt-1 text-[11px] text-slate-500">Participación de cada elemento en el cumplimiento ponderado del nivel estratégico seleccionado.</p>
+              </div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Cómo interpretar la distribución del cumplimiento ponderado" aria-describedby="pei-distribucion-tooltip"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div id="pei-distribucion-tooltip" role="tooltip"
+                  class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 sm:w-[30rem] max-w-[calc(100vw_-_2rem)] p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p><strong class="text-sky-300">Qué muestra:</strong> cómo se distribuyen entre los ejes, estrategias o líneas seleccionados los puntos de cumplimiento ponderado. Las porciones suman 100% del cumplimiento positivo registrado en las actividades con programación y vínculo estratégico.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Cómo se calcula:</strong> para cada actividad se obtiene su cumplimiento anual, limitado a 0%–100%, y se multiplica por su ponderación gerencial. Se suman esos puntos por elemento y se divide cada suma entre el total de puntos del nivel mostrado. El porcentaje al centro de la dona es el promedio ponderado del conjunto, no la suma de las porciones.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Lectura gerencial:</strong> una porción mayor significa que ese elemento concentra una proporción mayor del cumplimiento ponderado registrado; no significa que tenga mayor porcentaje de cumplimiento propio, presupuesto, esfuerzo o impacto. Para valorar su rendimiento individual, compárela con la gráfica de cumplimiento promedio.</p>
+                  <p class="mt-2"><strong class="text-sky-300">Ejemplo:</strong> si el conjunto tiene 100 puntos de ponderación y 90 puntos de cumplimiento ponderado, el índice del conjunto es 90%. Si tres ejes aportan 45, 30 y 15 puntos de cumplimiento, la dona muestra 50%, 33.3% y 16.7%. Revise el índice central junto con las porciones: una porción grande puede deberse a que el eje tiene más actividades o más peso, no necesariamente a un mejor cumplimiento.</p>
+                </div>
+              </div>
+            </div>
+            <div id="pei-distribucion-container" class="mt-2 min-h-[20rem] w-full grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] gap-3 items-center">
+              <div id="pei-distribucion-grafica" class="relative min-h-[16rem] h-full">
+                <canvas id="chart-pei-distribucion"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="pei-distribucion-total" class="text-2xl font-bold tracking-tight text-slate-800">N/D</span>
+                  <span class="text-center text-[9px] font-semibold uppercase tracking-wide text-slate-500">Cumplimiento ponderado<br>del conjunto</span>
+                </div>
+                <div id="pei-distribucion-vacia" class="hidden absolute inset-0 items-center justify-center rounded-lg bg-slate-50 text-center text-xs text-slate-500 p-4">No hay cumplimiento registrado para distribuir en este período y nivel.</div>
+              </div>
+              <div id="pei-distribucion-leyenda" class="max-h-[20rem] overflow-y-auto space-y-2 text-[11px]"></div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 h-full">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 id="pei-prioridad-titulo" class="text-sm font-bold text-slate-800">Mapa de prioridad gerencial</h3>
+                <p class="mt-1 text-[11px] text-slate-500">Cruza cumplimiento ponderado, participación en el peso estratégico y cantidad de actividades.</p>
+              </div>
+              <div class="relative group inline-flex items-center shrink-0">
+                <button type="button" aria-label="Cómo interpretar el mapa de prioridad gerencial" aria-describedby="pei-prioridad-tooltip"
+                  class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
+                <div id="pei-prioridad-tooltip" role="tooltip"
+                  class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 sm:w-[30rem] max-w-[calc(100vw_-_2rem)] p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
+                  <p><strong class="text-indigo-300">Qué muestra:</strong> cada burbuja representa un eje, estrategia o línea del nivel seleccionado. La posición horizontal es su cumplimiento promedio ponderado; la vertical es su proporción del peso gerencial del nivel. El tamaño representa la cantidad de actividades registradas.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Lectura gerencial:</strong> elementos más altos tienen más peso relativo en el portafolio seleccionado. Una burbuja alta y a la izquierda combina alta prioridad relativa con bajo cumplimiento, por lo que merece revisión; una alta y a la derecha combina alta prioridad y buen cumplimiento, y sus prácticas podrían sostenerse o replicarse.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Ejemplo:</strong> un eje que representa 30% del peso del portafolio y tiene 55% de cumplimiento ponderado aparece alto y a la izquierda: revise sus actividades prioritarias y causas de brecha. Otro con 10% del peso y 95% de cumplimiento aparece bajo y a la derecha: cumple bien, aunque su participación relativa es menor.</p>
+                  <p class="mt-2"><strong class="text-indigo-300">Precaución:</strong> la ponderación refleja la prioridad asignada en el sistema, no presupuesto, esfuerzo ni impacto real. Si todas las actividades tienen peso 1, la participación representa principalmente la proporción de actividades. Use el filtro anual o por ciclos y explore los elementos para localizar acciones; las burbujas no definen por sí solas umbrales de alerta.</p>
+                </div>
+              </div>
+            </div>
+            <div id="pei-prioridad-container" class="relative mt-3 min-h-[20rem] w-full">
+              <canvas id="chart-pei-prioridad"></canvas>
+              <div id="pei-prioridad-vacia" class="hidden absolute inset-0 items-center justify-center rounded-lg bg-slate-50 text-center text-xs text-slate-500 p-4">No hay actividades estratégicas para mostrar en este nivel.</div>
             </div>
           </div>
         </div>
@@ -1012,22 +1095,22 @@
         <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
           <div class="px-5 py-3 border-b border-slate-200">
             <div id="pei-tabla-titulo" class="font-bold text-sm text-slate-800">Desglose por Eje Estratégico</div>
-            <p class="mt-1 text-[10px] text-slate-500">La participación ponderada indica qué proporción del peso estratégico total del período corresponde a cada elemento; no es un porcentaje de cumplimiento.</p>
+            <p class="mt-1 text-[10px] text-slate-500">Filas ordenadas de mayor a menor por cantidad de actividades. La participación del peso estratégico indica qué proporción del peso total asignado a las actividades del período corresponde a cada elemento; no es un porcentaje de cumplimiento.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
                 <tr>
                   <th id="pei-columna-elemento" class="px-4 py-3">Eje</th>
-                  <th class="px-4 py-3 text-center">Actividades</th>
+                  <th aria-sort="descending" class="px-4 py-3 text-center">Actividades</th>
                   <th class="px-4 py-3 text-center">Finalizadas</th>
-                  <th class="px-4 py-3 text-right">Avance Simple</th>
-                  <th class="px-4 py-3 text-right">Avance Ponderado</th>
-                  <th class="px-4 py-3 text-right">Participación ponderada</th>
+                  <th class="px-4 py-3 text-right">Cumplimiento promedio simple</th>
+                  <th class="px-4 py-3 text-right">Cumplimiento ponderado</th>
+                  <th class="px-4 py-3 text-right">Participación del peso estratégico</th>
                 </tr>
               </thead>
               <tbody id="tabla-ejes-plurianual" class="divide-y divide-slate-100">
-                <tr><td colspan="6" class="p-4 text-center text-slate-400">Selecciona un plan para consultar sus aportes.</td></tr>
+                <tr><td colspan="6" class="p-4 text-center text-slate-400">Selecciona un plan para consultar el cumplimiento de sus actividades estratégicas.</td></tr>
               </tbody>
             </table>
           </div>
@@ -5162,7 +5245,7 @@
             borderRadius: 8,
             spacing: 2,
             hoverOffset: 6,
-            radius: '90%'
+            radius: '100%'
           }]
         },
         plugins: [pluginCentroSemaforo],
@@ -5440,6 +5523,47 @@
         })).filter(item => item.actividades.length > 0);
     }
 
+    function obtenerMetricasActividadDashboardPei(actividad) {
+      const metaAnual = [1, 2, 3, 4].reduce((sum, trimestre) =>
+        sum + (Number(actividad[`prog_t${trimestre}`]) || 0), 0);
+      const ejecucionAnual = [1, 2, 3, 4].reduce((sum, trimestre) =>
+        sum + (Number(actividad[`real_t${trimestre}`]) || 0), 0);
+      return {
+        peso: Math.max(0, Number(actividad.ponderacion) || 1),
+        metaAnual,
+        ejecucionAnual,
+        avance: metaAnual > 0
+          ? Math.max(0, Math.min(100, ejecucionAnual / metaAnual * 100))
+          : null
+      };
+    }
+
+    function calcularResumenCumplimientoPonderadoDashboardPei(actividades) {
+      let puntosPonderados = 0;
+      let ponderacionEvaluable = 0;
+      let ponderacionTotal = 0;
+      let actividadesEvaluables = 0;
+
+      actividades.forEach(actividad => {
+        const metrica = obtenerMetricasActividadDashboardPei(actividad);
+        ponderacionTotal += metrica.peso;
+        if (metrica.avance === null) return;
+        puntosPonderados += metrica.avance * metrica.peso;
+        ponderacionEvaluable += metrica.peso;
+        actividadesEvaluables++;
+      });
+
+      return {
+        puntosPonderados,
+        ponderacionEvaluable,
+        ponderacionTotal,
+        actividadesEvaluables,
+        cumplimientoPonderado: ponderacionEvaluable > 0
+          ? puntosPonderados / ponderacionEvaluable
+          : 0
+      };
+    }
+
     function calcularMetricasDashboardPei(actividades, pesoTotalPortafolio) {
       let totalPonderaciones = 0;
       let finalizadas = 0;
@@ -5449,20 +5573,15 @@
       let actividadesConMeta = 0;
 
       actividades.forEach(actividad => {
-        const peso = Math.max(0, Number(actividad.ponderacion) || 1);
-        totalPonderaciones += peso;
-        const metaAnual = [1, 2, 3, 4].reduce((sum, trimestre) =>
-          sum + (Number(actividad[`prog_t${trimestre}`]) || 0), 0);
-        const ejecucionAnual = [1, 2, 3, 4].reduce((sum, trimestre) =>
-          sum + (Number(actividad[`real_t${trimestre}`]) || 0), 0);
-        if (metaAnual <= 0) return;
+        const metrica = obtenerMetricasActividadDashboardPei(actividad);
+        totalPonderaciones += metrica.peso;
+        if (metrica.avance === null) return;
 
-        const avance = Math.max(0, Math.min(100, ejecucionAnual / metaAnual * 100));
         actividadesConMeta++;
-        avanceSimpleSuma += avance;
-        avancePonderadoSuma += avance * peso;
-        ponderacionesConMeta += peso;
-        if (ejecucionAnual / metaAnual * 100 >= Number(limitesSemaforo.limite_finalizada || 99.95)) {
+        avanceSimpleSuma += metrica.avance;
+        avancePonderadoSuma += metrica.avance * metrica.peso;
+        ponderacionesConMeta += metrica.peso;
+        if (metrica.ejecucionAnual / metrica.metaAnual * 100 >= Number(limitesSemaforo.limite_finalizada || 99.95)) {
           finalizadas++;
         }
       });
@@ -5503,23 +5622,24 @@
     function renderRutaDashboardPei(mapas) {
       const ruta = document.getElementById('pei-jerarquia-ruta');
       if (!ruta) return;
-      const raiz = '<button type="button" data-pei-ruta="raiz" class="font-semibold text-sky-700 hover:underline">Ejes estratégicos</button>';
+      const raiz = '<button type="button" data-pei-ruta="raiz" class="rounded-md px-2 py-1 font-semibold text-slate-600 hover:bg-white hover:text-indigo-700">Ejes estratégicos</button>';
       if (!dashboardPeiEjeId) {
-        ruta.innerHTML = `<span class="text-slate-500">${raiz}</span>`;
+        ruta.innerHTML = `<span aria-current="page" class="inline-flex rounded-md border border-indigo-200 bg-indigo-100 px-2 py-1 font-bold text-indigo-900">${raiz}</span>`;
         return;
       }
       const eje = mapas.ejes.get(String(dashboardPeiEjeId));
       const ejeTexto = eje ? `Eje ${eje.numero_orden}. ${eje.nombre}` : 'Eje';
-      const ejeRuta = `<button type="button" data-pei-ruta="eje" class="font-semibold text-sky-700 hover:underline">${escapeHtml(ejeTexto)}</button>`;
+      const separador = '<span aria-hidden="true" class="px-0.5 text-indigo-300">›</span>';
+      const ejeRuta = `<button type="button" data-pei-ruta="eje" class="rounded-md px-2 py-1 font-semibold text-slate-600 hover:bg-white hover:text-indigo-700">${escapeHtml(ejeTexto)}</button>`;
       if (!dashboardPeiEstrategiaId) {
-        ruta.innerHTML = `${raiz}<span class="text-slate-400">/</span><span class="text-slate-600">${ejeRuta}</span>`;
+        ruta.innerHTML = `${raiz}${separador}<span aria-current="page" class="inline-flex max-w-full rounded-md border border-indigo-200 bg-indigo-100 px-2 py-1 font-bold text-indigo-900" title="Eje estratégico seleccionado">${escapeHtml(ejeTexto)}</span>`;
         return;
       }
       const estrategia = mapas.estrategias.get(String(dashboardPeiEstrategiaId));
       const estrategiaTexto = estrategia
         ? `Estrategia ${estrategia.numero_orden}. ${estrategia.nombre}`
         : 'Estrategia';
-      ruta.innerHTML = `${raiz}<span class="text-slate-400">/</span>${ejeRuta}<span class="text-slate-400">/</span><span class="text-slate-600">${escapeHtml(estrategiaTexto)}</span>`;
+      ruta.innerHTML = `${raiz}${separador}${ejeRuta}${separador}<span aria-current="page" class="inline-flex max-w-full rounded-md border border-indigo-200 bg-indigo-100 px-2 py-1 font-bold text-indigo-900" title="Estrategia seleccionada">${escapeHtml(estrategiaTexto)}</span>`;
     }
 
     function obtenerActividadesEnNivelDashboardPei(actividades, mapas) {
@@ -5557,7 +5677,7 @@
           ? ejesList.find(item => String(item.id) === String(dashboardPeiEjeId))?.nombre
           : 'todos los ejes';
       const titulo = document.getElementById('pei-tendencia-titulo');
-      if (titulo) titulo.textContent = `Tendencia acumulada por año · ${contexto || 'nivel estratégico'}`;
+      if (titulo) titulo.textContent = `Cumplimiento promedio por ciclos · ${contexto || 'nivel estratégico'}`;
 
       if (charts.ejesTendencia) charts.ejesTendencia.destroy();
       charts.ejesTendencia = new Chart(canvas, {
@@ -5566,7 +5686,7 @@
           labels: series.map(item => String(item.anio)),
           datasets: [
             {
-              label: 'Avance simple acumulado (%)',
+              label: 'Cumplimiento promedio simple (%)',
               data: series.map(item => item.metricas.avanceSimple),
               borderColor: '#0284c7',
               backgroundColor: 'rgba(2, 132, 199, 0.12)',
@@ -5574,7 +5694,7 @@
               fill: false
             },
             {
-              label: 'Avance ponderado acumulado (%)',
+              label: 'Cumplimiento promedio ponderado (%)',
               data: series.map(item => item.metricas.avancePonderado),
               borderColor: '#4f46e5',
               backgroundColor: 'rgba(79, 70, 229, 0.12)',
@@ -5596,7 +5716,7 @@
           plugins: {
             tooltip: {
               callbacks: {
-                title: elementos => `Acumulado hasta ${elementos[0]?.label || ''}`,
+                title: elementos => `Ciclos incluidos hasta ${elementos[0]?.label || ''}`,
                 footer: elementos => {
                   const serie = series[elementos[0]?.dataIndex];
                   return serie ? `${serie.metricas.actividades} actividades en el período` : '';
@@ -5618,8 +5738,10 @@
       const actividadesConEje = actividadesPeriodo.filter(actividad =>
         resolverEjeActividadPei(actividad, mapas).eje
       );
+      const actividadesDelNivel = obtenerActividadesEnNivelDashboardPei(actividadesPeriodo, mapas);
       const pesoTotalPortafolio = actividadesConEje.reduce((sum, actividad) =>
         sum + Math.max(0, Number(actividad.ponderacion) || 1), 0);
+      const resumenNivel = calcularResumenCumplimientoPonderadoDashboardPei(actividadesDelNivel);
       const nodos = crearNodosDashboardPei(actividadesPeriodo, mapas)
         .map(nodo => {
           let metricas = calcularMetricasDashboardPei(nodo.actividades, pesoTotalPortafolio);
@@ -5633,24 +5755,47 @@
           || b.metricas.avanceSimple - a.metricas.avanceSimple
           || a.nombre.localeCompare(b.nombre, 'es')
         );
+      const resumenesNodos = nodos.map(nodo => ({
+        nodo,
+        metricasCumplimiento: calcularResumenCumplimientoPonderadoDashboardPei(nodo.actividades),
+        ponderacionTotal: nodo.actividades.reduce((sum, actividad) =>
+          sum + (obtenerMetricasActividadDashboardPei(actividad).peso), 0)
+      }));
+      const nodosTabla = nodos.slice().sort((a, b) =>
+        b.metricas.actividades - a.metricas.actividades
+        || a.nombre.localeCompare(b.nombre, 'es')
+      );
 
-      const nivel = dashboardPeiEstrategiaId ? 'Líneas de acción' : dashboardPeiEjeId ? 'Estrategias' : 'Ejes estratégicos';
-      const modoTexto = periodo === 'anual' ? `Año ${anioCorte}` : `Acumulado hasta ${anioCorte}`;
+      const nivel = dashboardPeiEstrategiaId ? 'líneas de acción' : dashboardPeiEjeId ? 'estrategias' : 'ejes estratégicos';
+      const modoTexto = periodo === 'anual' ? `Año ${anioCorte}` : `Ciclos incluidos hasta ${anioCorte}`;
       const titulo = document.getElementById('pei-avance-titulo');
       const subtitulo = document.getElementById('pei-avance-subtitulo');
       const tablaTitulo = document.getElementById('pei-tabla-titulo');
       const columnaElemento = document.getElementById('pei-columna-elemento');
-      if (titulo) titulo.textContent = `Avance por ${nivel} (Simple vs. Ponderado)`;
-      if (subtitulo) subtitulo.textContent = `${modoTexto} · Ordenado por avance ponderado, de mayor a menor. Haz clic en una barra o elemento para explorar su desglose.`;
+      const tituloDistribucion = document.getElementById('pei-distribucion-titulo');
+      const tituloPrioridad = document.getElementById('pei-prioridad-titulo');
+      const etiquetaCumplimientoTotal = document.getElementById('pei-distribucion-total');
+      const nivelEnSingular = dashboardPeiEstrategiaId
+        ? 'línea de acción'
+        : dashboardPeiEjeId ? 'estrategia' : 'eje estratégico';
+      if (titulo) titulo.textContent = `Cumplimiento promedio de actividades por ${nivelEnSingular}`;
+      if (subtitulo) subtitulo.textContent = `${modoTexto} · Simple: igual peso por actividad. Ponderado: según prioridad gerencial. Ordenado por cumplimiento ponderado. Haz clic para explorar.`;
       if (tablaTitulo) tablaTitulo.textContent = `Desglose: ${nivel}`;
+      if (tituloDistribucion) tituloDistribucion.textContent = `Distribución del cumplimiento ponderado · ${nivel}`;
+      if (tituloPrioridad) tituloPrioridad.textContent = `Mapa de prioridad gerencial · ${nivel}`;
       if (columnaElemento) columnaElemento.textContent = dashboardPeiEstrategiaId
         ? 'Línea de acción'
         : dashboardPeiEjeId ? 'Estrategia' : 'Eje estratégico';
+      if (etiquetaCumplimientoTotal) {
+        etiquetaCumplimientoTotal.textContent = resumenNivel.actividadesEvaluables
+          ? `${resumenNivel.cumplimientoPonderado.toFixed(1)}%`
+          : 'N/D';
+      }
       renderRutaDashboardPei(mapas);
 
       if (tabla) {
-        tabla.innerHTML = nodos.length
-          ? nodos.map(nodo => `
+        tabla.innerHTML = nodosTabla.length
+          ? nodosTabla.map(nodo => `
             <tr class="hover:bg-slate-50">
               <td class="px-4 py-2.5 font-medium text-slate-800">
                 ${nodo.tieneHijos
@@ -5669,19 +5814,23 @@
 
       const contenedorGrafica = document.getElementById('pei-chart-container');
       const contenedorTendencia = document.getElementById('pei-tendencia-container');
+      const contenedorDistribucion = document.getElementById('pei-distribucion-container');
+      const contenedorPrioridad = document.getElementById('pei-prioridad-container');
       const canvas = document.getElementById('chart-ejes-pei');
       if (!window.Chart || !canvas) return;
       const alturaGraficas = Math.max(320, Math.min(560, nodos.length * 38));
       if (contenedorGrafica) contenedorGrafica.style.height = `${alturaGraficas}px`;
       if (contenedorTendencia) contenedorTendencia.style.height = `${alturaGraficas}px`;
+      if (contenedorDistribucion) contenedorDistribucion.style.height = `${alturaGraficas}px`;
+      if (contenedorPrioridad) contenedorPrioridad.style.height = `${alturaGraficas}px`;
       if (charts.ejes) charts.ejes.destroy();
       charts.ejes = new Chart(canvas, {
         type: 'bar',
         data: {
           labels: nodos.map(nodo => nodo.etiqueta),
           datasets: [
-            { label: 'Avance simple (%)', data: nodos.map(nodo => nodo.metricas.avanceSimple), backgroundColor: '#0284c7', borderRadius: 4 },
-            { label: 'Avance ponderado (%)', data: nodos.map(nodo => nodo.metricas.avancePonderado), backgroundColor: '#4f46e5', borderRadius: 4 }
+            { label: 'Cumplimiento promedio simple (%)', data: nodos.map(nodo => nodo.metricas.avanceSimple), backgroundColor: '#0284c7', borderRadius: 4 },
+            { label: 'Cumplimiento ponderado por prioridad (%)', data: nodos.map(nodo => nodo.metricas.avancePonderado), backgroundColor: '#4f46e5', borderRadius: 4 }
           ]
         },
         options: {
@@ -5713,6 +5862,159 @@
           }
         }
       });
+
+      const distribucionCanvas = document.getElementById('chart-pei-distribucion');
+      const distribucionVacia = document.getElementById('pei-distribucion-vacia');
+      const distribucionLeyenda = document.getElementById('pei-distribucion-leyenda');
+      const coloresDistribucion = [
+        '#0284c7', '#4f46e5', '#059669', '#f59e0b', '#e11d48',
+        '#0891b2', '#7c3aed', '#84cc16', '#ea580c', '#64748b'
+      ];
+      const resumenesDistribucion = resumenesNodos.slice().sort((a, b) =>
+        b.metricasCumplimiento.puntosPonderados - a.metricasCumplimiento.puntosPonderados
+        || a.nodo.nombre.localeCompare(b.nodo.nombre, 'es')
+      );
+      const puntosPonderadosTotales = resumenesDistribucion.reduce((sum, item) =>
+        sum + item.metricasCumplimiento.puntosPonderados, 0);
+      const hayDistribucion = puntosPonderadosTotales > 0;
+      if (charts.ejesDistribucion) charts.ejesDistribucion.destroy();
+      charts.ejesDistribucion = null;
+      if (distribucionCanvas) distribucionCanvas.classList.toggle('hidden', !hayDistribucion);
+      if (distribucionVacia) {
+        distribucionVacia.classList.toggle('hidden', hayDistribucion);
+        distribucionVacia.classList.toggle('flex', !hayDistribucion);
+      }
+      if (distribucionLeyenda) {
+        distribucionLeyenda.innerHTML = hayDistribucion
+          ? resumenesDistribucion.map((item, indice) => {
+            const participacion = item.metricasCumplimiento.puntosPonderados / puntosPonderadosTotales * 100;
+            const color = coloresDistribucion[indice % coloresDistribucion.length];
+            return `<div class="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 hover:bg-slate-50">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background-color:${color}"></span>
+              <span class="max-w-[65%] min-w-0 shrink truncate text-slate-700" title="${escapeHtml(item.nodo.nombre)}">${escapeHtml(item.nodo.nombre)}</span>
+              <span aria-hidden="true" class="flex-1" style="min-width:8px;border-bottom:1px dotted #cbd5e1"></span>
+              <strong class="shrink-0 tabular-nums text-slate-800">${participacion.toFixed(1)}%</strong>
+            </div>`;
+          }).join('')
+          : '<span class="text-slate-400">Sin distribución disponible.</span>';
+      }
+      if (hayDistribucion && distribucionCanvas) {
+        charts.ejesDistribucion = new Chart(distribucionCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: resumenesDistribucion.map(item => item.nodo.etiqueta),
+            datasets: [{
+              data: resumenesDistribucion.map(item => item.metricasCumplimiento.puntosPonderados),
+              backgroundColor: resumenesDistribucion.map((_, indice) => coloresDistribucion[indice % coloresDistribucion.length]),
+              borderColor: '#ffffff',
+              borderWidth: 3,
+              borderRadius: 4,
+              spacing: 2,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            rotation: -90,
+            onClick: (event, elementosActivos) => {
+              const indice = elementosActivos[0]?.index;
+              const nodo = Number.isInteger(indice) ? resumenesDistribucion[indice]?.nodo : null;
+              if (nodo?.tieneHijos) explorarNivelDashboardPei(nodo.nivel, nodo.id);
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: elementos => resumenesDistribucion[elementos[0]?.dataIndex]?.nodo.nombre || '',
+                  label: contexto => {
+                    const item = resumenesDistribucion[contexto.dataIndex];
+                    if (!item || puntosPonderadosTotales <= 0) return '';
+                    const participacion = item.metricasCumplimiento.puntosPonderados / puntosPonderadosTotales * 100;
+                    return [
+                      `Participación del cumplimiento: ${participacion.toFixed(1)}%`,
+                      `Puntos de cumplimiento ponderado: ${item.metricasCumplimiento.puntosPonderados.toFixed(1)}`
+                    ];
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const prioridadCanvas = document.getElementById('chart-pei-prioridad');
+      const prioridadVacia = document.getElementById('pei-prioridad-vacia');
+      const hayPrioridades = resumenesNodos.length > 0;
+      if (charts.ejesPrioridad) charts.ejesPrioridad.destroy();
+      charts.ejesPrioridad = null;
+      if (prioridadCanvas) prioridadCanvas.classList.toggle('hidden', !hayPrioridades);
+      if (prioridadVacia) {
+        prioridadVacia.classList.toggle('hidden', hayPrioridades);
+        prioridadVacia.classList.toggle('flex', !hayPrioridades);
+      }
+      if (hayPrioridades && prioridadCanvas) {
+        charts.ejesPrioridad = new Chart(prioridadCanvas, {
+          type: 'bubble',
+          data: {
+            datasets: [{
+              label: 'Elemento estratégico',
+              data: resumenesNodos.map(item => ({
+                x: item.nodo.metricas.avancePonderado,
+                y: resumenNivel.ponderacionTotal > 0
+                  ? item.ponderacionTotal / resumenNivel.ponderacionTotal * 100
+                  : 0,
+                r: Math.max(6, Math.min(20, 4 + Math.sqrt(item.nodo.metricas.actividades) * 2))
+              })),
+              backgroundColor: 'rgba(79, 70, 229, 0.58)',
+              borderColor: '#4338ca',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (event, elementosActivos) => {
+              const indice = elementosActivos[0]?.index;
+              const nodo = Number.isInteger(indice) ? nodos[indice] : null;
+              if (nodo?.tieneHijos) explorarNivelDashboardPei(nodo.nivel, nodo.id);
+            },
+            scales: {
+              x: {
+                min: 0,
+                max: 100,
+                title: { display: true, text: 'Cumplimiento ponderado (%)' },
+                ticks: { callback: valor => `${valor}%` }
+              },
+              y: {
+                min: 0,
+                max: 100,
+                title: { display: true, text: 'Participación del peso (%)' },
+                ticks: { callback: valor => `${valor}%` }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: elementos => nodos[elementos[0]?.dataIndex]?.nombre || '',
+                  label: contexto => {
+                    const item = resumenesNodos[contexto.dataIndex];
+                    return item
+                      ? [
+                        `Cumplimiento ponderado: ${Number(contexto.parsed.x || 0).toFixed(1)}%`,
+                        `Participación del peso: ${Number(contexto.parsed.y || 0).toFixed(1)}%`,
+                        `Actividades: ${item.nodo.metricas.actividades}`
+                      ]
+                      : '';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
       renderTendenciaDashboardPei(anioCorte, mapas);
     }
 

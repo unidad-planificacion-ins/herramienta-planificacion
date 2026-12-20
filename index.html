@@ -1836,8 +1836,8 @@
               <p class="text-xs text-slate-500">Explora actividades y entregables registrados con filtros, agrupamientos y exportación del detalle seleccionado.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="resetFiltrosCubo()" class="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpiar Filtros
+              <button type="button" onclick="resetFiltrosCubo()" title="Restablece filtros, corte, formato y agrupación; conserva las columnas elegidas." class="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restablecer Consulta
               </button>
               <button type="button" onclick="exportarCuboExcel()" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar Consulta (.xlsx)
@@ -1855,7 +1855,7 @@
               <label class="block text-[10px] font-bold uppercase tracking-wider text-sky-900 mb-1">
                 <i data-lucide="layers" class="w-3 h-3 inline mr-0.5"></i> Agrupar / Cruzar por...
               </label>
-              <select id="cubo-agrupar-por" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white font-bold text-sky-950">
+              <select id="cubo-agrupar-por" aria-describedby="cubo-agrupar-ayuda" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white font-bold text-sky-950 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
                 <option value="unidad">Unidad Organizativa INS</option>
                 <option value="eje">Eje Estratégico PEI</option>
                 <option value="estrategia">Estrategia PEI</option>
@@ -1863,15 +1863,17 @@
                 <option value="responsable">Persona Responsable (Col U)</option>
                 <option value="estado">Estado de Cumplimiento / Semáforo</option>
               </select>
+              <p id="cubo-agrupar-ayuda" class="mt-1 text-[10px] leading-tight text-sky-800">Se aplica al resumen; se conserva al cambiar de formato.</p>
             </div>
 
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Formato del reporte</label>
-              <select id="cubo-vista" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
+              <select id="cubo-vista" aria-describedby="cubo-vista-ayuda" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
                 <option value="resumen">Resumen agrupado</option>
                 <option value="actividades">Detalle de actividades</option>
                 <option value="productos">Detalle de productos registrados</option>
               </select>
+              <p id="cubo-vista-ayuda" class="mt-1 text-[10px] leading-tight text-slate-500">Una fila por grupo. El gráfico compara la métrica seleccionada.</p>
             </div>
 
             <!-- Corte Trimestral -->
@@ -1941,6 +1943,8 @@
               </select>
             </div>
           </div>
+
+          <div id="cubo-contexto-consulta" role="status" aria-live="polite" class="text-[11px] leading-relaxed text-sky-950 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2"></div>
 
           <div class="bg-white p-3 rounded-xl border border-slate-200">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -12128,9 +12132,35 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const panelTabla = document.getElementById('cubo-panel-tabla');
       const gridResultados = document.getElementById('cubo-grid-resultados');
       const encabezado = document.getElementById('cubo-tabla-head');
+      const selectorAgrupar = document.getElementById('cubo-agrupar-por');
+      const agrupamientoNoAplica = vista !== 'resumen';
+      selectorAgrupar.disabled = agrupamientoNoAplica;
+      selectorAgrupar.setAttribute('aria-disabled', String(agrupamientoNoAplica));
+      agrupamiento.classList.toggle('bg-sky-50/90', !agrupamientoNoAplica);
+      agrupamiento.classList.toggle('bg-slate-100', agrupamientoNoAplica);
+      agrupamiento.classList.toggle('border-sky-200', !agrupamientoNoAplica);
+      agrupamiento.classList.toggle('border-slate-300', agrupamientoNoAplica);
+      document.getElementById('cubo-agrupar-ayuda').textContent = agrupamientoNoAplica
+        ? 'Solo se aplica al resumen. Tu agrupación se conserva y volverá a usarse al regresar a esa vista.'
+        : 'Define cómo se consolidan las filas del resumen; los detalles muestran registros individuales.';
+      const ayudasVista = {
+        resumen: 'Una fila por grupo. El gráfico compara la métrica seleccionada.',
+        actividades: 'Una fila por actividad. Los filtros siguen aplicándose; la agrupación queda guardada para el resumen.',
+        productos: 'Una fila por producto hijo registrado. No se infieren productos desde el texto de la actividad.'
+      };
+      document.getElementById('cubo-vista-ayuda').textContent = ayudasVista[vista] || ayudasVista.resumen;
+
+      const textoOpcion = id => document.getElementById(id).selectedOptions[0]?.textContent.trim() || 'Todos';
+      const etiquetaPoi = [...document.getElementById('cubo-filtro-poi').options]
+        .find(opcion => opcion.value === fPoi)?.textContent.trim() || 'Todas las actividades';
+      const filtroActual = (nombre, id) => `${nombre}: ${textoOpcion(id)}`;
+      const agrupamientoSeleccionado = selectorAgrupar.selectedOptions[0]?.textContent.trim() || 'Unidad Organizativa INS';
+      document.getElementById('cubo-contexto-consulta').textContent =
+        `Vista: ${textoOpcion('cubo-vista')} · Agrupación: ${agrupamientoSeleccionado}${agrupamientoNoAplica ? ' (guardada; solo se aplica al resumen)' : ''} · Corte: ${textoOpcion('cubo-corte')} · ` +
+        `Filtros: ${filtroActual('Unidad', 'cubo-filtro-unidad')} · POI: ${etiquetaPoi} · ${filtroActual('Eje PEI', 'cubo-filtro-eje')} · ` +
+        `${filtroActual('Estrategia', 'cubo-filtro-estrategia')} · ${filtroActual('Línea', 'cubo-filtro-linea')} · ${filtroActual('Estado', 'cubo-filtro-estado')}`;
       document.getElementById('cubo-tabla-titulo').textContent = definicionVista.titulo;
       document.getElementById('cubo-grupos-count').textContent = `${definicionVista.filas.length} ${definicionVista.unidadConteo}`;
-      agrupamiento.classList.toggle('hidden', vista !== 'resumen');
       panelGrafico.classList.toggle('hidden', vista !== 'resumen');
       panelTabla.classList.toggle('lg:col-span-7', vista === 'resumen');
       gridResultados.classList.toggle('lg:grid-cols-12', vista === 'resumen');

@@ -972,7 +972,7 @@
             <h2 class="text-lg font-bold text-slate-800">Tablero Estratégico Plurianual (PEI)</h2>
             <p class="text-xs text-slate-500">Compara el cumplimiento promedio de las actividades, su evolución por ciclos y su distribución entre los ejes, estrategias y líneas de acción del MINSAL.</p>
           </div>
-          <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)] xl:w-[42rem] xl:max-w-full">
+          <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)] xl:w-[52rem] xl:max-w-full xl:grid-cols-[minmax(20rem,1.4fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)]">
             <label class="text-[10px] font-semibold text-slate-600">
               Plan estratégico institucional
               <select id="dash-plan-select" class="mt-1 block w-full min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50"></select>
@@ -1040,7 +1040,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 id="pei-distribucion-titulo" class="text-sm font-bold text-slate-800">Distribución del cumplimiento ponderado</h3>
-                <p class="mt-1 text-[11px] text-slate-500">Participación de cada elemento en el cumplimiento ponderado del nivel estratégico seleccionado.</p>
+                <p class="mt-1 text-[11px] text-slate-500">Porcentaje de los puntos de cumplimiento ponderado que aporta cada elemento; no equivale a la participación de su peso estratégico en la tabla.</p>
               </div>
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Cómo interpretar la distribución del cumplimiento ponderado" aria-describedby="pei-distribucion-tooltip"
@@ -1095,7 +1095,7 @@
         <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden">
           <div class="px-5 py-3 border-b border-slate-200">
             <div id="pei-tabla-titulo" class="font-bold text-sm text-slate-800">Desglose por Eje Estratégico</div>
-            <p class="mt-1 text-[10px] text-slate-500">Filas ordenadas de mayor a menor por cantidad de actividades. La participación del peso estratégico indica qué proporción del peso total asignado a las actividades del período corresponde a cada elemento; no es un porcentaje de cumplimiento.</p>
+            <p class="mt-1 text-[10px] text-slate-500">Filas ordenadas de mayor a menor por cantidad de actividades. La participación del peso estratégico es la proporción del peso asignado al elemento respecto al total del período; no es su cumplimiento ni la porción de puntos de cumplimiento ponderado que muestra la dona.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
@@ -5780,8 +5780,8 @@
         : dashboardPeiEjeId ? 'estrategia' : 'eje estratégico';
       if (titulo) titulo.textContent = `Cumplimiento promedio de actividades por ${nivelEnSingular}`;
       if (subtitulo) subtitulo.textContent = `${modoTexto} · Simple: igual peso por actividad. Ponderado: según prioridad gerencial. Ordenado por cumplimiento ponderado. Haz clic para explorar.`;
-      if (tablaTitulo) tablaTitulo.textContent = `Desglose: ${nivel}`;
-      if (tituloDistribucion) tituloDistribucion.textContent = `Distribución del cumplimiento ponderado · ${nivel}`;
+      if (tablaTitulo) tablaTitulo.textContent = `Desglose: ${nivel} · ${modoTexto}`;
+      if (tituloDistribucion) tituloDistribucion.textContent = `Distribución del cumplimiento ponderado · ${nivel} · ${modoTexto}`;
       if (tituloPrioridad) tituloPrioridad.textContent = `Mapa de prioridad gerencial · ${nivel}`;
       if (columnaElemento) columnaElemento.textContent = dashboardPeiEstrategiaId
         ? 'Línea de acción'

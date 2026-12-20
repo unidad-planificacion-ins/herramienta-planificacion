@@ -1828,12 +1828,12 @@
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold text-slate-800">Cubo Analítico y Consultas Dinámicas PAO</h2>
+                <h2 class="text-lg font-bold text-slate-800">Consultas y reportes PAO</h2>
                 <span id="cubo-badge-minsal" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
                   Vista Auditada MINSAL (Solo Actividades POI)
                 </span>
               </div>
-              <p class="text-xs text-slate-500">Cruza dimensiones estratégicas, operativas y de productos INS en tiempo real con métricas simples y ponderadas.</p>
+              <p class="text-xs text-slate-500">Explora actividades y entregables registrados con filtros, agrupamientos y exportación del detalle seleccionado.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="resetFiltrosCubo()" class="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1">
@@ -1851,7 +1851,7 @@
           <!-- Constructor de Cruce y Filtros Multicriterio -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
             <!-- Dimensión de Agrupación Principal -->
-            <div class="sm:col-span-2 lg:col-span-1 bg-sky-50/90 p-2.5 rounded-lg border border-sky-200">
+            <div id="cubo-agrupar-wrap" class="sm:col-span-2 lg:col-span-1 bg-sky-50/90 p-2.5 rounded-lg border border-sky-200">
               <label class="block text-[10px] font-bold uppercase tracking-wider text-sky-900 mb-1">
                 <i data-lucide="layers" class="w-3 h-3 inline mr-0.5"></i> Agrupar / Cruzar por...
               </label>
@@ -1862,6 +1862,15 @@
                 <option value="tipo_producto">Tipo de Producto INS</option>
                 <option value="responsable">Persona Responsable (Col U)</option>
                 <option value="estado">Estado de Cumplimiento / Semáforo</option>
+              </select>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Formato del reporte</label>
+              <select id="cubo-vista" onchange="ejecutarCuboAnalitico()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
+                <option value="resumen">Resumen agrupado</option>
+                <option value="actividades">Detalle de actividades</option>
+                <option value="productos">Detalle de productos registrados</option>
               </select>
             </div>
 
@@ -1933,67 +1942,80 @@
             </div>
           </div>
 
-          <!-- KPIs Resumen del Cubo Filtrado -->
+          <div class="bg-white p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Columnas del reporte</h3>
+                <p class="text-[11px] text-slate-500">Selecciona los campos que aparecerán en la tabla y en la exportación.</p>
+              </div>
+              <button type="button" onclick="restablecerColumnasCubo()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                Restablecer columnas
+              </button>
+            </div>
+            <div id="cubo-campos-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-2 text-xs"></div>
+          </div>
+
+          <!-- Indicadores descriptivos del conjunto filtrado -->
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div class="text-[10px] font-bold uppercase text-slate-500">Actividades Filtradas</div>
               <div id="cubo-kpi-acts" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
-              <div id="cubo-kpi-prods" class="text-[11px] text-slate-500">0 productos hijos</div>
+              <div class="text-[11px] text-slate-500">Registros de actividad</div>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] font-bold uppercase text-slate-500">Meta Prog. al Corte</div>
-              <div id="cubo-kpi-prog" class="text-2xl font-bold text-slate-800 mt-0.5">0.0</div>
-              <div class="text-[11px] text-slate-500">Suma unidades / %</div>
+              <div class="text-[10px] font-bold uppercase text-slate-500">Productos registrados</div>
+              <div id="cubo-kpi-prods" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+              <div class="text-[11px] text-slate-500">Entregables hijos; no inferidos del texto</div>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] font-bold uppercase text-slate-500">Ejecución Realizada</div>
-              <div id="cubo-kpi-real" class="text-2xl font-bold text-emerald-700 mt-0.5">0.0</div>
-              <div class="text-[11px] text-slate-500">Acumulado al corte</div>
+              <div class="text-[10px] font-bold uppercase text-slate-500">Con avance registrado</div>
+              <div id="cubo-kpi-avance" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+              <div id="cubo-kpi-avance-detalle" class="text-[11px] text-slate-500">Actividades con dato al corte</div>
             </div>
             <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
               <div class="text-[10px] font-bold uppercase text-sky-800">Cumplimiento Simple</div>
               <div id="cubo-kpi-simple" class="text-2xl font-bold text-sky-700 mt-0.5">0.0%</div>
               <div id="cubo-kpi-simple-detalle" class="text-[11px] text-sky-600">Promedio por actividad, acotado al 100%</div>
             </div>
-            <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 col-span-2 sm:col-span-1">
+            <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
               <div class="text-[10px] font-bold uppercase text-indigo-800">Cumplimiento Ponderado</div>
               <div id="cubo-kpi-ponderado" class="text-2xl font-bold text-indigo-700 mt-0.5">0.0%</div>
               <div class="text-[11px] text-indigo-600">Según peso gerencial</div>
             </div>
           </div>
           <p role="status" class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            Advertencia: las sumas de programación y ejecución pueden combinar porcentajes de actividades con cantidades de productos; no las interpretes como totales institucionales comparables.
+            Las metas y ejecuciones se muestran por registro en los detalles: las actividades pueden mezclar unidades o porcentajes. Solo se cuentan como productos los entregables hijos registrados; no se deducen cantidades de la descripción.
           </p>
         </div>
 
         <!-- Tabla Dinámica + Gráfico Comparativo -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden lg:col-span-7 flex flex-col">
+        <div id="cubo-grid-resultados" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div id="cubo-panel-tabla" class="bg-white rounded-xl card-shadow border border-slate-200 overflow-hidden lg:col-span-7 flex flex-col">
             <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 id="cubo-tabla-titulo" class="text-xs font-bold uppercase tracking-wider text-slate-700">Resultados Agrupados por Unidad Organizativa</h3>
-              <span id="cubo-grupos-count" class="text-[11px] font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-full">0 grupos</span>
+              <h3 id="cubo-tabla-titulo" class="text-xs font-bold uppercase tracking-wider text-slate-700">Resultados agrupados</h3>
+              <span id="cubo-grupos-count" class="text-[11px] font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-full">0 registros</span>
             </div>
             <div class="overflow-x-auto scrollbar-thin flex-1">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-800 text-white uppercase text-[10px]">
-                  <tr>
-                    <th id="cubo-th-dimension" class="px-3 py-2.5">Dimensión Agrupada</th>
-                    <th class="px-2.5 py-2.5 text-center">Act.</th>
-                    <th class="px-2.5 py-2.5 text-center">Prod.</th>
-                    <th class="px-2.5 py-2.5 text-right">Meta Prog.</th>
-                    <th class="px-2.5 py-2.5 text-right">Ejec. Real</th>
-                    <th class="px-2.5 py-2.5 text-right">% Simple</th>
-                    <th class="px-2.5 py-2.5 text-right">% Pond.</th>
-                  </tr>
+                  <tr id="cubo-tabla-head"></tr>
                 </thead>
                 <tbody id="cubo-tabla-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
 
-          <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-5 flex flex-col">
-            <h3 class="text-sm font-bold text-slate-800 mb-1">Comparativo Gráfico por Dimensión</h3>
-            <p class="text-[11px] text-slate-500 mb-3">Porcentaje de cumplimiento simple vs. ponderado al corte seleccionado.</p>
+          <div id="cubo-panel-grafico" class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-5 flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+              <h3 class="text-sm font-bold text-slate-800">Distribución por dimensión</h3>
+              <select id="cubo-metrica-grafico" onchange="ejecutarCuboAnalitico()" aria-label="Métrica del gráfico" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <option value="actividades">Actividades</option>
+                <option value="productos">Productos registrados</option>
+                <option value="pctSimple">Cumplimiento simple</option>
+                <option value="pctPonderado">Cumplimiento ponderado</option>
+              </select>
+            </div>
+            <p id="cubo-grafico-ayuda" class="text-[11px] text-slate-500 mb-3">Cantidad de actividades por grupo.</p>
             <div class="flex-1 min-h-[300px]">
               <canvas id="chart-cubo-dinamico"></canvas>
             </div>
@@ -2838,6 +2860,8 @@
     let actividadesCache = [];
     let productosCicloCache = [];
     let cuboResultadosCache = [];
+    let cuboExportCache = { headers: [], rows: [], percentageColumns: [] };
+    let cuboColumnasSeleccionadas = { resumen: null, actividades: null, productos: null };
     let evidenciasCache = [];
     let dashDataCache = [];
     let dashboardPeiActividadRows = [];
@@ -5942,7 +5966,7 @@
             }
           }
         });
-      }
+      } 
 
       const prioridadCanvas = document.getElementById('chart-pei-prioridad');
       const prioridadVacia = document.getElementById('pei-prioridad-vacia');
@@ -11740,6 +11764,8 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
     function resetFiltrosCubo() {
       document.getElementById('cubo-agrupar-por').value = 'unidad';
+      document.getElementById('cubo-vista').value = 'resumen';
+      document.getElementById('cubo-metrica-grafico').value = 'actividades';
       document.getElementById('cubo-corte').value = '4';
       document.getElementById('cubo-filtro-unidad').value = 'ALL';
       if (!esAuditorMinsal()) {
@@ -11787,11 +11813,56 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       };
     }
 
+    function evaluarProductoAlCorteCubo(producto, corte) {
+      let programado = 0;
+      let ejecutado = 0;
+      let tieneEjecucion = false;
+      for (let trimestre = 1; trimestre <= corte; trimestre++) {
+        programado += Number(producto['prog_num_t' + trimestre] || 0);
+        const real = producto['real_num_t' + trimestre];
+        if (real !== null && real !== undefined && real !== '') {
+          ejecutado += Number(real);
+          tieneEjecucion = true;
+        }
+      }
+
+      const cumplimiento = programado > 0 && tieneEjecucion
+        ? Math.min(100, (ejecutado / programado) * 100)
+        : (ejecutado > 0 ? 100 : null);
+      return { programado, ejecutado, tieneEjecucion, cumplimiento };
+    }
+
+    function actualizarColumnasCubo() {
+      const campos = [...document.querySelectorAll('#cubo-campos-list input[type="checkbox"]')];
+      if (!campos.some(campo => campo.checked)) {
+        const ultimoCampo = campos.find(campo => campo === document.activeElement);
+        if (ultimoCampo) ultimoCampo.checked = true;
+        return;
+      }
+      ejecutarCuboAnalitico();
+    }
+
+    function restablecerColumnasCubo() {
+      document.querySelectorAll('#cubo-campos-list input[type="checkbox"]')
+        .forEach(campo => { campo.checked = true; });
+      ejecutarCuboAnalitico();
+    }
+
     function ejecutarCuboAnalitico() {
       const tbody = document.getElementById('cubo-tabla-body');
       if (!tbody) return;
 
+      const selectorCampos = document.getElementById('cubo-campos-list');
+      const vistaCamposAnterior = selectorCampos.dataset.vista;
+      if (vistaCamposAnterior) {
+        const columnasAnteriores = [...selectorCampos.querySelectorAll('input[type="checkbox"]')]
+          .filter(campo => campo.checked)
+          .map(campo => Number(campo.value));
+        if (columnasAnteriores.length) cuboColumnasSeleccionadas[vistaCamposAnterior] = columnasAnteriores;
+      }
+
       const agruparPor = document.getElementById('cubo-agrupar-por').value;
+      const vista = document.getElementById('cubo-vista').value;
       const corte = parseInt(document.getElementById('cubo-corte').value) || 4;
       const fUnidad = document.getElementById('cubo-filtro-unidad').value;
       const fPoi = esAuditorMinsal() ? 'SI' : document.getElementById('cubo-filtro-poi').value;
@@ -11825,49 +11896,49 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       });
 
       const gruposMap = new Map();
-      const registrarEnGrupo = (clave, etiqueta, orden, a, ev, prodsCount, progItem, realItem) => {
+      const registrarEnGrupo = (clave, etiqueta, orden, a, ev, prodsCount) => {
         if (!gruposMap.has(clave)) {
           gruposMap.set(clave, {
             clave,
             etiqueta,
             orden,
             actIds: new Set(),
+            actIdsConAvance: new Set(),
             prodsCount: 0,
-            progSuma: 0,
-            realSuma: 0,
-            pctsSimple: [],
-            sumaPondPct: 0,
-            sumaPesos: 0
+            pctsPorActividad: new Map()
           });
         }
         const g = gruposMap.get(clave);
         g.actIds.add(a.id);
+        if (ev.tieneAlgunReal) g.actIdsConAvance.add(a.id);
         g.prodsCount += prodsCount;
-        g.progSuma += progItem;
-        g.realSuma += realItem;
 
         if (ev.pctAcotado !== null) {
-          const peso = Number(a.ponderacion || 1);
-          g.pctsSimple.push(ev.pctAcotado);
-          g.sumaPondPct += ev.pctAcotado * peso;
-          g.sumaPesos += peso;
+          const progresoActividad = g.pctsPorActividad.get(a.id) || {
+            suma: 0,
+            cantidad: 0,
+            peso: Number(a.ponderacion || 1)
+          };
+          progresoActividad.suma += ev.pctAcotado;
+          progresoActividad.cantidad++;
+          g.pctsPorActividad.set(a.id, progresoActividad);
         }
       };
 
       let totalProdsGlobal = 0;
-      let totalProgGlobal = 0;
-      let totalRealGlobal = 0;
+      let actividadesConAvance = 0;
       let pctsGlobal = [];
       let pondPctGlobal = 0;
       let pesosGlobal = 0;
+      const detalleActividades = [];
+      const detalleProductos = [];
 
       filtradas.forEach(a => {
         const ev = evaluarActividadAlCorteCubo(a, corte);
         const prodsHijos = productosCicloCache.filter(p => p.actividad_poa_id === a.id);
 
         totalProdsGlobal += prodsHijos.length;
-        totalProgGlobal += ev.progCorte;
-        totalRealGlobal += ev.realCorte;
+        if (ev.tieneAlgunReal) actividadesConAvance++;
         if (ev.pctAcotado !== null) {
           const peso = Number(a.ponderacion || 1);
           pctsGlobal.push(ev.pctAcotado);
@@ -11875,63 +11946,101 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
           pesosGlobal += peso;
         }
 
+        const linea = a.pei_lineas_accion;
+        const estrategia = linea?.pei_estrategias;
+        const eje = estrategia?.pei_ejes;
+        const tipoProductoId = obtenerTipoProductoActividad(a, localTpMap);
+        const tipoProducto = tiposProductoList.find(t => String(t.id) === String(tipoProductoId));
+        detalleActividades.push([
+          a.actividad || '',
+          a.unidades_ins?.nombre || 'Sin unidad asignada',
+          tipoProducto?.nombre || 'Sin tipo catalogado',
+          tipoProducto?.unidad_medida_default || 'No especificada',
+          a.pasa_poi ? 'Sí' : 'No',
+          eje ? `Eje ${eje.numero_orden}. ${eje.nombre}` : 'Sin eje asignado',
+          estrategia?.nombre || 'Sin estrategia',
+          linea?.nombre || 'Sin línea de acción',
+          a.responsable_nombre || 'Sin responsable',
+          ev.estado,
+          prodsHijos.length,
+          ev.progCorte,
+          ev.realCorte,
+          ev.pctAcotado
+        ]);
+
+        prodsHijos.forEach(producto => {
+          const avance = evaluarProductoAlCorteCubo(producto, corte);
+          const tipo = producto.catalogo_tipos_producto
+            || tiposProductoList.find(t => String(t.id) === String(producto.tipo_producto_id));
+          detalleProductos.push([
+            producto.nombre_producto || '',
+            tipo?.nombre || 'Sin tipo catalogado',
+            producto.unidad_medida || tipo?.unidad_medida_default || 'No especificada',
+            a.actividad || '',
+            a.unidades_ins?.nombre || 'Sin unidad asignada',
+            avance.programado,
+            avance.ejecutado,
+            avance.cumplimiento,
+            avance.tieneEjecucion ? 'Sí' : 'No'
+          ]);
+        });
+
         if (agruparPor === 'unidad') {
           const nom = a.unidades_ins?.nombre || 'Sin Unidad Asignada';
-          registrarEnGrupo(a.unidad_ins_id || nom, nom, nom, a, ev, prodsHijos.length, ev.progCorte, ev.realCorte);
+          registrarEnGrupo(a.unidad_ins_id || nom, nom, nom, a, ev, prodsHijos.length);
         } else if (agruparPor === 'eje') {
           const eje = a.pei_lineas_accion?.pei_estrategias?.pei_ejes;
           const label = eje ? `Eje ${eje.numero_orden}. ${eje.nombre}` : 'Sin Eje Asignado';
           const ord = eje ? Number(eje.numero_orden) : 999;
-          registrarEnGrupo(String(ord), label, ord, a, ev, prodsHijos.length, ev.progCorte, ev.realCorte);
+          registrarEnGrupo(String(ord), label, ord, a, ev, prodsHijos.length);
         } else if (agruparPor === 'estrategia') {
           const est = a.pei_lineas_accion?.pei_estrategias;
           const label = est ? `${est.numero_orden ? est.numero_orden + '. ' : ''}${est.nombre}` : 'Sin Estrategia';
-          registrarEnGrupo(label, label, label, a, ev, prodsHijos.length, ev.progCorte, ev.realCorte);
+          registrarEnGrupo(label, label, label, a, ev, prodsHijos.length);
         } else if (agruparPor === 'responsable') {
           const resp = (a.responsable_nombre || 'Sin Responsable').trim();
-          registrarEnGrupo(resp.toLowerCase(), resp, resp, a, ev, prodsHijos.length, ev.progCorte, ev.realCorte);
+          registrarEnGrupo(resp.toLowerCase(), resp, resp, a, ev, prodsHijos.length);
         } else if (agruparPor === 'estado') {
-          registrarEnGrupo(ev.estado, ev.estado, ev.estado, a, ev, prodsHijos.length, ev.progCorte, ev.realCorte);
+          registrarEnGrupo(ev.estado, ev.estado, ev.estado, a, ev, prodsHijos.length);
         } else if (agruparPor === 'tipo_producto') {
-          if (a.consolida_desde_productos && prodsHijos.length > 0) {
-            prodsHijos.forEach(p => {
-              const tp = p.catalogo_tipos_producto || tiposProductoList.find(t => t.id === p.tipo_producto_id);
-              const tpNom = tp ? tp.nombre : 'Producto Específico INS';
-              let pProg = 0, pReal = 0, pTieneAlgunReal = false;
-              for (let t = 1; t <= corte; t++) {
-                pProg += Number(p['prog_num_t' + t] || 0);
-                const pRealRaw = p['real_num_t' + t];
-                if (pRealRaw !== null && pRealRaw !== undefined && pRealRaw !== '') {
-                  pReal += Number(pRealRaw);
-                  pTieneAlgunReal = true;
-                }
-              }
-              const pPct = pProg > 0 && pTieneAlgunReal
-                ? Math.min(100, (pReal / pProg) * 100)
-                : (pReal > 0 ? 100 : null);
-              registrarEnGrupo(tpNom, tpNom, tpNom, a, { pctAcotado: pPct }, 1, pProg, pReal);
-            });
+          if (a.consolida_desde_productos) {
+            if (prodsHijos.length > 0) {
+              prodsHijos.forEach(p => {
+                const tp = p.catalogo_tipos_producto || tiposProductoList.find(t => t.id === p.tipo_producto_id);
+                const tpNom = tp ? tp.nombre : 'Producto Específico INS';
+                const avance = evaluarProductoAlCorteCubo(p, corte);
+                registrarEnGrupo(tpNom, tpNom, tpNom, a, { pctAcotado: avance.cumplimiento, tieneAlgunReal: avance.tieneEjecucion }, 1);
+              });
+            } else {
+              registrarEnGrupo('sin-productos', 'Sin productos hijos registrados', 'Sin productos hijos registrados', a, { pctAcotado: null }, 0);
+            }
           } else {
             const tpId = obtenerTipoProductoActividad(a, localTpMap);
             const tp = tpId ? tiposProductoList.find(t => t.id === tpId) : null;
-            const tpNom = tp ? tp.nombre : 'Actividad Directa (Sin tipo producto catalogado)';
-            registrarEnGrupo(tpNom, tpNom, tpNom, a, ev, 0, ev.progCorte, ev.realCorte);
+            const tpNom = `Actividad directa • ${tp ? tp.nombre : 'Sin tipo producto catalogado'}`;
+            registrarEnGrupo(tpNom, tpNom, tpNom, a, ev, 0);
           }
         }
       });
 
       const filasCubo = [...gruposMap.values()].map(g => {
-        const simple = g.pctsSimple.length ? (g.pctsSimple.reduce((x, y) => x + y, 0) / g.pctsSimple.length) : 0;
-        const pond = g.sumaPesos > 0 ? (g.sumaPondPct / g.sumaPesos) : 0;
+        const porcentajesPorActividad = [...g.pctsPorActividad.values()]
+          .map(item => ({ porcentaje: item.suma / item.cantidad, peso: item.peso }));
+        const simple = porcentajesPorActividad.length
+          ? porcentajesPorActividad.reduce((suma, item) => suma + item.porcentaje, 0) / porcentajesPorActividad.length
+          : 0;
+        const sumaPesos = porcentajesPorActividad.reduce((suma, item) => suma + item.peso, 0);
+        const pond = sumaPesos > 0
+          ? porcentajesPorActividad.reduce((suma, item) => suma + item.porcentaje * item.peso, 0) / sumaPesos
+          : 0;
         return {
           dimension: g.etiqueta,
           orden: g.orden,
           actividades: g.actIds.size,
+          actividadesConAvance: g.actIdsConAvance.size,
           productos: g.prodsCount,
-          progSuma: g.progSuma,
-          realSuma: g.realSuma,
-          pctSimple: g.pctsSimple.length ? Number(simple.toFixed(1)) : null,
-          pctPonderado: g.sumaPesos > 0 ? Number(pond.toFixed(1)) : null
+          pctSimple: porcentajesPorActividad.length ? Number(simple.toFixed(1)) : null,
+          pctPonderado: sumaPesos > 0 ? Number(pond.toFixed(1)) : null
         };
       }).sort((a, b) => {
         if (typeof a.orden === 'number' && typeof b.orden === 'number') return a.orden - b.orden;
@@ -11944,9 +12053,9 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       const avgPondGlobal = pesosGlobal > 0 ? (pondPctGlobal / pesosGlobal) : null;
 
       document.getElementById('cubo-kpi-acts').textContent = filtradas.length;
-      document.getElementById('cubo-kpi-prods').textContent = `${totalProdsGlobal} productos hijos`;
-      document.getElementById('cubo-kpi-prog').textContent = totalProgGlobal.toFixed(1);
-      document.getElementById('cubo-kpi-real').textContent = totalRealGlobal.toFixed(1);
+      document.getElementById('cubo-kpi-prods').textContent = totalProdsGlobal;
+      document.getElementById('cubo-kpi-avance').textContent = actividadesConAvance;
+      document.getElementById('cubo-kpi-avance-detalle').textContent = `de ${filtradas.length} actividades al corte`;
       document.getElementById('cubo-kpi-simple').textContent = avgSimpleGlobal === null ? 'N/D' : `${avgSimpleGlobal.toFixed(1)}%`;
       document.getElementById('cubo-kpi-simple-detalle').textContent =
         `Promedio por actividad con dato: ${pctsGlobal.length} de ${filtradas.length}; acotado al 100%`;
@@ -11960,27 +12069,96 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
         responsable: 'Persona Responsable',
         estado: 'Estado / Semáforo'
       };
-      document.getElementById('cubo-tabla-titulo').textContent = `Resultados Agrupados por ${titulosDim[agruparPor]}`;
-      document.getElementById('cubo-th-dimension').textContent = titulosDim[agruparPor];
-      document.getElementById('cubo-grupos-count').textContent = `${filasCubo.length} grupo(s)`;
+      const definicionesVista = {
+        resumen: {
+          titulo: `Resumen agrupado por ${titulosDim[agruparPor]}`,
+          unidadConteo: 'grupo(s)',
+          encabezados: ['Dimensión agrupada', 'Actividades', 'Productos registrados', 'Con avance', 'Cumplimiento simple', 'Cumplimiento ponderado'],
+          filas: filasCubo.map(r => [r.dimension, r.actividades, r.productos, r.actividadesConAvance, r.pctSimple, r.pctPonderado]),
+          filasVisibles: filasCubo.map(r => [r.dimension, r.actividades, r.productos, r.actividadesConAvance, r.pctSimple === null ? 'N/D' : `${r.pctSimple.toFixed(1)}%`, r.pctPonderado === null ? 'N/D' : `${r.pctPonderado.toFixed(1)}%`]),
+          columnasPorcentaje: [4, 5]
+        },
+        actividades: {
+          titulo: 'Detalle de actividades',
+          unidadConteo: 'actividad(es)',
+          encabezados: ['Actividad', 'Unidad organizativa', 'Tipo de producto', 'Unidad catalogada', 'Pasa a POI', 'Eje PEI', 'Estrategia PEI', 'Línea de acción PEI', 'Responsable', 'Estado al corte', 'Productos registrados', 'Programado al corte*', 'Ejecutado al corte*', 'Cumplimiento'],
+          filas: detalleActividades,
+          filasVisibles: detalleActividades.map(r => [...r.slice(0, 11), Number(r[11]).toFixed(1), Number(r[12]).toFixed(1), r[13] === null ? 'N/D' : `${r[13].toFixed(1)}%`]),
+          columnasPorcentaje: [13]
+        },
+        productos: {
+          titulo: 'Detalle de productos registrados',
+          unidadConteo: 'producto(s)',
+          encabezados: ['Producto registrado', 'Tipo de producto', 'Unidad de medida', 'Actividad asociada', 'Unidad organizativa', 'Programado al corte', 'Ejecutado al corte', 'Cumplimiento', 'Avance registrado'],
+          filas: detalleProductos,
+          filasVisibles: detalleProductos.map(r => [...r.slice(0, 5), Number(r[5]).toFixed(1), Number(r[6]).toFixed(1), r[7] === null ? 'N/D' : `${r[7].toFixed(1)}%`, r[8]]),
+          columnasPorcentaje: [7]
+        }
+      };
+      const definicionVista = definicionesVista[vista] || definicionesVista.resumen;
+      const indicesTodasLasColumnas = definicionVista.encabezados.map((_, index) => index);
+      let indicesColumnas = Array.isArray(cuboColumnasSeleccionadas[vista])
+        ? indicesTodasLasColumnas.filter(index => cuboColumnasSeleccionadas[vista].includes(index))
+        : indicesTodasLasColumnas;
+      if (!indicesColumnas.length) indicesColumnas = indicesTodasLasColumnas;
 
-      if (filasCubo.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No existen actividades que cumplan con la combinación de filtros seleccionada.</td></tr>`;
+      selectorCampos.dataset.vista = vista;
+      selectorCampos.innerHTML = definicionVista.encabezados.map((titulo, index) => `
+        <label class="inline-flex items-start gap-1.5 text-slate-700">
+          <input type="checkbox" value="${index}" ${indicesColumnas.includes(index) ? 'checked' : ''} onchange="actualizarColumnasCubo()" class="mt-0.5 rounded border-slate-300 text-sky-700 focus:ring-sky-500">
+          <span>${escapeHtml(titulo)}</span>
+        </label>
+      `).join('');
+
+      const encabezadosVisibles = indicesColumnas.map(index => definicionVista.encabezados[index]);
+      const filasVisibles = definicionVista.filas.map(fila => indicesColumnas.map(index => fila[index]));
+      const filasMostradas = definicionVista.filasVisibles.map(fila => indicesColumnas.map(index => fila[index]));
+      const columnasPorcentajeVisibles = indicesColumnas.reduce((indices, index, posicion) => {
+        if (definicionVista.columnasPorcentaje.includes(index)) indices.push(posicion);
+        return indices;
+      }, []);
+      cuboExportCache = {
+        headers: encabezadosVisibles,
+        rows: filasVisibles,
+        percentageColumns: columnasPorcentajeVisibles
+      };
+
+      const agrupamiento = document.getElementById('cubo-agrupar-wrap');
+      const panelGrafico = document.getElementById('cubo-panel-grafico');
+      const panelTabla = document.getElementById('cubo-panel-tabla');
+      const gridResultados = document.getElementById('cubo-grid-resultados');
+      const encabezado = document.getElementById('cubo-tabla-head');
+      document.getElementById('cubo-tabla-titulo').textContent = definicionVista.titulo;
+      document.getElementById('cubo-grupos-count').textContent = `${definicionVista.filas.length} ${definicionVista.unidadConteo}`;
+      agrupamiento.classList.toggle('hidden', vista !== 'resumen');
+      panelGrafico.classList.toggle('hidden', vista !== 'resumen');
+      panelTabla.classList.toggle('lg:col-span-7', vista === 'resumen');
+      gridResultados.classList.toggle('lg:grid-cols-12', vista === 'resumen');
+      gridResultados.classList.toggle('lg:grid-cols-1', vista !== 'resumen');
+      encabezado.innerHTML = encabezadosVisibles.map(titulo => `
+        <th class="px-2.5 py-2.5 text-left whitespace-nowrap">${escapeHtml(titulo)}</th>
+      `).join('');
+
+      if (definicionVista.filas.length === 0) {
+        const mensaje = vista === 'productos'
+          ? 'No hay productos hijos registrados para las actividades que cumplen los filtros.'
+          : 'No existen registros que cumplan con la combinación de filtros seleccionada.';
+        tbody.innerHTML = `<tr><td colspan="${encabezadosVisibles.length}" class="p-6 text-center text-slate-400">${mensaje}</td></tr>`;
       } else {
-        tbody.innerHTML = filasCubo.map(r => `
+        tbody.innerHTML = filasMostradas.map(fila => `
           <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2.5 font-medium text-slate-800">${escapeHtml(r.dimension)}</td>
-            <td class="px-2.5 py-2.5 text-center font-semibold text-slate-700">${r.actividades}</td>
-            <td class="px-2.5 py-2.5 text-center text-slate-500">${r.productos}</td>
-            <td class="px-2.5 py-2.5 text-right text-slate-600">${r.progSuma.toFixed(1)}</td>
-            <td class="px-2.5 py-2.5 text-right font-semibold text-emerald-700">${r.realSuma.toFixed(1)}</td>
-            <td class="px-2.5 py-2.5 text-right font-bold text-sky-700">${r.pctSimple === null ? 'N/D' : `${r.pctSimple.toFixed(1)}%`}</td>
-            <td class="px-2.5 py-2.5 text-right font-bold text-indigo-700">${r.pctPonderado === null ? 'N/D' : `${r.pctPonderado.toFixed(1)}%`}</td>
+            ${fila.map((valor, indice) => {
+              const columnaOriginal = indicesColumnas[indice];
+              const alineacionDerecha = (vista === 'resumen' && columnaOriginal > 0)
+                || (vista === 'actividades' && columnaOriginal >= 10)
+                || (vista === 'productos' && columnaOriginal >= 5 && columnaOriginal <= 7);
+              return `<td class="px-2.5 py-2.5 ${indice === 0 ? 'font-medium text-slate-800' : 'text-slate-600'} ${alineacionDerecha ? 'text-right whitespace-nowrap' : ''} align-top">${escapeHtml(valor === null || valor === undefined ? '' : String(valor))}</td>`;
+            }).join('')}
           </tr>
         `).join('');
       }
 
-      renderChartCuboDinamico(filasCubo);
+      if (vista === 'resumen') renderChartCuboDinamico(filasCubo);
     }
 
     function renderChartCuboDinamico(rows) {
@@ -11988,82 +12166,111 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
       if (!canvas || !window.Chart) return;
       if (charts.cubo) charts.cubo.destroy();
 
-      const topRows = rows.slice(0, 14);
+      const metric = document.getElementById('cubo-metrica-grafico').value;
+      const metrics = {
+        actividades: { label: 'Actividades', help: 'Cantidad de actividades por grupo.', percentage: false },
+        productos: { label: 'Productos registrados', help: 'Cantidad de entregables hijos registrados por grupo.', percentage: false },
+        pctSimple: { label: 'Cumplimiento simple', help: 'Promedio de cumplimiento por actividad con dato, acotado al 100%.', percentage: true },
+        pctPonderado: { label: 'Cumplimiento ponderado', help: 'Promedio de cumplimiento ponderado según el peso gerencial.', percentage: true }
+      };
+      const selectedMetric = metrics[metric] || metrics.actividades;
+      document.getElementById('cubo-grafico-ayuda').textContent = selectedMetric.help;
+      const topRows = [...rows]
+        .filter(row => row[metric] !== null && row[metric] !== undefined)
+        .sort((a, b) => Number(b[metric]) - Number(a[metric]))
+        .slice(0, 14);
       charts.cubo = new Chart(canvas, {
         type: 'bar',
         data: {
           labels: topRows.map(r => r.dimension.length > 26 ? r.dimension.substring(0, 26) + '...' : r.dimension),
-          datasets: [
-            { label: '% Simple', data: topRows.map(r => r.pctSimple), backgroundColor: '#0284c7', borderRadius: 4 },
-            { label: '% Ponderado', data: topRows.map(r => r.pctPonderado), backgroundColor: '#4f46e5', borderRadius: 4 }
-          ]
+          datasets: [{
+            label: selectedMetric.label,
+            data: topRows.map(r => r[metric]),
+            backgroundColor: '#0284c7',
+            borderRadius: 4
+          }]
         },
         options: {
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
-          scales: { x: { max: 100, beginAtZero: true } },
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          scales: { x: { max: selectedMetric.percentage ? 100 : undefined, beginAtZero: true } },
+          plugins: { legend: { display: false } }
         }
       });
     }
 
     async function exportarCuboExcel() {
-      if (!cuboResultadosCache.length) return alert('No hay datos en la consulta actual para exportar.');
+      if (!cuboExportCache.rows.length) return alert('No hay datos en la consulta actual para exportar.');
       const cicloObj = ciclosList.find(c => c.id === activeCicloId);
       const anioCiclo = cicloObj?.anio || new Date().getFullYear();
+      const vista = document.getElementById('cubo-vista').selectedOptions[0].text;
+      const corte = document.getElementById('cubo-corte').selectedOptions[0].text;
+      const agrupamiento = document.getElementById('cubo-agrupar-por').selectedOptions[0].text;
 
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Consulta Dinamica INS');
       ws.addRow([`INSTITUTO NACIONAL DE SALUD (INS) - CONSULTA ANALÍTICA PAO ${anioCiclo}`]);
       ws.getRow(1).font = { bold: true, size: 12 };
       ws.addRow([`Fecha de exportación: ${new Date().toLocaleDateString('es-SV')}`]);
+      ws.addRow([`Vista: ${vista} | Corte: ${corte}${document.getElementById('cubo-vista').value === 'resumen' ? ` | Agrupación: ${agrupamiento}` : ''}`]);
       ws.addRow([]);
 
-      const header = ws.addRow(['Dimensión Agrupada', 'Actividades', 'Productos Hijos', 'Meta Prog. Corte', 'Ejecución Real', '% Cumplimiento Simple', '% Cumplimiento Ponderado']);
+      const header = ws.addRow(cuboExportCache.headers);
       header.font = { bold: true, color: { argb: 'FFFFFFFF' } };
       header.eachCell(c => {
         c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0369A1' } };
       });
 
-      cuboResultadosCache.forEach(r => {
-        ws.addRow([r.dimension, r.actividades, r.productos, r.progSuma, r.realSuma, r.pctSimple === null ? null : r.pctSimple / 100, r.pctPonderado === null ? null : r.pctPonderado / 100]);
+      cuboExportCache.rows.forEach(row => {
+        ws.addRow(row.map((value, index) => cuboExportCache.percentageColumns.includes(index)
+          ? (value === null || value === undefined ? null : value / 100)
+          : value));
       });
 
-      ws.getColumn(1).width = 45;
-      [2, 3, 4, 5, 6, 7].forEach(idx => { ws.getColumn(idx).width = 18; });
-      ws.getColumn(6).numFmt = '0.0%';
-      ws.getColumn(7).numFmt = '0.0%';
+      cuboExportCache.headers.forEach((titulo, index) => {
+        ws.getColumn(index + 1).width = Math.min(45, Math.max(16, String(titulo).length + 4));
+      });
+      cuboExportCache.percentageColumns.forEach(index => {
+        ws.getColumn(index + 1).numFmt = '0.0%';
+      });
+      ws.autoFilter = {
+        from: { row: 5, column: 1 },
+        to: { row: 5 + cuboExportCache.rows.length, column: cuboExportCache.headers.length }
+      };
+      ws.views = [{ state: 'frozen', ySplit: 5 }];
 
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Consulta_Analitica_PAO_${anioCiclo}_INS.xlsx`;
+      a.download = `Consulta_PAO_${document.getElementById('cubo-vista').value}_${anioCiclo}_INS.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function exportarCuboCSV() {
-      if (!cuboResultadosCache.length) return alert('No hay datos en la consulta actual para exportar.');
+      if (!cuboExportCache.rows.length) return alert('No hay datos en la consulta actual para exportar.');
+      const escaparCsv = valor => {
+        let texto = String(valor ?? '');
+        if (/^\s*[=+\-@]/.test(texto)) texto = `'${texto}`;
+        return /[",\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+      };
       const lineas = [
-        ['Dimension Agrupada', 'Actividades', 'Productos Hijos', 'Meta Prog Corte', 'Ejecucion Real', '% Simple', '% Ponderado'].join(','),
-        ...cuboResultadosCache.map(r => [
-          `"${String(r.dimension).replace(/"/g, '""')}"`,
-          r.actividades,
-          r.productos,
-          r.progSuma.toFixed(2),
-          r.realSuma.toFixed(2),
-          r.pctSimple === null ? '' : r.pctSimple.toFixed(1),
-          r.pctPonderado === null ? '' : r.pctPonderado.toFixed(1)
-        ].join(','))
+        cuboExportCache.headers.map(escaparCsv).join(','),
+        ...cuboExportCache.rows.map(row => row.map((value, index) => {
+          if (cuboExportCache.percentageColumns.includes(index)) {
+            return value === null || value === undefined ? '' : escaparCsv(`${Number(value).toFixed(1)}%`);
+          }
+          return typeof value === 'number' ? String(value) : escaparCsv(value);
+        }).join(','))
       ];
       const blob = new Blob(['\ufeff', lineas.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Consulta_Analitica_PAO_INS.csv`;
+      a.download = `Consulta_PAO_${document.getElementById('cubo-vista').value}_INS.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }

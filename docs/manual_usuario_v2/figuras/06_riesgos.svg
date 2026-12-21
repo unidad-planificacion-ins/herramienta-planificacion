@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Matriz de Riesgos</title><desc id="d">Esquema de evaluación F por I, seguimiento trimestral y gestión de evidencia.</desc>
+  <rect width="1200" height="700" rx="24" fill="#f1f5f9"/><rect x="25" y="25" width="1150" height="650" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="25" y="25" width="1150" height="76" rx="18" fill="#7f1d1d"/><rect x="25" y="82" width="1150" height="19" fill="#7f1d1d"/>
+  <text x="52" y="72" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Matriz de Valoración y Seguimiento de Riesgos</text>
+  <g font-family="Arial" font-size="13" fill="#334155">
+    <rect x="52" y="122" width="250" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="68" y="148">Tipo: operativo / soborno</text>
+    <rect x="316" y="122" width="260" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="332" y="148">Seguimiento: materialización</text>
+    <rect x="590" y="122" width="220" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="606" y="148">Ordenar por exposición</text>
+    <rect x="825" y="122" width="145" height="42" rx="8" fill="#047857"/><text x="844" y="148" fill="#fff" font-weight="700">Exportar Excel</text>
+    <rect x="985" y="122" width="157" height="42" rx="8" fill="#475569"/><text x="1003" y="148" fill="#fff" font-weight="700">Imprimir</text>
+  </g>
+  <rect x="52" y="184" width="675" height="365" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <rect x="52" y="184" width="675" height="48" rx="14" fill="#1e293b"/><rect x="52" y="216" width="675" height="16" fill="#1e293b"/>
+  <g font-family="Arial" font-size="12" font-weight="700" fill="#fff"><text x="70" y="213">Proceso y riesgo</text><text x="358" y="213">F</text><text x="404" y="213">I</text><text x="451" y="213">F×I</text><text x="515" y="213">Responsable</text><text x="642" y="213">Acción</text></g>
+  <g font-family="Arial" font-size="13" fill="#334155">
+    <rect x="53" y="233" width="673" height="83" fill="#fff"/><text x="70" y="261" font-weight="700">Proceso de muestra</text><text x="70" y="285">Riesgo operativo identificado</text><text x="365" y="276">2</text><text x="410" y="276">3</text><rect x="438" y="251" width="57" height="28" rx="14" fill="#fee2e2"/><text x="452" y="270" fill="#991b1b" font-weight="700">6</text><text x="515" y="276">Responsable</text><text x="642" y="276" fill="#075985">Editar</text>
+    <rect x="53" y="317" width="673" height="83" fill="#f8fafc"/><text x="70" y="345" font-weight="700">Proceso de muestra</text><text x="70" y="369">Riesgo de soborno</text><text x="365" y="360">3</text><text x="410" y="360">3</text><rect x="438" y="335" width="57" height="28" rx="14" fill="#fecaca"/><text x="452" y="354" fill="#991b1b" font-weight="700">9</text><text x="515" y="360">Responsable</text><text x="642" y="360" fill="#075985">Editar</text>
+    <rect x="53" y="401" width="673" height="83" fill="#fff"/><text x="70" y="429" font-weight="700">Seguimiento por trimestre</text><text x="70" y="453">Materialización T1 · T2 · T3 · T4</text><text x="438" y="452" fill="#92400e">Registrar acción</text>
+  </g>
+  <rect x="753" y="184" width="389" height="365" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="780" y="222" font-family="Arial" font-size="19" font-weight="700" fill="#0f172a">Lectura de exposición</text>
+  <text x="780" y="257" font-family="Arial" font-size="16" fill="#334155">Probabilidad (F) × Impacto (I)</text>
+  <rect x="780" y="280" width="335" height="42" rx="8" fill="#dcfce7"/><text x="800" y="307" font-family="Arial" font-size="14" fill="#166534">1–3 · Baja</text>
+  <rect x="780" y="331" width="335" height="42" rx="8" fill="#fef3c7"/><text x="800" y="358" font-family="Arial" font-size="14" fill="#92400e">4–6 · Media</text>
+  <rect x="780" y="382" width="335" height="42" rx="8" fill="#fee2e2"/><text x="800" y="409" font-family="Arial" font-size="14" fill="#991b1b">7–9 · Alta</text>
+  <rect x="780" y="444" width="335" height="75" rx="10" fill="#eff6ff" stroke="#bfdbfe"/><text x="798" y="472" font-family="Arial" font-size="13" font-weight="700" fill="#1e3a8a">Si el riesgo se materializa</text><text x="798" y="496" font-family="Arial" font-size="12" fill="#334155">Registre seguimiento y adjunte evidencia.</text>
+  <rect x="52" y="572" width="1090" height="55" rx="10" fill="#f8fafc" stroke="#cbd5e1"/><text x="75" y="606" font-family="Arial" font-size="14" fill="#475569">El archivo de evidencia respalda el riesgo completo; no corresponde a un trimestre específico.</text>
+  <text x="600" y="657" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#64748b">ESQUEMA ILUSTRATIVO · Riesgos y puntajes ficticios</text>
+</svg>

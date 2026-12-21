@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Dashboard Estratégico Plurianual</title><desc id="d">Esquema de filtros PEI, cumplimiento, tendencia, distribución y mapa de prioridad.</desc>
+  <rect width="1200" height="700" rx="24" fill="#f1f5f9"/><rect x="25" y="25" width="1150" height="650" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="25" y="25" width="1150" height="76" rx="18" fill="#312e81"/><rect x="25" y="82" width="1150" height="19" fill="#312e81"/>
+  <text x="52" y="72" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Dashboard Estratégico Plurianual · PEI</text>
+  <rect x="52" y="120" width="440" height="43" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="69" y="147" font-family="Arial" font-size="14" fill="#334155">Plan institucional seleccionado</text>
+  <rect x="508" y="120" width="195" height="43" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="526" y="147" font-family="Arial" font-size="14" fill="#334155">Año de corte</text>
+  <rect x="719" y="120" width="420" height="43" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="738" y="147" font-family="Arial" font-size="14" fill="#334155">Período: acumulado o solo año</text>
+  <rect x="52" y="182" width="530" height="205" rx="13" fill="#fff" stroke="#cbd5e1"/><text x="75" y="211" font-family="Arial" font-size="17" font-weight="700" fill="#0f172a">Cumplimiento promedio por eje</text>
+  <line x1="95" y1="350" x2="545" y2="350" stroke="#94a3b8"/>
+  <g fill="#0ea5e9"><rect x="130" y="280" width="35" height="70" rx="4"/><rect x="255" y="245" width="35" height="105" rx="4"/><rect x="380" y="300" width="35" height="50" rx="4"/></g>
+  <g fill="#4f46e5"><rect x="170" y="295" width="35" height="55" rx="4"/><rect x="295" y="270" width="35" height="80" rx="4"/><rect x="420" y="315" width="35" height="35" rx="4"/></g>
+  <g font-family="Arial" font-size="12" fill="#475569"><text x="130" y="369">Eje 1</text><text x="255" y="369">Eje 2</text><text x="380" y="369">Eje 3</text></g>
+  <circle cx="112" cy="377" r="5" fill="#0ea5e9"/><text x="123" y="382" font-family="Arial" font-size="11" fill="#475569">Simple</text><circle cx="205" cy="377" r="5" fill="#4f46e5"/><text x="216" y="382" font-family="Arial" font-size="11" fill="#475569">Ponderado</text>
+  <rect x="602" y="182" width="537" height="205" rx="13" fill="#fff" stroke="#cbd5e1"/><text x="625" y="211" font-family="Arial" font-size="17" font-weight="700" fill="#0f172a">Evolución por ciclos</text>
+  <line x1="645" y1="350" x2="1102" y2="350" stroke="#94a3b8"/><line x1="645" y1="238" x2="645" y2="350" stroke="#94a3b8"/>
+  <polyline points="670,270 780,285 890,300 1000,310 1080,330" fill="none" stroke="#0ea5e9" stroke-width="4"/><polyline points="670,290 780,295 890,315 1000,312 1080,338" fill="none" stroke="#4f46e5" stroke-width="4"/>
+  <text x="675" y="373" font-family="Arial" font-size="11" fill="#64748b">Año 1</text><text x="900" y="373" font-family="Arial" font-size="11" fill="#64748b">Año 2</text><text x="1045" y="373" font-family="Arial" font-size="11" fill="#64748b">Año 3</text>
+  <rect x="52" y="407" width="530" height="205" rx="13" fill="#fff" stroke="#cbd5e1"/><text x="75" y="437" font-family="Arial" font-size="17" font-weight="700" fill="#0f172a">Distribución ponderada</text>
+  <circle cx="190" cy="526" r="65" fill="none" stroke="#e2e8f0" stroke-width="22"/><circle cx="190" cy="526" r="65" fill="none" stroke="#4f46e5" stroke-width="22" stroke-dasharray="190 218" transform="rotate(-90 190 526)"/>
+  <g font-family="Arial" font-size="13" fill="#334155"><circle cx="300" cy="495" r="6" fill="#4f46e5"/><text x="316" y="500">Eje estratégico A</text><circle cx="300" cy="525" r="6" fill="#0ea5e9"/><text x="316" y="530">Eje estratégico B</text><circle cx="300" cy="555" r="6" fill="#10b981"/><text x="316" y="560">Eje estratégico C</text></g>
+  <rect x="602" y="407" width="537" height="205" rx="13" fill="#fff" stroke="#cbd5e1"/><text x="625" y="437" font-family="Arial" font-size="17" font-weight="700" fill="#0f172a">Mapa de prioridad gerencial</text>
+  <line x1="665" y1="570" x2="1090" y2="570" stroke="#64748b"/><line x1="665" y1="465" x2="665" y2="570" stroke="#64748b"/>
+  <circle cx="735" cy="500" r="23" fill="#4f46e5" fill-opacity=".55"/><circle cx="870" cy="535" r="16" fill="#0ea5e9" fill-opacity=".55"/><circle cx="1010" cy="490" r="29" fill="#10b981" fill-opacity=".55"/>
+  <text x="875" y="586" text-anchor="middle" font-family="Arial" font-size="10" fill="#475569">X: cumplimiento ponderado de actividades</text><text x="875" y="599" text-anchor="middle" font-family="Arial" font-size="10" fill="#475569">INS planificadas (%)</text><text x="613" y="520" transform="rotate(-90 613 520)" font-family="Arial" font-size="10" fill="#475569">Y: participación del peso en PEI MINSAL (%)</text>
+  <text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#64748b">ESQUEMA ILUSTRATIVO · Los datos y las barras son ficticios</text>
+</svg>

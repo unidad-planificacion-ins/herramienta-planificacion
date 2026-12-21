@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Matriz PAO y Productos INS</title><desc id="d">Esquema de filtros, filas de actividades y desglose trimestral programado y realizado.</desc>
+  <rect width="1200" height="700" rx="24" fill="#f1f5f9"/><rect x="25" y="25" width="1150" height="650" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="25" y="25" width="1150" height="76" rx="18" fill="#075985"/><rect x="25" y="82" width="1150" height="19" fill="#075985"/>
+  <text x="52" y="72" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Matriz Operativa PAO y Productos INS</text>
+  <g font-family="Arial" font-size="13" fill="#334155">
+    <rect x="52" y="122" width="220" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="68" y="148">Corte: T2</text>
+    <rect x="286" y="122" width="250" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="302" y="148">Ordenar / filtrar por…</text>
+    <rect x="550" y="122" width="194" height="42" rx="8" fill="#0f766e"/><text x="575" y="148" fill="#fff" font-weight="700">+ Nueva actividad</text>
+    <rect x="758" y="122" width="165" height="42" rx="8" fill="#047857"/><text x="780" y="148" fill="#fff" font-weight="700">Exportar Excel</text>
+    <rect x="937" y="122" width="205" height="42" rx="8" fill="#475569"/><text x="957" y="148" fill="#fff" font-weight="700">Versión imprimible</text>
+  </g>
+  <rect x="52" y="185" width="1090" height="295" rx="12" fill="#fff" stroke="#94a3b8"/>
+  <rect x="52" y="185" width="1090" height="49" rx="12" fill="#1e293b"/><rect x="52" y="220" width="1090" height="14" fill="#1e293b"/>
+  <g font-family="Arial" font-size="12" font-weight="700" fill="#fff">
+    <text x="70" y="214">Alineación</text><text x="200" y="214">Actividad INS</text><text x="458" y="214">Indicador</text><text x="615" y="214">T1 P/R</text><text x="700" y="214">T2 P/R</text><text x="785" y="214">T3 P/R</text><text x="870" y="214">T4 P/R</text><text x="965" y="214">Acumulado</text><text x="1043" y="214">Semáforo</text>
+  </g>
+  <g font-family="Arial" font-size="12" fill="#334155">
+    <rect x="53" y="235" width="1088" height="58" fill="#f8fafc"/><text x="70" y="260">Eje / línea</text><text x="200" y="258">Actividad de muestra A</text><text x="200" y="278" fill="#64748b">Responsable · Unidad</text><text x="458" y="267">Indicador medible</text><text x="615" y="267">25 / 22</text><text x="700" y="267">25 / 18</text><text x="785" y="267">25 / —</text><text x="870" y="267">25 / —</text><text x="965" y="267">40%</text><rect x="1030" y="249" width="91" height="28" rx="14" fill="#fef3c7"/><text x="1043" y="268" fill="#92400e">En atención</text>
+    <rect x="53" y="294" width="1088" height="58" fill="#fff"/><text x="70" y="320">Eje / línea</text><text x="200" y="317">Actividad con productos</text><text x="200" y="337" fill="#64748b">Desglose en entregables INS</text><text x="458" y="326">Producto generado</text><text x="615" y="326">10 / 10</text><text x="700" y="326">20 / 16</text><text x="785" y="326">30 / —</text><text x="870" y="326">40 / —</text><text x="965" y="326">26%</text><rect x="1030" y="308" width="91" height="28" rx="14" fill="#dbeafe"/><text x="1047" y="327" fill="#1d4ed8">En curso</text>
+    <rect x="53" y="353" width="1088" height="58" fill="#f8fafc"/><text x="70" y="379">Eje / línea</text><text x="200" y="376">Actividad de muestra B</text><text x="200" y="396" fill="#64748b">Responsable · Unidad</text><text x="458" y="385">Indicador medible</text><text x="615" y="385">25 / 25</text><text x="700" y="385">25 / 25</text><text x="785" y="385">25 / 25</text><text x="870" y="385">25 / 25</text><text x="965" y="385">100%</text><rect x="1030" y="367" width="91" height="28" rx="14" fill="#dcfce7"/><text x="1047" y="386" fill="#166534">Finalizada</text>
+  </g>
+  <rect x="52" y="502" width="1090" height="108" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="76" y="535" font-family="Arial" font-size="18" font-weight="700" fill="#1e3a8a">Programado (P) y Realizado (R)</text>
+  <text x="76" y="565" font-family="Arial" font-size="14" fill="#334155">El avance se registra por trimestre. Si la actividad se consolida desde productos hijos, agregue los entregables y</text>
+  <text x="76" y="587" font-family="Arial" font-size="14" fill="#334155">guarde sus valores; el sistema los consolida en la actividad. No se infieren productos desde el texto descriptivo.</text>
+  <text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#64748b">ESQUEMA ILUSTRATIVO · Actividades y cifras ficticias</text>
+</svg>

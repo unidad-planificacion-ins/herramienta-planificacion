@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Consultas y reportes PAO</title><desc id="d">Esquema de filtros cruzados, formatos, métricas y exportación.</desc>
+  <rect width="1200" height="700" rx="24" fill="#f1f5f9"/><rect x="25" y="25" width="1150" height="650" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="25" y="25" width="1150" height="76" rx="18" fill="#075985"/><rect x="25" y="82" width="1150" height="19" fill="#075985"/>
+  <text x="52" y="72" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Consultas y reportes PAO</text>
+  <rect x="52" y="122" width="1090" height="215" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="75" y="157" font-family="Arial" font-size="18" font-weight="700" fill="#0f172a">Constructor de consulta</text>
+  <g font-family="Arial" font-size="13" fill="#334155">
+    <rect x="75" y="176" width="315" height="45" rx="8" fill="#eff6ff" stroke="#bfdbfe"/><text x="92" y="204">Agrupar por: Unidad / Eje / Responsable</text>
+    <rect x="405" y="176" width="315" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="422" y="204">Formato: Resumen / Actividades / Productos</text>
+    <rect x="735" y="176" width="380" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="752" y="204">Corte: trimestre acumulado</text>
+    <rect x="75" y="237" width="242" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="91" y="265">Unidad organizativa</text>
+    <rect x="331" y="237" width="242" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="347" y="265">POI: sí / no / todas</text>
+    <rect x="587" y="237" width="242" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="603" y="265">Eje / estrategia / línea</text>
+    <rect x="843" y="237" width="272" height="45" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="859" y="265">Estado / semáforo</text>
+    <text x="75" y="314" fill="#64748b">Seleccione columnas y la métrica del gráfico; los resultados se recalculan con los filtros vigentes.</text>
+  </g>
+  <rect x="52" y="357" width="750" height="245" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="76" y="392" font-family="Arial" font-size="18" font-weight="700" fill="#0f172a">Resultados de consulta</text>
+  <rect x="76" y="410" width="702" height="38" rx="6" fill="#1e293b"/>
+  <g font-family="Arial" font-size="12" font-weight="700" fill="#fff"><text x="92" y="435">Dimensión</text><text x="327" y="435">Actividades</text><text x="455" y="435">Productos</text><text x="580" y="435">Cumplimiento</text><text x="700" y="435">Ponderado</text></g>
+  <g font-family="Arial" font-size="13" fill="#334155"><rect x="76" y="450" width="702" height="42" fill="#f8fafc"/><text x="92" y="477">Unidad de muestra A</text><text x="350" y="477">24</text><text x="480" y="477">8</text><text x="605" y="477">78%</text><text x="715" y="477">74%</text><rect x="76" y="494" width="702" height="42" fill="#fff"/><text x="92" y="521">Unidad de muestra B</text><text x="350" y="521">19</text><text x="480" y="521">5</text><text x="605" y="521">82%</text><text x="715" y="521">79%</text></g>
+  <rect x="76" y="552" width="702" height="31" rx="7" fill="#e0f2fe"/><text x="94" y="573" font-family="Arial" font-size="12" fill="#075985">Exportar el resultado actual como Excel (.xlsx) o CSV</text>
+  <rect x="822" y="357" width="320" height="245" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="846" y="392" font-family="Arial" font-size="18" font-weight="700" fill="#0f172a">Gráfico</text>
+  <circle cx="982" cy="485" r="75" fill="none" stroke="#e2e8f0" stroke-width="24"/><circle cx="982" cy="485" r="75" fill="none" stroke="#0ea5e9" stroke-width="24" stroke-dasharray="245 226" transform="rotate(-90 982 485)"/>
+  <text x="982" y="489" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#334155">Métrica</text>
+  <text x="982" y="575" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">Actividades · Productos · Simple · Ponderado</text>
+  <text x="600" y="642" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#64748b">ESQUEMA ILUSTRATIVO · Resultados ficticios</text>
+</svg>

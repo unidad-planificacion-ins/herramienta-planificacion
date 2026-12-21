@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="t d">
+  <title id="t">Evidencias y justificaciones</title><desc id="d">Esquema del formulario de registro y expediente documental con filtros.</desc>
+  <rect width="1200" height="700" rx="24" fill="#f1f5f9"/><rect x="25" y="25" width="1150" height="650" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="25" y="25" width="1150" height="76" rx="18" fill="#075985"/><rect x="25" y="82" width="1150" height="19" fill="#075985"/>
+  <text x="52" y="72" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Evidencias y Justificaciones</text>
+  <rect x="52" y="122" width="430" height="492" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="76" y="157" font-family="Arial" font-size="19" font-weight="700" fill="#0f172a">Registrar un respaldo</text>
+  <g font-family="Arial" font-size="13" fill="#334155">
+    <text x="78" y="194">1 · Buscar por unidad, responsable o eje</text><rect x="76" y="204" width="382" height="43" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="92" y="231" fill="#64748b">Buscar actividad…</text>
+    <text x="78" y="275">2 · Seleccionar una o varias actividades</text><rect x="76" y="286" width="382" height="57" rx="8" fill="#eff6ff" stroke="#bfdbfe"/><text x="92" y="311">☑ Actividad de muestra A</text><text x="92" y="332">☑ Actividad de muestra B</text>
+    <text x="78" y="373">3 · Trimestre y tipo (aplican a todas)</text><rect x="76" y="385" width="180" height="40" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="91" y="410">Trimestre 2</text><rect x="269" y="385" width="189" height="40" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="282" y="410">Justificación</text>
+    <text x="78" y="456">4 · Título, causa y explicación técnica</text><rect x="76" y="468" width="382" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="92" y="494" fill="#64748b">Título del respaldo</text><rect x="76" y="520" width="382" height="44" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="92" y="547" fill="#64748b">Descripción / justificación</text>
+    <rect x="76" y="575" width="185" height="28" rx="7" fill="#e0f2fe"/><text x="91" y="594" fill="#075985">Adjuntar archivo ≤ 3 MB</text><rect x="272" y="575" width="186" height="28" rx="7" fill="#f1f5f9"/><text x="286" y="594" fill="#475569">O enlace HTTP(S)</text>
+  </g>
+  <rect x="507" y="122" width="635" height="492" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="531" y="157" font-family="Arial" font-size="19" font-weight="700" fill="#0f172a">Expediente Documental del Ciclo</text>
+  <text x="532" y="190" font-family="Arial" font-size="13" fill="#64748b">Filtrar por período acumulativo, tipo de registro y unidad.</text>
+  <rect x="532" y="210" width="180" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="548" y="236" font-family="Arial" font-size="12" fill="#334155">Período: acumulado T2</text>
+  <rect x="722" y="210" width="180" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="738" y="236" font-family="Arial" font-size="12" fill="#334155">Tipo: todos</text>
+  <rect x="912" y="210" width="205" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="928" y="236" font-family="Arial" font-size="12" fill="#334155">Unidad: todas</text>
+  <g font-family="Arial" font-size="13">
+    <rect x="532" y="273" width="585" height="84" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/><text x="552" y="300" font-weight="700" fill="#166534">Evidencia de cumplimiento</text><text x="552" y="325" fill="#334155">Documento o enlace vinculado a actividad y trimestre.</text><text x="552" y="346" fill="#64748b">Ver respaldo · Abrir bitácora</text>
+    <rect x="532" y="370" width="585" height="84" rx="10" fill="#fff1f2" stroke="#fecdd3"/><text x="552" y="397" font-weight="700" fill="#9f1239">Justificación de retraso</text><text x="552" y="422" fill="#334155">Causa raíz, explicación técnica y medida tomada.</text><text x="552" y="443" fill="#64748b">Revisar el período y las actividades vinculadas.</text>
+    <rect x="532" y="467" width="585" height="84" rx="10" fill="#fffbeb" stroke="#fde68a"/><text x="552" y="494" font-weight="700" fill="#92400e">Acción correctiva / reprogramación</text><text x="552" y="519" fill="#334155">Respaldo de medidas para corregir o reprogramar.</text><text x="552" y="540" fill="#64748b">Imprimir Historial del Período para anexar o archivar.</text>
+  </g>
+  <text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#64748b">ESQUEMA ILUSTRATIVO · Registros y actividades ficticios</text>
+</svg>

@@ -338,6 +338,11 @@
             <span id="user-name-display" class="text-xs font-semibold">Cargando...</span>
             <div id="user-role-display" aria-label="Roles y responsabilidades" class="max-w-[280px] text-[9px] leading-tight text-sky-200">Rol</div>
           </div>
+          <button id="manual-open-btn" type="button" title="Manual de usuario" aria-label="Abrir manual de usuario"
+            aria-haspopup="dialog" aria-controls="manual-modal"
+            class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
+            <i data-lucide="book-open-text" class="w-4 h-4"></i>
+          </button>
           <button id="logout-btn" title="Cerrar sesión"
             class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition text-xs flex items-center gap-1">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -2439,6 +2444,32 @@
         </div>
       </div>
 
+      <div id="manual-modal" class="hidden fixed inset-0 z-[150] bg-slate-950/60 flex items-center justify-center p-2 sm:p-5"
+        role="dialog" aria-modal="true" aria-labelledby="manual-modal-title">
+        <div class="bg-white rounded-2xl w-full max-w-6xl h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="manual-modal-title" class="text-sm font-bold text-slate-900">Manual de usuario ilustrado</h2>
+              <p class="text-[11px] text-slate-500">Lectura en línea · Las figuras son esquemáticas</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="manual-print-btn" type="button"
+                class="px-3 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
+                Imprimir / Guardar como PDF
+              </button>
+              <button id="manual-close-btn" type="button" aria-label="Cerrar manual"
+                class="p-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <p id="manual-load-error" role="alert" class="hidden px-4 py-3 text-sm text-red-700 bg-red-50">
+            No se pudo cargar el manual. Verifica que el archivo y sus ilustraciones estén disponibles y vuelve a intentarlo.
+          </p>
+          <iframe id="manual-frame" title="Contenido del manual de usuario" src="MANUAL_USUARIO_V2.html"
+            class="w-full flex-1 border-0 bg-slate-100"></iframe>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -3545,6 +3576,72 @@
     document.getElementById('logout-btn').addEventListener('click', async () => {
       if (sb) await sb.auth.signOut();
       location.reload();
+    });
+
+    const manualModal = document.getElementById('manual-modal');
+    const manualOpenButton = document.getElementById('manual-open-btn');
+    const manualCloseButton = document.getElementById('manual-close-btn');
+    const manualFrame = document.getElementById('manual-frame');
+    let manualDocumentAttached = null;
+
+    function cerrarManual() {
+      manualModal.classList.add('hidden');
+      manualOpenButton.focus();
+    }
+
+    manualOpenButton.addEventListener('click', () => {
+      manualModal.classList.remove('hidden');
+      manualCloseButton.focus();
+    });
+    manualCloseButton.addEventListener('click', cerrarManual);
+    manualModal.addEventListener('click', event => {
+      if (event.target === manualModal) cerrarManual();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !manualModal.classList.contains('hidden')) cerrarManual();
+    });
+    document.addEventListener('focusin', event => {
+      if (!manualModal.classList.contains('hidden') && !manualModal.contains(event.target)) manualCloseButton.focus();
+    });
+    function prepararDocumentoManual() {
+      try {
+        const doc = manualFrame.contentDocument;
+        if (!doc || doc.readyState !== 'complete') return;
+        const valido = Boolean(doc.getElementById('manual-de-usuario-ilustrado'));
+        document.getElementById('manual-load-error').classList.toggle('hidden', valido);
+        if (valido && doc !== manualDocumentAttached) {
+          doc.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !manualModal.classList.contains('hidden')) cerrarManual();
+          });
+          manualDocumentAttached = doc;
+        }
+      } catch (error) {
+        console.error('No se pudo acceder al contenido del manual:', error);
+        document.getElementById('manual-load-error').classList.remove('hidden');
+      }
+    }
+    manualFrame.addEventListener('load', prepararDocumentoManual);
+    prepararDocumentoManual();
+    document.getElementById('manual-print-btn').addEventListener('click', () => {
+      try {
+        if (!manualFrame.contentWindow || !manualFrame.contentDocument || manualFrame.contentDocument.readyState !== 'complete') {
+          alert('El manual todavía se está cargando. Espera un momento e inténtalo de nuevo.');
+          return;
+        }
+        if (!manualFrame.contentDocument.getElementById('manual-de-usuario-ilustrado')) {
+          alert('No se pudo cargar el manual. Verifica que el archivo del manual esté disponible y vuelve a intentarlo.');
+          return;
+        }
+        if (Array.from(manualFrame.contentDocument.images).some(image => !image.complete || image.naturalWidth === 0)) {
+          alert('No se pudieron cargar todas las ilustraciones. Verifica la conexión o los archivos del manual antes de imprimir.');
+          return;
+        }
+        manualFrame.contentWindow.focus();
+        manualFrame.contentWindow.print();
+      } catch (error) {
+        console.error('No se pudo abrir la impresión del manual:', error);
+        alert('No se pudo abrir la impresión del manual. Intenta abrir el manual nuevamente o revisa la configuración del navegador.');
+      }
     });
 
     function activarPestana(target) {

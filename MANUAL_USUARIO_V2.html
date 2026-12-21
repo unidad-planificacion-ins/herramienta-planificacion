@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Mantener el contenido sincronizado con MANUAL_USUARIO_V2.md. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de usuario ilustrado · Sistema de Planificación INS</title>
+<style>
+:root{color-scheme:light;--blue:#075985;--ink:#172033;--muted:#526176;--line:#d6dee8;--pale:#eff6ff}*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}.toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem max(1rem,calc((100vw - 920px)/2));background:#075985;color:#fff;box-shadow:0 2px 8px #0f172a22}.toolbar strong{font-size:.9rem}.toolbar button{border:1px solid #bae6fd;border-radius:.5rem;background:#fff;color:#075985;padding:.55rem .8rem;font:600 .85rem system-ui;cursor:pointer}.toolbar button:focus-visible,a:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}main{max-width:960px;margin:1.5rem auto;padding:2.5rem 3rem;background:#fff;box-shadow:0 4px 20px #0f172a12}h1,h2,h3,h4{line-height:1.25;color:#12324a;scroll-margin-top:5rem}h1{font-size:2.2rem}h2{margin-top:2.2rem;padding-bottom:.4rem;border-bottom:1px solid var(--line);font-size:1.55rem}h3{margin-top:1.7rem;font-size:1.2rem}h4{font-size:1.05rem}p{margin:.7rem 0}a{color:#0369a1;text-underline-offset:3px}ul,ol{padding-left:1.6rem}li{margin:.25rem 0}blockquote{margin:1rem 0;padding:.8rem 1rem;border-left:4px solid #0284c7;background:var(--pale);font-weight:700}table{width:100%;margin:1rem 0;border-collapse:collapse;font-size:.93rem}th,td{padding:.65rem .75rem;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eaf3f8}figure{margin:1.3rem 0 1.7rem;text-align:center;break-inside:avoid}figure img{display:block;width:100%;height:auto;margin:auto;border:1px solid var(--line);border-radius:.75rem}figcaption{margin-top:.45rem;color:var(--muted);font-size:.88rem}.manual-cover{min-height:72vh;display:flex;flex-direction:column;justify-content:center;padding:2rem 1.5rem;border-bottom:5px solid var(--blue);break-after:page}.manual-cover h1{font-size:2.6rem;color:var(--blue)}.manual-cover h2{border:0;font-size:1.45rem}.manual-cover p{margin:.25rem 0}.manual-cover blockquote{align-self:flex-start}hr{margin:2rem 0;border:0;border-top:1px solid var(--line)}code{padding:.1rem .3rem;background:#f1f5f9;border-radius:.25rem;font-family:ui-monospace,monospace}@page{size:A4;margin:17mm}@media(max-width:700px){main{margin:0;padding:1.2rem}body{font-size:15px}.toolbar{padding:.6rem 1rem}.manual-cover{min-height:55vh}.manual-cover h1{font-size:2rem}table{font-size:.8rem}th,td{padding:.4rem}}@media print{body{background:#fff;font-size:10.5pt;line-height:1.5}.toolbar{display:none}main{max-width:none;margin:0;padding:0;box-shadow:none}h1,h2,h3{break-after:avoid}a{color:inherit;text-decoration:none}figure{break-inside:avoid;page-break-inside:avoid}figure img{max-height:235mm;object-fit:contain}thead{display:table-header-group}tr{break-inside:avoid}table{font-size:9pt}.manual-cover{min-height:245mm;padding:1rem;border-bottom:0}}
+</style>
+<style>.embedded .toolbar{display:none}</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<div class="toolbar"><strong>Manual de usuario ilustrado · INS</strong><button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button></div>
+<main>
+<header class="manual-cover">
+<h1 id="manual-de-usuario-ilustrado">Manual de usuario ilustrado</h1>
+<h2 id="sistema-de-planificacion-operativa-y-estrategica-del-ins">Sistema de Planificaci&#243;n Operativa y Estrat&#233;gica del INS</h2>
+<blockquote><strong>Gu&#237;a para usuarios del sistema</strong></blockquote>
+<ul>
+<li><strong>Autor del sistema y del manual:</strong> Ing. Roberto Iv&#225;n Rodas Espinoza</li>
+<li><strong>Cargo:</strong> Coordinador de la Unidad de Planificaci&#243;n y Calidad</li>
+<li><strong>Instituci&#243;n:</strong> Instituto Nacional de Salud, Ministerio de Salud, El Salvador</li>
+<li><strong>Versi&#243;n de la aplicaci&#243;n:</strong> V2.7 &#183; <strong>Versi&#243;n del manual:</strong> 2 (ilustrada)</li>
+<li><strong>Revisi&#243;n:</strong> 21 de diciembre de 2026</li>
+</ul>
+</header>
+<h2 id="presentacion">Presentaci&#243;n</h2>
+<p>Este manual orienta a los usuarios en la navegaci&#243;n, planificaci&#243;n, seguimiento y consulta del Sistema de Planificaci&#243;n Operativa y Estrat&#233;gica del Instituto Nacional de Salud. Describe los m&#243;dulos, los perfiles y la interpretaci&#243;n de sus principales indicadores, con instrucciones y esquemas para facilitar el uso cotidiano.</p>
+<p>El sistema y este manual fueron elaborados por el Ing. Roberto Iv&#225;n Rodas Espinoza en su rol de Coordinador de la Unidad de Planificaci&#243;n y Calidad del Instituto Nacional de Salud, Ministerio de Salud, El Salvador.</p>
+<p><strong>Sobre las figuras:</strong> son esquemas de la interfaz, no capturas del sistema. Sus nombres, cifras, actividades y perfiles son ficticios.</p>
+<h2 id="indice">&#205;ndice</h2>
+<ul>
+<li><a href="#1-proposito-y-conceptos-basicos">Prop&#243;sito y conceptos b&#225;sicos</a></li>
+<li><a href="#2-ingreso-navegacion-y-perfiles">Ingreso, navegaci&#243;n y perfiles</a></li>
+<li><a href="#3-flujo-de-trabajo-sugerido">Flujo de trabajo sugerido</a></li>
+<li><a href="#4-modulos">M&#243;dulos</a></li>
+<li><a href="#41-dashboard-anual-seguimiento-operativo-pao">Dashboard Anual</a></li>
+<li><a href="#42-dashboard-plurianual-seguimiento-estrategico-pei">Dashboard Plurianual</a></li>
+<li><a href="#43-matriz-pao-y-productos-ins">Matriz PAO y Productos INS</a></li>
+<li><a href="#44-evidencias-y-justificaciones">Evidencias y Justificaciones</a></li>
+<li><a href="#45-matriz-de-riesgos">Matriz de Riesgos</a></li>
+<li><a href="#46-foda-consolidado-y-came">FODA Consolidado y CAME</a></li>
+<li><a href="#47-consultas-y-reportes-pao">Consultas y reportes PAO</a></li>
+<li><a href="#48-informes-gerenciales">Informes Gerenciales</a></li>
+<li><a href="#49-parametrizacion">Parametrizaci&#243;n</a></li>
+<li><a href="#5-interpretacion-de-indicadores">Interpretaci&#243;n de indicadores</a></li>
+<li><a href="#6-recomendaciones-de-uso">Recomendaciones de uso</a></li>
+<li><a href="#7-ayuda-ante-situaciones-frecuentes">Ayuda ante situaciones frecuentes</a></li>
+</ul>
+<hr>
+<h2 id="1-proposito-y-conceptos-basicos">1. Prop&#243;sito y conceptos b&#225;sicos</h2>
+<p>El sistema re&#250;ne la programaci&#243;n y el seguimiento anual de actividades del <strong>PAO</strong>, su alineaci&#243;n con el <strong>PEI</strong>, la documentaci&#243;n de avances, el registro de riesgos, el an&#225;lisis FODA-CAME y la preparaci&#243;n de informes gerenciales.</p>
+<table><thead><tr><th scope="col">T&#233;rmino</th><th scope="col">Significado</th></tr></thead><tbody>
+<tr><td><strong>PAO</strong></td><td>Ciclo anual de planificaci&#243;n operativa.</td></tr>
+<tr><td><strong>PEI</strong></td><td>Plan estrat&#233;gico institucional, organizado en ejes, estrategias y l&#237;neas de acci&#243;n.</td></tr>
+<tr><td><strong>POI</strong></td><td>Actividades que se reportan al MINSAL. Cada actividad puede indicar si pasa a POI.</td></tr>
+<tr><td><strong>T1–T4</strong></td><td>Trimestres del a&#241;o.</td></tr>
+<tr><td><strong>Programado (P)</strong></td><td>Meta prevista para el trimestre.</td></tr>
+<tr><td><strong>Realizado (R)</strong></td><td>Avance registrado para el trimestre.</td></tr>
+<tr><td><strong>Corte</strong></td><td>Trimestre hasta el cual se calcula el seguimiento; un corte T2 considera T1 y T2.</td></tr>
+</tbody></table>
+<h2 id="2-ingreso-navegacion-y-perfiles">2. Ingreso, navegaci&#243;n y perfiles</h2>
+<ol>
+<li>Ingrese con su correo institucional y contrase&#241;a asignada.</li>
+<li>Confirme el nombre, rol y responsabilidades que aparecen en la barra superior.</li>
+<li>Seleccione el <strong>Ciclo PAO</strong> que desea consultar o gestionar. Al iniciar, el sistema prefiere el ciclo del a&#241;o actual si existe; de lo contrario, usa el m&#225;s reciente.</li>
+<li>Abra uno de los m&#243;dulos del men&#250;. Los &#237;conos ⓘ y ayudas emergentes explican c&#225;lculos y reglas.</li>
+<li>Para consultar este manual, seleccione el icono del libro en la barra superior. En el panel puede leerlo o elegir <strong>Imprimir / Guardar como PDF</strong> y seleccionar la opci&#243;n de PDF de su navegador.</li>
+<li>Use el bot&#243;n de cerrar sesi&#243;n para salir.</li>
+</ol>
+<figure><img src="docs/manual_usuario_v2/figuras/01_navegacion.svg" alt="Esquema de navegaci&#243;n, ciclo activo y perfiles"><figcaption>Esquema de navegaci&#243;n, ciclo activo y perfiles</figcaption></figure>
+<h3 id="perfiles-y-permisos">Perfiles y permisos</h3>
+<p>Los permisos combinan el rol base, las responsabilidades activas, la unidad del registro y el estado del ciclo.</p>
+<table><thead><tr><th scope="col">Perfil</th><th scope="col">Alcance general</th></tr></thead><tbody>
+<tr><td><strong>Planificador INS (Control Total)</strong></td><td>Administra ciclos, cat&#225;logos, responsabilidades y par&#225;metros institucionales. Gestiona el an&#225;lisis FODA-CAME y las operaciones de planificaci&#243;n disponibles.</td></tr>
+<tr><td><strong>Referente T&#233;cnico de Unidad</strong></td><td>Registra informaci&#243;n y avances dentro de su unidad y las unidades descendientes autorizadas. Puede aportar al FODA y gestionar informaci&#243;n operativa de su alcance. No tiene acceso a Parametrizaci&#243;n, Consultas ni al Generador de Informes Gerenciales.</td></tr>
+<tr><td><strong>Alta Direcci&#243;n INS (Lectura)</strong></td><td>Consulta el sistema en modo ejecutivo. Si tiene responsabilidades asignadas, puede tener edici&#243;n limitada a esas unidades mientras el ciclo lo permita; sin asignaci&#243;n, permanece en lectura.</td></tr>
+<tr><td><strong>Auditor DIRPLAN MINSAL (POI)</strong></td><td>Consulta con alcance de auditor&#237;a. Consultas queda fijada a actividades reportables a POI. No tiene acceso a Parametrizaci&#243;n ni al Generador de Informes Gerenciales.</td></tr>
+</tbody></table>
+<p>Responsabilidades que pueden complementar el rol:</p>
+<ul>
+<li><strong>Jefatura de unidad:</strong> unidad asignada y sus descendientes.</li>
+<li><strong>Responsable de oficina:</strong> oficina asignada y sus descendientes.</li>
+<li><strong>Responsable de &#225;rea:</strong> solo el &#225;rea asignada.</li>
+</ul>
+<p>Si un m&#243;dulo o bot&#243;n no aparece, solicite a Planificaci&#243;n que verifique su perfil y responsabilidades.</p>
+<h3 id="rutas-rapidas-por-perfil">Rutas r&#225;pidas por perfil</h3>
+<ul>
+<li><strong>Planificador INS:</strong> revise <a href="#49-parametrizacion">Parametrizaci&#243;n</a>, <a href="#43-matriz-pao-y-productos-ins">Matriz PAO</a> y <a href="#46-foda-consolidado-y-came">FODA-CAME</a>.</li>
+<li><strong>Referente T&#233;cnico:</strong> comience por <a href="#43-matriz-pao-y-productos-ins">Matriz PAO</a>, <a href="#44-evidencias-y-justificaciones">Evidencias</a> y <a href="#45-matriz-de-riesgos">Riesgos</a>.</li>
+<li><strong>Alta Direcci&#243;n:</strong> consulte los dashboards <a href="#41-dashboard-anual-seguimiento-operativo-pao">Anual</a> y <a href="#42-dashboard-plurianual-seguimiento-estrategico-pei">Plurianual</a> y la <a href="#5-interpretacion-de-indicadores">interpretaci&#243;n de indicadores</a>.</li>
+<li><strong>Auditor DIRPLAN MINSAL:</strong> revise <a href="#47-consultas-y-reportes-pao">Consultas</a>, el <a href="#41-dashboard-anual-seguimiento-operativo-pao">Dashboard Anual</a> y las condiciones del filtro POI.</li>
+</ul>
+<h3 id="ciclo-pao-y-permisos-de-edicion">Ciclo PAO y permisos de edici&#243;n</h3>
+<ul>
+<li>En estado <strong>abierto</strong> o <strong>en formulaci&#243;n</strong>, los usuarios habilitados pueden modificar la estructura de actividades.</li>
+<li>En estado <strong>abierto</strong>, <strong>en formulaci&#243;n</strong> o <strong>en ejecuci&#243;n</strong>, los usuarios habilitados pueden registrar avances.</li>
+<li>Al <strong>cerrar el ciclo</strong>, las unidades operativas dejan de poder modificar sus cifras y el ciclo se muestra como archivado.</li>
+</ul>
+<h2 id="3-flujo-de-trabajo-sugerido">3. Flujo de trabajo sugerido</h2>
+<ol>
+<li>Seleccionar el ciclo PAO correcto.</li>
+<li>Programar actividades y relacionarlas con el PEI.</li>
+<li>Registrar el avance trimestral.</li>
+<li>Adjuntar evidencias, justificaciones o acciones correctivas.</li>
+<li>Revisar brechas y alertas en el Dashboard Anual.</li>
+<li>Dar seguimiento a los riesgos.</li>
+<li>Explorar el avance estrat&#233;gico y preparar consultas.</li>
+<li>Preparar el informe gerencial si su rol tiene acceso.</li>
+<li>Cerrar el ciclo cuando Planificaci&#243;n haya concluido la revisi&#243;n y no se necesiten m&#225;s cambios.</li>
+</ol>
+<hr>
+<h2 id="4-modulos">4. M&#243;dulos</h2>
+<h3 id="41-dashboard-anual-seguimiento-operativo-pao">4.1 Dashboard Anual — seguimiento operativo PAO</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/02_dashboard_anual.svg" alt="Esquema del Dashboard Anual, filtros, indicadores, dona y acciones prioritarias"><figcaption>Esquema del Dashboard Anual, filtros, indicadores, dona y acciones prioritarias</figcaption></figure>
+<h4 id="filtros-y-contexto">Filtros y contexto</h4>
+<ul>
+<li>El <strong>corte</strong> puede ser T1, T2, T3 o T4 anual. Los indicadores acumulados incluyen los trimestres desde T1 hasta el corte.</li>
+<li>El selector jer&#225;rquico de <strong>unidades</strong> permite marcar una o varias; seleccionar una incluye sus descendientes. El filtro se aplica inmediatamente.</li>
+<li>El selector del gr&#225;fico de sem&#225;foro filtra la distribuci&#243;n por unidad.</li>
+<li>La tendencia admite vista acumulada o por unidad.</li>
+<li>El encabezado muestra ciclo, corte, unidades incluidas, actividades, cobertura de datos y &#250;ltima actualizaci&#243;n considerada.</li>
+</ul>
+<h4 id="indicadores">Indicadores</h4>
+<ul>
+<li><strong>Ejecuci&#243;n simple acotada:</strong> para cada actividad evaluable, ejecuci&#243;n acumulada &#247; programaci&#243;n acumulada al corte, con m&#225;ximo de 100%; luego se promedian las actividades. Una sobrejecuci&#243;n no oculta el rezago de otras.</li>
+<li><strong>Actividades evaluadas:</strong> tienen programaci&#243;n al corte y al menos un dato real entre T1 y el corte.</li>
+<li><strong>En curso / en atenci&#243;n:</strong> conteo conjunto de actividades clasificadas en esos estados.</li>
+<li><strong>Con retraso / sin registro:</strong> indicador del conteo de actividades atrasadas y actividades con programaci&#243;n, pero sin datos reales capturados.</li>
+<li><strong>Ejecuci&#243;n ponderada:</strong> promedio acotado que da mayor influencia a actividades con m&#225;s ponderaci&#243;n gerencial.</li>
+<li><strong>Brecha acumulada:</strong> diferencia promedio entre plan y ejecuci&#243;n al corte respecto al plan acumulado.</li>
+<li><strong>Actividades con alerta:</strong> incluye retraso o falta de registro, fecha vencida, riesgo alto o falta de evidencia cuando hay avance v&#225;lido.</li>
+</ul>
+<h4 id="semaforo-y-tarjetas-resumen">Sem&#225;foro y tarjetas resumen</h4>
+<p>La dona conserva sus estados individuales: <strong>Finalizada</strong>, <strong>En curso</strong>, <strong>En atenci&#243;n</strong>, <strong>Con retraso</strong>, <strong>Sin registro</strong> y <strong>Sin programaci&#243;n al corte</strong>.</p>
+<p>Las tres tarjetas bajo la dona resumen solo tres grupos v&#225;lidos:</p>
+<ol>
+<li><strong>Estado predominante:</strong> el grupo con mayor porcentaje entre Finalizadas, Actividades en ejecuci&#243;n y Retraso o sin registro.</li>
+<li>Las otras dos tarjetas muestran los grupos restantes y sus porcentajes.</li>
+<li><strong>Actividades en ejecuci&#243;n</strong> agrupa En curso + En atenci&#243;n. <strong>Retraso o sin registro</strong> agrupa Con retraso + Sin registro. Los porcentajes se calculan sobre esos tres grupos; <strong>Sin programaci&#243;n al corte</strong> no entra en ese denominador, aunque s&#237; aparece en la dona.</li>
+</ol>
+<p>Los umbrales son configurables por Planificaci&#243;n. Valores predeterminados: Finalizada ≥99.95% de la meta anual; En curso ≥90% al corte sin completar la meta anual; En atenci&#243;n ≥75% y por debajo del l&#237;mite de En curso; Con retraso por debajo del l&#237;mite de En atenci&#243;n con programaci&#243;n; Sin registro cuando hay programaci&#243;n pero no dato real. Sin programaci&#243;n al corte es un estado aparte.</p>
+<p><strong>Sin registro</strong> describe la informaci&#243;n capturada, no demuestra que la actividad no se haya realizado. Verifique el avance y el respaldo antes de concluir.</p>
+<p><strong>Ejemplo de las tarjetas agrupadas:</strong> si hay 10 actividades finalizadas, 3 en curso, 2 en atenci&#243;n, 2 con retraso, 1 sin registro y 2 sin programaci&#243;n, los tres grupos v&#225;lidos son 10 finalizadas, 5 en ejecuci&#243;n y 3 con retraso o sin registro. El denominador es 18, por lo que los porcentajes aproximados son 55.6%, 27.8% y 16.7%. Las dos sin programaci&#243;n siguen en la dona, pero no participan en esos porcentajes. La tarjeta predominante muestra Finalizadas.</p>
+<h4 id="otros-paneles">Otros paneles</h4>
+<ul>
+<li><strong>Cumplimiento promedio y desempe&#241;o por unidad:</strong> comparaci&#243;n del avance y brechas entre unidades; la tabla de desempe&#241;o permite filtrar el tablero por una unidad.</li>
+<li><strong>Evidencia documental:</strong> cuenta registros con archivo o enlace, por cumplimiento, justificaci&#243;n y acci&#243;n correctiva.</li>
+<li><strong>Riesgos de la cartera:</strong> exposici&#243;n alta, materializados, no materializados y materializados sin acci&#243;n.</li>
+<li><strong>Acciones prioritarias:</strong> puntaje de orden de 0–100 que combina brecha (40%), importancia (25%), urgencia (20%) y riesgo/evidencia (15%). <strong>No es un porcentaje de avance</strong>. La acci&#243;n requerida orienta el siguiente paso.</li>
+<li><strong>Tendencia hacia la meta anual:</strong> la l&#237;nea azul representa plan acumulado y la verde ejecuci&#243;n acumulada, ambos como porcentaje de la meta anual. No confunda ese valor con el ritmo ejecuci&#243;n &#247; plan al corte.</li>
+<li><strong>Pareto de causas ra&#237;z:</strong> agrupa causas tipificadas en evidencias, justificaciones, acciones correctivas y reprogramaciones. La participaci&#243;n y el acumulado ayudan a identificar las causas m&#225;s frecuentes.</li>
+</ul>
+<h3 id="42-dashboard-plurianual-seguimiento-estrategico-pei">4.2 Dashboard Plurianual — seguimiento estrat&#233;gico PEI</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/03_dashboard_pei.svg" alt="Esquema de los filtros, promedios, tendencia, distribuci&#243;n y mapa de prioridad"><figcaption>Esquema de los filtros, promedios, tendencia, distribuci&#243;n y mapa de prioridad</figcaption></figure>
+<ol>
+<li>Seleccione el plan estrat&#233;gico.</li>
+<li>Seleccione el a&#241;o de corte. El sistema preselecciona el a&#241;o actual si existe para el plan; si no, el m&#225;s reciente disponible.</li>
+<li>Elija <strong>Ciclos hasta el a&#241;o de corte</strong> o <strong>Solo el a&#241;o seleccionado</strong>.</li>
+<li>Explore ejes, estrategias y l&#237;neas mediante la ruta jer&#225;rquica o haciendo clic en barras y burbujas que tengan desglose.</li>
+</ol>
+<p><strong>Interpretaci&#243;n:</strong></p>
+<ul>
+<li><strong>Simple:</strong> cada actividad evaluable tiene el mismo peso.</li>
+<li><strong>Ponderado:</strong> las actividades influyen seg&#250;n su ponderaci&#243;n gerencial. Si el ponderado es menor que el simple, las actividades de mayor peso tienden a mostrar m&#225;s rezago. No es presupuesto, impacto ni porcentaje de aporte al MINSAL.</li>
+<li><strong>Evoluci&#243;n por ciclos:</strong> cada punto vuelve a calcular el conjunto acumulado hasta ese a&#241;o. La tendencia siempre es acumulada, aunque la gr&#225;fica principal est&#233; en “Solo el a&#241;o seleccionado”. Puede bajar al incluir nuevas actividades programadas sin ejecuci&#243;n.</li>
+<li><strong>Distribuci&#243;n ponderada:</strong> muestra la participaci&#243;n de cada elemento en los puntos de cumplimiento positivo. No equivale al cumplimiento propio del elemento.</li>
+<li><strong>Mapa de prioridad:</strong> X = cumplimiento ponderado de actividades INS planificadas; Y = participaci&#243;n del peso en el PEI MINSAL; tama&#241;o = cantidad de actividades. Alto y a la izquierda significa peso relativo alto y cumplimiento bajo.</li>
+<li><strong>Tabla:</strong> actividades, finalizadas, cumplimiento simple, ponderado y participaci&#243;n del peso estrat&#233;gico.</li>
+</ul>
+<p>Las actividades sin programaci&#243;n anual positiva se excluyen de los promedios. El cumplimiento de cada actividad se limita a 0–100%.</p>
+<p><strong>Ejemplo:</strong> dos actividades tienen programaci&#243;n acumulada de 40% al corte. Si registran 32% y 52% realizado, sus cumplimientos al corte son 80% y 130%. Para promedios, el segundo se limita a 100%; el promedio simple es 90%. La tendencia hacia la meta anual, en cambio, muestra el realizado acumulado respecto a la meta anual y puede superar 100% si la ejecuci&#243;n excede esa meta.</p>
+<h3 id="43-matriz-pao-y-productos-ins">4.3 Matriz PAO y Productos INS</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/04_matriz_pao.svg" alt="Esquema de la matriz PAO y sus columnas trimestrales"><figcaption>Esquema de la matriz PAO y sus columnas trimestrales</figcaption></figure>
+<p>En esta pantalla se programan y mantienen actividades y entregables.</p>
+<ul>
+<li>Use <strong>Corte de evaluaci&#243;n</strong> para elegir el trimestre.</li>
+<li><strong>Ordenar / Filtrar</strong> organiza por registro, alineaci&#243;n, unidad, responsable, tipo de producto o sem&#225;foro.</li>
+<li><strong>Nueva Actividad PAO</strong> abre el formulario.</li>
+<li><strong>Exportar a Excel</strong> genera la matriz oficial de 25 columnas; <strong>Versi&#243;n imprimible</strong> prepara un anexo Carta horizontal.</li>
+</ul>
+<p>El formulario solicita eje, estrategia, l&#237;nea, unidad, persona responsable, descripci&#243;n, indicador, tipo de producto, programaci&#243;n trimestral, ponderaci&#243;n, fechas, supuestos externos y condici&#243;n POI. La programaci&#243;n se distribuye entre T1–T4 de acuerdo con la meta anual.</p>
+<p>La matriz valida la programaci&#243;n trimestral contra la meta anual. La tabla de pantalla es una vista operativa compacta; el archivo Excel incluye 25 columnas con alineaci&#243;n, actividad, indicador, meta, programaci&#243;n y realizaci&#243;n trimestral, porcentajes de ejecuci&#243;n, acumulado, estado, responsable, fechas, supuestos externos y condici&#243;n POI. <strong>Versi&#243;n imprimible</strong> prepara un anexo en formato Carta horizontal.</p>
+<p>Los botones de IA pueden mejorar la redacci&#243;n SMART, proponer un indicador o sugerir supuestos. La sugerencia aparece en el campo para que la revise; no sustituye la validaci&#243;n t&#233;cnica.</p>
+<p>Para registrar avance directo, ingrese el porcentaje <strong>Realizado</strong> por trimestre; deje vac&#237;o un trimestre a&#250;n no evaluado. En actividades consolidadas, agregue los productos hijos con su tipo, nombre y programaci&#243;n; luego corrija P/R en cada fila y guarde. Solo se cuentan los entregables que se registraron: no se deducen del texto de la actividad. Las acciones de edici&#243;n dependen del rol, unidad y estado del ciclo.</p>
+<h3 id="44-evidencias-y-justificaciones">4.4 Evidencias y Justificaciones</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/05_evidencias.svg" alt="Esquema del formulario y del expediente documental"><figcaption>Esquema del formulario y del expediente documental</figcaption></figure>
+<p>Para registrar un respaldo:</p>
+<ol>
+<li>Use <strong>Nueva evidencia</strong> y localice las actividades por unidad, responsable, eje o palabra clave.</li>
+<li>Seleccione una o varias actividades. El documento se carga una sola vez; trimestre y tipo aplican a todas las seleccionadas.</li>
+<li>Elija trimestre y tipo: <strong>Evidencia de cumplimiento</strong>, <strong>Justificaci&#243;n de retraso</strong> o <strong>Acci&#243;n correctiva / reprogramaci&#243;n</strong>.</li>
+<li>Ingrese t&#237;tulo, causa ra&#237;z cuando aplique y descripci&#243;n t&#233;cnica.</li>
+<li>Adjunte un archivo permitido de hasta 3 MB o un enlace HTTP/HTTPS.</li>
+<li>Guarde en la b&#243;veda documental.</li>
+</ol>
+<p>El expediente se filtra por per&#237;odo acumulativo, tipo y unidad. <strong>Imprimir Historial del Per&#237;odo</strong> prepara el historial para impresi&#243;n/PDF. La bit&#225;cora de actividad ofrece trazabilidad documental. Verifique que el enlace externo sea accesible para sus destinatarios.</p>
+<p>El sistema muestra una vista previa del estado de la actividad al momento de registrar el respaldo. Revise las actividades vinculadas y el trimestre antes de guardar. Un enlace externo no se almacena como archivo en la b&#243;veda: confirme que sus destinatarios tengan permiso para abrirlo.</p>
+<h3 id="45-matriz-de-riesgos">4.5 Matriz de Riesgos</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/06_riesgos.svg" alt="Esquema de la evaluaci&#243;n F por I y del seguimiento trimestral"><figcaption>Esquema de la evaluaci&#243;n F por I y del seguimiento trimestral</figcaption></figure>
+<p>Registra riesgos operativos y de soborno (ISO 37001). Se puede filtrar por tipo y seguimiento (todos, materializados, no materializados o materializados pendientes de documentaci&#243;n) y ordenar por registro, exposici&#243;n o proceso.</p>
+<p>Al registrar un riesgo, complete proceso, unidad, tipo, descripci&#243;n, probabilidad <strong>F</strong> de 1–3, impacto <strong>I</strong> de 1–3, controles y responsable. La exposici&#243;n es <strong>F &#215; I</strong>: 1–3 baja, 4–6 media, 7–9 alta.</p>
+<p>La tabla permite registrar materializaci&#243;n por trimestre y acci&#243;n tomada. Si se materializa, gestione evidencia desde la acci&#243;n de la fila. El respaldo se vincula al riesgo completo, no a un trimestre espec&#237;fico. <strong>Exportar Excel</strong> descarga la matriz; <strong>Imprimir Riesgos</strong> prepara matriz y ficha.</p>
+<h3 id="46-foda-consolidado-y-came">4.6 FODA Consolidado y CAME</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/07_foda_came.svg" alt="Esquema de recepci&#243;n, cuadrantes FODA, estrategias CAME y validaci&#243;n"><figcaption>Esquema de recepci&#243;n, cuadrantes FODA, estrategias CAME y validaci&#243;n</figcaption></figure>
+<p>FODA recoge <strong>Fortalezas internas (F)</strong>, <strong>Oportunidades externas (O)</strong>, <strong>Debilidades internas (D)</strong> y <strong>Amenazas externas (A)</strong>.</p>
+<ol>
+<li>Con recepci&#243;n abierta, los referentes ingresan y gestionan sus propios aportes.</li>
+<li>Planificaci&#243;n cierra la recepci&#243;n para iniciar el an&#225;lisis.</li>
+<li>Se prepara una propuesta FODA-CAME desde los aportes. Revise y edite los factores y estrategias; una propuesta de IA no queda guardada hasta aceptarla o guardar el borrador.</li>
+<li>Para oficializar se requieren 3–6 factores en cada cuadrante y exactamente 3 estrategias numeradas en cada cruce: FO, DO, FA y DA. La aprobaci&#243;n de Direcci&#243;n debe realizarse previamente.</li>
+<li>Planificaci&#243;n oficializa la versi&#243;n del ciclo; al hacerlo, quedan bloqueadas la versi&#243;n y los aportes.</li>
+</ol>
+<p>Una versi&#243;n oficial se conserva al iniciar una nueva revisi&#243;n. <strong>Descartar borrador</strong> elimina el borrador o restaura la versi&#243;n oficial vigente; conserva los aportes. <strong>Limpiar M&#243;dulo</strong> puede eliminar informaci&#243;n no oficializada: &#250;selo solo con autorizaci&#243;n y confirmaci&#243;n. El an&#225;lisis vigente puede imprimirse o guardarse como PDF.</p>
+<h3 id="47-consultas-y-reportes-pao">4.7 Consultas y reportes PAO</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/08_consultas.svg" alt="Esquema del constructor de consultas, resultados y gr&#225;fico"><figcaption>Esquema del constructor de consultas, resultados y gr&#225;fico</figcaption></figure>
+<ol>
+<li>Agrupe por unidad, eje, estrategia, tipo de producto, responsable o estado.</li>
+<li>Seleccione <strong>Resumen agrupado</strong>, <strong>Detalle de actividades</strong> o <strong>Detalle de productos</strong>.</li>
+<li>Configure corte, unidad, POI, eje, estrategia, l&#237;nea y estado.</li>
+<li>Elija las columnas de la tabla y exportaci&#243;n.</li>
+<li>Elija la m&#233;trica del gr&#225;fico: actividades, productos, cumplimiento simple o ponderado.</li>
+<li>Exporte el resultado como Excel (.xlsx) o CSV.</li>
+</ol>
+<p><strong>Restablecer Consulta</strong> limpia filtros, corte, formato y agrupaci&#243;n, pero conserva las columnas elegidas. <strong>Restablecer columnas</strong> devuelve los campos predeterminados. Productos significa entregables hijos registrados; en los detalles, P/R permanece por registro, porque las actividades pueden tener unidades distintas. No combine cantidades de actividades con unidades de medida distintas como si fueran una sola magnitud. La consulta del Auditor MINSAL queda limitada a actividades POI.</p>
+<p>Los indicadores del conjunto incluyen actividades filtradas, productos registrados, avance, cumplimiento simple y ponderado.</p>
+<h3 id="48-informes-gerenciales">4.8 Informes Gerenciales</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/09_informe.svg" alt="Esquema de la configuraci&#243;n y vista previa editable del informe"><figcaption>Esquema de la configuraci&#243;n y vista previa editable del informe</figcaption></figure>
+<ol>
+<li>Seleccione el trimestre.</li>
+<li>Opcionalmente, indique un enfoque o use los temas sugeridos: panorama y decisiones, cumplimiento por unidad, datos y evidencia pendientes, riesgos y controles, tendencia T1–T4, entregables y cierre.</li>
+<li>Elija una visualizaci&#243;n disponible o describa una personalizada. Solo se incorpora si hay datos reconocibles.</li>
+<li>Seleccione anexos para mencionar en el &#237;ndice.</li>
+<li>Use <strong>Redactar con IA</strong>, revise y edite la vista previa.</li>
+<li>Descargue como documento (.doc) o HTML.</li>
+</ol>
+<p>Si la IA no est&#225; disponible, puede generarse un informe determinista con datos verificados, indicando que no se utiliz&#243; texto de IA. Los anexos seleccionados se mencionan, pero no se adjuntan ni generan autom&#225;ticamente. Editar la vista previa no modifica los registros PAO.</p>
+<h3 id="49-parametrizacion">4.9 Parametrizaci&#243;n</h3>
+<figure><img src="docs/manual_usuario_v2/figuras/10_parametrizacion.svg" alt="Esquema de las &#225;reas de configuraci&#243;n institucional"><figcaption>Esquema de las &#225;reas de configuraci&#243;n institucional</figcaption></figure>
+<p>Disponible para Planificaci&#243;n:</p>
+<ul>
+<li><strong>Planes y ciclos:</strong> crear un ciclo PAO para un a&#241;o y plan; los ciclos nuevos quedan abiertos. Se puede cerrar un ciclo, lo que impide cambios operativos.</li>
+<li><strong>Responsabilidades:</strong> asignar perfil, tipo y unidad.</li>
+<li><strong>Tipos de Producto INS:</strong> crear, clasificar, editar y activar/desactivar tipos con c&#243;digo, nombre y unidad de medida.</li>
+<li><strong>Directorio de referentes:</strong> agregar referentes disponibles en los formularios.</li>
+<li><strong>L&#237;mites del sem&#225;foro:</strong> definir los l&#237;mites de Finalizada, En curso y En atenci&#243;n. Debe cumplirse En atenci&#243;n &lt; En curso &lt; Finalizada. Valores predeterminados: 99.95%, 90% y 75%.</li>
+<li><strong>Ponderaci&#243;n gerencial:</strong> definir valores de 1 a 5 (hasta diez opciones) y el texto de ayuda. Los valores predeterminados son 1, 1.5 y 2.</li>
+<li><strong>Firmantes predeterminados:</strong> proponer perfiles para impresiones. Direcci&#243;n figura como “APROBADO”; otros firmantes, “VISTO BUENO”. Puede ajustar los datos para una impresi&#243;n sin alterar el perfil.</li>
+<li><strong>Gu&#237;a editorial de informes con IA:</strong> establece estructura, tono y prioridades; no permite inventar datos ni ocultar limitaciones.</li>
+</ul>
+<p>Los cambios de umbrales y ponderaciones afectan los c&#225;lculos de los m&#243;dulos que los usan. Aplique cambios institucionales con autorizaci&#243;n.</p>
+<hr>
+<h2 id="5-interpretacion-de-indicadores">5. Interpretaci&#243;n de indicadores</h2>
+<ul>
+<li><strong>Cumplimiento al corte:</strong> compara lo ejecutado con lo programado hasta el trimestre elegido; no equivale necesariamente al porcentaje de la meta anual ya alcanzado.</li>
+<li><strong>Avance acumulado:</strong> es el porcentaje de la meta anual programado o ejecutado a cada trimestre. La ejecuci&#243;n puede superar 100%.</li>
+<li><strong>&#205;ndice acotado:</strong> limita a 100% el aporte de cada actividad al promedio para evitar que una sobrejecuci&#243;n compense el rezago de otra.</li>
+<li><strong>Promedio simple:</strong> igual peso por actividad evaluable.</li>
+<li><strong>Promedio ponderado:</strong> mayor influencia para actividades con ponderaci&#243;n gerencial superior.</li>
+<li><strong>Participaci&#243;n del peso:</strong> proporci&#243;n del peso total del nivel; no es cumplimiento, presupuesto ni impacto real.</li>
+<li><strong>Sin registro:</strong> ausencia de dato capturado; no prueba que la actividad no se realiz&#243;.</li>
+<li><strong>Productos registrados:</strong> son entregables hijos capturados en el sistema; no se infieren del texto de la actividad.</li>
+<li><strong>Puntaje de prioridad:</strong> ordena las acciones; no equivale a porcentaje de cumplimiento.</li>
+</ul>
+<h2 id="6-recomendaciones-de-uso">6. Recomendaciones de uso</h2>
+<ul>
+<li>Confirme ciclo, corte, unidad y filtro POI antes de interpretar una cifra o exportar.</li>
+<li>Mantenga actualizados programaci&#243;n, avances y responsables. Registre avances verificados y deje sin dato un trimestre que a&#250;n no ha sido evaluado en vez de estimarlo.</li>
+<li>Vincule las evidencias a las actividades y per&#237;odos correctos; distinga cumplimiento, justificaci&#243;n y acci&#243;n correctiva.</li>
+<li>Revise las propuestas de IA y los informes antes de guardarlos o distribuirlos.</li>
+<li>Consulte las ayudas emergentes cuando una m&#233;trica se use para tomar decisiones.</li>
+<li>Si no puede ver o editar algo, verifique el rol, la responsabilidad asignada y el estado del ciclo con Planificaci&#243;n.</li>
+</ul>
+<h2 id="7-ayuda-ante-situaciones-frecuentes">7. Ayuda ante situaciones frecuentes</h2>
+<table><thead><tr><th scope="col">Situaci&#243;n</th><th scope="col">Qu&#233; revisar</th></tr></thead><tbody>
+<tr><td>No aparecen actividades o cifras</td><td>Ciclo, corte, unidad, eje, estado y filtro POI.</td></tr>
+<tr><td>No puedo editar</td><td>Unidad dentro del alcance y estado del ciclo; estructura y avance tienen reglas distintas.</td></tr>
+<tr><td>Actividad “Sin registro”</td><td>Programaci&#243;n al corte y avance real guardado entre T1 y el corte.</td></tr>
+<tr><td>Actividad ausente para Auditor&#237;a</td><td>La consulta del auditor incluye solo actividades marcadas “&#191;Pasa a POI? S&#237;”.</td></tr>
+<tr><td>Promedio distinto del conteo</td><td>Actividades sin programaci&#243;n positiva se excluyen del promedio; revise el denominador indicado.</td></tr>
+<tr><td>FODA-CAME no se oficializa</td><td>Recepci&#243;n cerrada, borrador guardado, factores y estrategias v&#225;lidos, aprobaci&#243;n de Direcci&#243;n previa.</td></tr>
+<tr><td>No se adjunta un respaldo</td><td>Tama&#241;o ≤3 MB, formato permitido y permisos sobre unidad/riesgo; tambi&#233;n puede usar enlace HTTP/HTTPS.</td></tr>
+<tr><td>La IA no responde</td><td>Revise conexi&#243;n y campos requeridos; para informes trimestrales puede estar disponible la alternativa determinista.</td></tr>
+</tbody></table>
+<hr>
+<p><strong>Nota sobre las figuras:</strong> son recreaciones esquem&#225;ticas de la interfaz a partir de la aplicaci&#243;n actual. No representan datos productivos ni sustituyen los valores que aparecen en una sesi&#243;n real.</p>
+<p>Para dudas o para reportar una diferencia entre el manual y el sistema, consulte a la Unidad de Planificaci&#243;n y Calidad.</p>
+<hr>
+<p><strong>Referencia de autor&#237;a:</strong> Ing. Roberto Iv&#225;n Rodas Espinoza, Coordinador de la Unidad de Planificaci&#243;n y Calidad del Instituto Nacional de Salud, Ministerio de Salud, El Salvador. Autor del sistema y de este manual.</p>
+</main>
+</body>
+</html>

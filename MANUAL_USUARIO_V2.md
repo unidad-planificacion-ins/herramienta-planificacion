@@ -2,15 +2,46 @@
 
 ## Sistema de Planificación Operativa y Estratégica del INS
 
-- **Versión de la aplicación:** V2.7
-- **Versión del manual:** 2 (ilustrada)
-- **Revisión:** 21 de diciembre de 2026
-- **Institución:** Unidad de Planificación y Calidad del Instituto Nacional de Salud (INS), MINSAL
+> **Guía para usuarios del sistema**
 
-Esta versión conserva las instrucciones de uso e incorpora esquemas visuales junto a los módulos correspondientes. **Las figuras son ilustraciones, no capturas del sistema**; los nombres de ejemplo, cifras, actividades y perfiles que aparecen en ellas son ficticios.
+- **Autor del sistema y del manual:** Ing. Roberto Iván Rodas Espinoza
+- **Cargo:** Coordinador de la Unidad de Planificación y Calidad
+- **Institución:** Instituto Nacional de Salud, Ministerio de Salud, El Salvador
+- **Versión de la aplicación:** V2.7 · **Versión del manual:** 2 (ilustrada)
+- **Revisión:** 21 de diciembre de 2026
 
 ---
 
+## Presentación
+
+Este manual orienta a los usuarios en la navegación, planificación, seguimiento y consulta del Sistema de Planificación Operativa y Estratégica del Instituto Nacional de Salud. Describe los módulos, los perfiles y la interpretación de sus principales indicadores, con instrucciones y esquemas para facilitar el uso cotidiano.
+
+El sistema y este manual fueron elaborados por el Ing. Roberto Iván Rodas Espinoza en su rol de Coordinador de la Unidad de Planificación y Calidad del Instituto Nacional de Salud, Ministerio de Salud, El Salvador.
+
+**Sobre las figuras:** son esquemas de la interfaz, no capturas del sistema. Sus nombres, cifras, actividades y perfiles son ficticios.
+
+## Índice
+
+- [Propósito y conceptos básicos](#1-proposito-y-conceptos-basicos)
+- [Ingreso, navegación y perfiles](#2-ingreso-navegacion-y-perfiles)
+- [Flujo de trabajo sugerido](#3-flujo-de-trabajo-sugerido)
+- [Módulos](#4-modulos)
+- [Dashboard Anual](#41-dashboard-anual-seguimiento-operativo-pao)
+- [Dashboard Plurianual](#42-dashboard-plurianual-seguimiento-estrategico-pei)
+- [Matriz PAO y Productos INS](#43-matriz-pao-y-productos-ins)
+- [Evidencias y Justificaciones](#44-evidencias-y-justificaciones)
+- [Matriz de Riesgos](#45-matriz-de-riesgos)
+- [FODA Consolidado y CAME](#46-foda-consolidado-y-came)
+- [Consultas y reportes PAO](#47-consultas-y-reportes-pao)
+- [Informes Gerenciales](#48-informes-gerenciales)
+- [Parametrización](#49-parametrizacion)
+- [Interpretación de indicadores](#5-interpretacion-de-indicadores)
+- [Recomendaciones de uso](#6-recomendaciones-de-uso)
+- [Ayuda ante situaciones frecuentes](#7-ayuda-ante-situaciones-frecuentes)
+
+---
+
+<a id="1-proposito-y-conceptos-basicos"></a>
 ## 1. Propósito y conceptos básicos
 
 El sistema reúne la programación y el seguimiento anual de actividades del **PAO**, su alineación con el **PEI**, la documentación de avances, el registro de riesgos, el análisis FODA-CAME y la preparación de informes gerenciales.
@@ -25,13 +56,15 @@ El sistema reúne la programación y el seguimiento anual de actividades del **P
 | **Realizado (R)** | Avance registrado para el trimestre. |
 | **Corte** | Trimestre hasta el cual se calcula el seguimiento; un corte T2 considera T1 y T2. |
 
+<a id="2-ingreso-navegacion-y-perfiles"></a>
 ## 2. Ingreso, navegación y perfiles
 
 1. Ingrese con su correo institucional y contraseña asignada.
 2. Confirme el nombre, rol y responsabilidades que aparecen en la barra superior.
 3. Seleccione el **Ciclo PAO** que desea consultar o gestionar. Al iniciar, el sistema prefiere el ciclo del año actual si existe; de lo contrario, usa el más reciente.
 4. Abra uno de los módulos del menú. Los íconos ⓘ y ayudas emergentes explican cálculos y reglas.
-5. Use el botón de cerrar sesión para salir.
+5. Para consultar este manual, seleccione el icono del libro en la barra superior. En el panel puede leerlo o elegir **Imprimir / Guardar como PDF** y seleccionar la opción de PDF de su navegador.
+6. Use el botón de cerrar sesión para salir.
 
 ![Esquema de navegación, ciclo activo y perfiles](docs/manual_usuario_v2/figuras/01_navegacion.svg)
 
@@ -54,12 +87,20 @@ Responsabilidades que pueden complementar el rol:
 
 Si un módulo o botón no aparece, solicite a Planificación que verifique su perfil y responsabilidades.
 
+### Rutas rápidas por perfil
+
+- **Planificador INS:** revise [Parametrización](#49-parametrizacion), [Matriz PAO](#43-matriz-pao-y-productos-ins) y [FODA-CAME](#46-foda-consolidado-y-came).
+- **Referente Técnico:** comience por [Matriz PAO](#43-matriz-pao-y-productos-ins), [Evidencias](#44-evidencias-y-justificaciones) y [Riesgos](#45-matriz-de-riesgos).
+- **Alta Dirección:** consulte los dashboards [Anual](#41-dashboard-anual-seguimiento-operativo-pao) y [Plurianual](#42-dashboard-plurianual-seguimiento-estrategico-pei) y la [interpretación de indicadores](#5-interpretacion-de-indicadores).
+- **Auditor DIRPLAN MINSAL:** revise [Consultas](#47-consultas-y-reportes-pao), el [Dashboard Anual](#41-dashboard-anual-seguimiento-operativo-pao) y las condiciones del filtro POI.
+
 ### Ciclo PAO y permisos de edición
 
 - En estado **abierto** o **en formulación**, los usuarios habilitados pueden modificar la estructura de actividades.
 - En estado **abierto**, **en formulación** o **en ejecución**, los usuarios habilitados pueden registrar avances.
 - Al **cerrar el ciclo**, las unidades operativas dejan de poder modificar sus cifras y el ciclo se muestra como archivado.
 
+<a id="3-flujo-de-trabajo-sugerido"></a>
 ## 3. Flujo de trabajo sugerido
 
 1. Seleccionar el ciclo PAO correcto.
@@ -74,8 +115,10 @@ Si un módulo o botón no aparece, solicite a Planificación que verifique su pe
 
 ---
 
+<a id="4-modulos"></a>
 ## 4. Módulos
 
+<a id="41-dashboard-anual-seguimiento-operativo-pao"></a>
 ### 4.1 Dashboard Anual — seguimiento operativo PAO
 
 ![Esquema del Dashboard Anual, filtros, indicadores, dona y acciones prioritarias](docs/manual_usuario_v2/figuras/02_dashboard_anual.svg)
@@ -112,6 +155,8 @@ Los umbrales son configurables por Planificación. Valores predeterminados: Fina
 
 **Sin registro** describe la información capturada, no demuestra que la actividad no se haya realizado. Verifique el avance y el respaldo antes de concluir.
 
+**Ejemplo de las tarjetas agrupadas:** si hay 10 actividades finalizadas, 3 en curso, 2 en atención, 2 con retraso, 1 sin registro y 2 sin programación, los tres grupos válidos son 10 finalizadas, 5 en ejecución y 3 con retraso o sin registro. El denominador es 18, por lo que los porcentajes aproximados son 55.6%, 27.8% y 16.7%. Las dos sin programación siguen en la dona, pero no participan en esos porcentajes. La tarjeta predominante muestra Finalizadas.
+
 #### Otros paneles
 
 - **Cumplimiento promedio y desempeño por unidad:** comparación del avance y brechas entre unidades; la tabla de desempeño permite filtrar el tablero por una unidad.
@@ -121,6 +166,7 @@ Los umbrales son configurables por Planificación. Valores predeterminados: Fina
 - **Tendencia hacia la meta anual:** la línea azul representa plan acumulado y la verde ejecución acumulada, ambos como porcentaje de la meta anual. No confunda ese valor con el ritmo ejecución ÷ plan al corte.
 - **Pareto de causas raíz:** agrupa causas tipificadas en evidencias, justificaciones, acciones correctivas y reprogramaciones. La participación y el acumulado ayudan a identificar las causas más frecuentes.
 
+<a id="42-dashboard-plurianual-seguimiento-estrategico-pei"></a>
 ### 4.2 Dashboard Plurianual — seguimiento estratégico PEI
 
 ![Esquema de los filtros, promedios, tendencia, distribución y mapa de prioridad](docs/manual_usuario_v2/figuras/03_dashboard_pei.svg)
@@ -141,6 +187,9 @@ Los umbrales son configurables por Planificación. Valores predeterminados: Fina
 
 Las actividades sin programación anual positiva se excluyen de los promedios. El cumplimiento de cada actividad se limita a 0–100%.
 
+**Ejemplo:** dos actividades tienen programación acumulada de 40% al corte. Si registran 32% y 52% realizado, sus cumplimientos al corte son 80% y 130%. Para promedios, el segundo se limita a 100%; el promedio simple es 90%. La tendencia hacia la meta anual, en cambio, muestra el realizado acumulado respecto a la meta anual y puede superar 100% si la ejecución excede esa meta.
+
+<a id="43-matriz-pao-y-productos-ins"></a>
 ### 4.3 Matriz PAO y Productos INS
 
 ![Esquema de la matriz PAO y sus columnas trimestrales](docs/manual_usuario_v2/figuras/04_matriz_pao.svg)
@@ -160,6 +209,7 @@ Los botones de IA pueden mejorar la redacción SMART, proponer un indicador o su
 
 Para registrar avance directo, ingrese el porcentaje **Realizado** por trimestre; deje vacío un trimestre aún no evaluado. En actividades consolidadas, agregue los productos hijos con su tipo, nombre y programación; luego corrija P/R en cada fila y guarde. Solo se cuentan los entregables que se registraron: no se deducen del texto de la actividad. Las acciones de edición dependen del rol, unidad y estado del ciclo.
 
+<a id="44-evidencias-y-justificaciones"></a>
 ### 4.4 Evidencias y Justificaciones
 
 ![Esquema del formulario y del expediente documental](docs/manual_usuario_v2/figuras/05_evidencias.svg)
@@ -177,6 +227,7 @@ El expediente se filtra por período acumulativo, tipo y unidad. **Imprimir Hist
 
 El sistema muestra una vista previa del estado de la actividad al momento de registrar el respaldo. Revise las actividades vinculadas y el trimestre antes de guardar. Un enlace externo no se almacena como archivo en la bóveda: confirme que sus destinatarios tengan permiso para abrirlo.
 
+<a id="45-matriz-de-riesgos"></a>
 ### 4.5 Matriz de Riesgos
 
 ![Esquema de la evaluación F por I y del seguimiento trimestral](docs/manual_usuario_v2/figuras/06_riesgos.svg)
@@ -187,6 +238,7 @@ Al registrar un riesgo, complete proceso, unidad, tipo, descripción, probabilid
 
 La tabla permite registrar materialización por trimestre y acción tomada. Si se materializa, gestione evidencia desde la acción de la fila. El respaldo se vincula al riesgo completo, no a un trimestre específico. **Exportar Excel** descarga la matriz; **Imprimir Riesgos** prepara matriz y ficha.
 
+<a id="46-foda-consolidado-y-came"></a>
 ### 4.6 FODA Consolidado y CAME
 
 ![Esquema de recepción, cuadrantes FODA, estrategias CAME y validación](docs/manual_usuario_v2/figuras/07_foda_came.svg)
@@ -201,6 +253,7 @@ FODA recoge **Fortalezas internas (F)**, **Oportunidades externas (O)**, **Debil
 
 Una versión oficial se conserva al iniciar una nueva revisión. **Descartar borrador** elimina el borrador o restaura la versión oficial vigente; conserva los aportes. **Limpiar Módulo** puede eliminar información no oficializada: úselo solo con autorización y confirmación. El análisis vigente puede imprimirse o guardarse como PDF.
 
+<a id="47-consultas-y-reportes-pao"></a>
 ### 4.7 Consultas y reportes PAO
 
 ![Esquema del constructor de consultas, resultados y gráfico](docs/manual_usuario_v2/figuras/08_consultas.svg)
@@ -216,6 +269,7 @@ Una versión oficial se conserva al iniciar una nueva revisión. **Descartar bor
 
 Los indicadores del conjunto incluyen actividades filtradas, productos registrados, avance, cumplimiento simple y ponderado.
 
+<a id="48-informes-gerenciales"></a>
 ### 4.8 Informes Gerenciales
 
 ![Esquema de la configuración y vista previa editable del informe](docs/manual_usuario_v2/figuras/09_informe.svg)
@@ -229,6 +283,7 @@ Los indicadores del conjunto incluyen actividades filtradas, productos registrad
 
 Si la IA no está disponible, puede generarse un informe determinista con datos verificados, indicando que no se utilizó texto de IA. Los anexos seleccionados se mencionan, pero no se adjuntan ni generan automáticamente. Editar la vista previa no modifica los registros PAO.
 
+<a id="49-parametrizacion"></a>
 ### 4.9 Parametrización
 
 ![Esquema de las áreas de configuración institucional](docs/manual_usuario_v2/figuras/10_parametrizacion.svg)
@@ -248,6 +303,7 @@ Los cambios de umbrales y ponderaciones afectan los cálculos de los módulos qu
 
 ---
 
+<a id="5-interpretacion-de-indicadores"></a>
 ## 5. Interpretación de indicadores
 
 - **Cumplimiento al corte:** compara lo ejecutado con lo programado hasta el trimestre elegido; no equivale necesariamente al porcentaje de la meta anual ya alcanzado.
@@ -260,6 +316,7 @@ Los cambios de umbrales y ponderaciones afectan los cálculos de los módulos qu
 - **Productos registrados:** son entregables hijos capturados en el sistema; no se infieren del texto de la actividad.
 - **Puntaje de prioridad:** ordena las acciones; no equivale a porcentaje de cumplimiento.
 
+<a id="6-recomendaciones-de-uso"></a>
 ## 6. Recomendaciones de uso
 
 - Confirme ciclo, corte, unidad y filtro POI antes de interpretar una cifra o exportar.
@@ -269,6 +326,7 @@ Los cambios de umbrales y ponderaciones afectan los cálculos de los módulos qu
 - Consulte las ayudas emergentes cuando una métrica se use para tomar decisiones.
 - Si no puede ver o editar algo, verifique el rol, la responsabilidad asignada y el estado del ciclo con Planificación.
 
+<a id="7-ayuda-ante-situaciones-frecuentes"></a>
 ## 7. Ayuda ante situaciones frecuentes
 
 | Situación | Qué revisar |
@@ -285,3 +343,9 @@ Los cambios de umbrales y ponderaciones afectan los cálculos de los módulos qu
 ---
 
 **Nota sobre las figuras:** son recreaciones esquemáticas de la interfaz a partir de la aplicación actual. No representan datos productivos ni sustituyen los valores que aparecen en una sesión real.
+
+Para dudas o para reportar una diferencia entre el manual y el sistema, consulte a la Unidad de Planificación y Calidad.
+
+---
+
+**Referencia de autoría:** Ing. Roberto Iván Rodas Espinoza, Coordinador de la Unidad de Planificación y Calidad del Instituto Nacional de Salud, Ministerio de Salud, El Salvador. Autor del sistema y de este manual.

@@ -682,6 +682,16 @@
                 <span id="dashboard-semaforo-dominante-pct" class="text-sky-700"></span>
               </span>
             </div>
+            <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+              <div class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+                <span id="dashboard-semaforo-ejecucion-label" class="font-semibold uppercase tracking-wide text-slate-500">Actividades en ejecución</span>
+                <span id="dashboard-semaforo-ejecucion-pct" class="font-bold text-sky-700">Sin datos</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+                <span id="dashboard-semaforo-retraso-label" class="font-semibold uppercase tracking-wide text-slate-500">Retraso o sin registro</span>
+                <span id="dashboard-semaforo-retraso-pct" class="font-bold text-rose-700">Sin datos</span>
+              </div>
+            </div>
           </div>
           <div class="bg-white p-5 rounded-xl card-shadow border border-slate-200 lg:col-span-3 flex flex-col">
             <h3 class="text-sm font-bold text-slate-800 mb-3">Cumplimiento Promedio por Unidad Organizativa (%)</h3>
@@ -972,7 +982,7 @@
             <h2 class="text-lg font-bold text-slate-800">Tablero Estratégico Plurianual (PEI)</h2>
             <p class="text-xs text-slate-500">Compara el cumplimiento promedio de las actividades, su evolución por ciclos y su distribución entre los ejes, estrategias y líneas de acción del MINSAL.</p>
           </div>
-          <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)] xl:w-[52rem] xl:max-w-full xl:grid-cols-[minmax(20rem,1.4fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)]">
+          <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)] xl:w-[60rem] xl:max-w-full xl:grid-cols-[minmax(26rem,1.8fr)_minmax(7rem,0.65fr)_minmax(12rem,1fr)]">
             <label class="text-[10px] font-semibold text-slate-600">
               Plan estratégico institucional
               <select id="dash-plan-select" class="mt-1 block w-full min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50"></select>
@@ -1071,14 +1081,14 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 id="pei-prioridad-titulo" class="text-sm font-bold text-slate-800">Mapa de prioridad gerencial</h3>
-                <p class="mt-1 text-[11px] text-slate-500">Cruza cumplimiento ponderado, participación en el peso estratégico y cantidad de actividades.</p>
+                <p class="mt-1 text-[11px] text-slate-500">Eje vertical: participación del peso en el PEI del MINSAL. Eje horizontal: cumplimiento ponderado de actividades INS planificadas.</p>
               </div>
               <div class="relative group inline-flex items-center shrink-0">
                 <button type="button" aria-label="Cómo interpretar el mapa de prioridad gerencial" aria-describedby="pei-prioridad-tooltip"
                   class="w-5 h-5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-[11px] font-bold cursor-help transition focus:outline-none focus:ring-2 focus:ring-sky-500">ⓘ</button>
                 <div id="pei-prioridad-tooltip" role="tooltip"
                   class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-80 sm:w-[30rem] max-w-[calc(100vw_-_2rem)] p-3.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-2xl z-50 border border-slate-700 normal-case font-normal">
-                  <p><strong class="text-indigo-300">Qué muestra:</strong> cada burbuja representa un eje, estrategia o línea del nivel seleccionado. La posición horizontal es su cumplimiento promedio ponderado; la vertical es su proporción del peso gerencial del nivel. El tamaño representa la cantidad de actividades registradas.</p>
+                  <p><strong class="text-indigo-300">Qué muestra:</strong> cada burbuja representa un eje, estrategia o línea del nivel seleccionado. La posición horizontal es el cumplimiento ponderado de las actividades INS planificadas; la vertical es la participación del peso en el PEI MINSAL. El tamaño representa la cantidad de actividades registradas.</p>
                   <p class="mt-2"><strong class="text-indigo-300">Lectura gerencial:</strong> elementos más altos tienen más peso relativo en el portafolio seleccionado. Una burbuja alta y a la izquierda combina alta prioridad relativa con bajo cumplimiento, por lo que merece revisión; una alta y a la derecha combina alta prioridad y buen cumplimiento, y sus prácticas podrían sostenerse o replicarse.</p>
                   <p class="mt-2"><strong class="text-indigo-300">Ejemplo:</strong> un eje que representa 30% del peso del portafolio y tiene 55% de cumplimiento ponderado aparece alto y a la izquierda: revise sus actividades prioritarias y causas de brecha. Otro con 10% del peso y 95% de cumplimiento aparece bajo y a la derecha: cumple bien, aunque su participación relativa es menor.</p>
                   <p class="mt-2"><strong class="text-indigo-300">Precaución:</strong> la ponderación refleja la prioridad asignada en el sistema, no presupuesto, esfuerzo ni impacto real. Si todas las actividades tienen peso 1, la participación representa principalmente la proporción de actividades. Use el filtro anual o por ciclos y explore los elementos para localizar acciones; las burbujas no definen por sí solas umbrales de alerta.</p>
@@ -3667,7 +3677,7 @@
 
       poblarFiltrosPeiCubo();
 
-      const planOpts = planesList.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}</option>`).join('');
+      const planOpts = planesList.map(p => `<option value="${escapeHtml(p.id)}" title="${escapeHtml(p.nombre)}">${escapeHtml(p.nombre)}</option>`).join('');
       document.getElementById('dash-plan-select').innerHTML = planOpts;
       document.getElementById('ciclo-plan-id').innerHTML = planOpts;
 
@@ -5230,12 +5240,53 @@
         color: colores[indice],
         cantidad: filasVista.filter(r => r.semaforo_calculado === estado).length
       })).filter(item => item.cantidad > 0).sort((a, b) => b.cantidad - a.cantidad);
-      const totalSemaforo = datosSemaforo.reduce((sum, item) => sum + item.cantidad, 0);
-      const dominante = datosSemaforo[0];
+      const gruposResumenSemaforo = [
+        {
+          estado: 'Finalizadas',
+          color: 'text-emerald-700',
+          cantidad: filasVista.filter(r => r.semaforo_calculado === 'Finalizada').length
+        },
+        {
+          estado: 'Actividades en ejecución',
+          color: 'text-sky-700',
+          cantidad: filasVista.filter(r => ['En curso', 'En atención'].includes(r.semaforo_calculado)).length
+        },
+        {
+          estado: 'Retraso o sin registro',
+          color: 'text-rose-700',
+          cantidad: filasVista.filter(r => ['Con retraso', 'Sin registro'].includes(r.semaforo_calculado)).length
+        }
+      ];
+      const totalResumenSemaforo = gruposResumenSemaforo.reduce((sum, grupo) => sum + grupo.cantidad, 0);
+      const gruposResumenOrdenados = gruposResumenSemaforo
+        .slice()
+        .sort((a, b) => b.cantidad - a.cantidad);
+      const dominante = totalResumenSemaforo > 0 ? gruposResumenOrdenados[0] : null;
+      const gruposRestantes = dominante
+        ? gruposResumenOrdenados.slice(1)
+        : gruposResumenSemaforo.slice(0, 2);
       actualizarTextoDashboard('dashboard-semaforo-dominante', dominante?.estado || 'Sin datos');
       actualizarTextoDashboard(
         'dashboard-semaforo-dominante-pct',
-        dominante ? `${((dominante.cantidad / totalSemaforo) * 100).toFixed(1)}%` : ''
+        dominante ? `${(dominante.cantidad / totalResumenSemaforo * 100).toFixed(1)}%` : ''
+      );
+      const ejecucionPct = document.getElementById('dashboard-semaforo-ejecucion-pct');
+      if (ejecucionPct) ejecucionPct.className = `font-bold ${gruposRestantes[0]?.color || 'text-sky-700'}`;
+      actualizarTextoDashboard('dashboard-semaforo-ejecucion-label', gruposRestantes[0]?.estado || 'Sin datos');
+      actualizarTextoDashboard(
+        'dashboard-semaforo-ejecucion-pct',
+        totalResumenSemaforo > 0
+          ? `${(gruposRestantes[0].cantidad / totalResumenSemaforo * 100).toFixed(1)}%`
+          : 'Sin datos'
+      );
+      const retrasoPct = document.getElementById('dashboard-semaforo-retraso-pct');
+      if (retrasoPct) retrasoPct.className = `font-bold ${gruposRestantes[1]?.color || 'text-rose-700'}`;
+      actualizarTextoDashboard('dashboard-semaforo-retraso-label', gruposRestantes[1]?.estado || 'Sin datos');
+      actualizarTextoDashboard(
+        'dashboard-semaforo-retraso-pct',
+        totalResumenSemaforo > 0
+          ? `${(gruposRestantes[1].cantidad / totalResumenSemaforo * 100).toFixed(1)}%`
+          : 'Sin datos'
       );
 
       const pluginCentroSemaforo = {
@@ -5850,7 +5901,7 @@
       if (contenedorGrafica) contenedorGrafica.style.height = `${alturaGraficas}px`;
       if (contenedorTendencia) contenedorTendencia.style.height = `${alturaGraficas}px`;
       if (contenedorDistribucion) contenedorDistribucion.style.height = `${alturaGraficas}px`;
-      if (contenedorPrioridad) contenedorPrioridad.style.height = `${alturaGraficas}px`;
+      if (contenedorPrioridad) contenedorPrioridad.style.height = `${Math.max(360, alturaGraficas)}px`;
       if (charts.ejes) charts.ejes.destroy();
       charts.ejes = new Chart(canvas, {
         type: 'bar',
@@ -6012,13 +6063,16 @@
               x: {
                 min: 0,
                 max: 100,
-                title: { display: true, text: 'Cumplimiento ponderado (%)' },
+                title: {
+                  display: true,
+                  text: ['Cumplimiento ponderado de actividades', 'INS planificadas (%)']
+                },
                 ticks: { callback: valor => `${valor}%` }
               },
               y: {
                 min: 0,
                 max: 100,
-                title: { display: true, text: 'Participación del peso (%)' },
+                title: { display: true, text: 'Participación del peso en el PEI MINSAL (%)' },
                 ticks: { callback: valor => `${valor}%` }
               }
             },
@@ -6031,8 +6085,8 @@
                     const item = resumenesNodos[contexto.dataIndex];
                     return item
                       ? [
-                        `Cumplimiento ponderado: ${Number(contexto.parsed.x || 0).toFixed(1)}%`,
-                        `Participación del peso: ${Number(contexto.parsed.y || 0).toFixed(1)}%`,
+                        `Cumplimiento ponderado de actividades INS planificadas: ${Number(contexto.parsed.x || 0).toFixed(1)}%`,
+                        `Participación del peso en el PEI MINSAL: ${Number(contexto.parsed.y || 0).toFixed(1)}%`,
                         `Actividades: ${item.nodo.metricas.actividades}`
                       ]
                       : '';
@@ -6072,7 +6126,9 @@
         errorEl.textContent = '';
         errorEl.classList.add('hidden');
       }
-      const planId = document.getElementById('dash-plan-select')?.value;
+      const planSelect = document.getElementById('dash-plan-select');
+      const planId = planSelect?.value;
+      if (planSelect) planSelect.title = planSelect.selectedOptions[0]?.textContent || '';
       const solicitud = ++dashboardPeiSolicitud;
       dashboardPeiEjeId = '';
       dashboardPeiEstrategiaId = '';
@@ -6104,7 +6160,8 @@
 
       if (anioSelect) {
         anioSelect.innerHTML = anios.map(anio => `<option value="${anio}">${anio}</option>`).join('');
-        anioSelect.value = String(anios[anios.length - 1]);
+        const anioActual = new Date().getFullYear();
+        anioSelect.value = String(anios.includes(anioActual) ? anioActual : anios[anios.length - 1]);
       }
 
       const ciclosIds = ciclosPlan.map(ciclo => ciclo.id);

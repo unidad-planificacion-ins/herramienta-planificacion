@@ -66,7 +66,7 @@ El sistema reúne la programación y el seguimiento anual de actividades del **P
 5. Para consultar este manual, seleccione el icono del libro en la barra superior. En el panel puede leerlo o elegir **Imprimir / Guardar como PDF** y seleccionar la opción de PDF de su navegador.
 6. Use el botón de cerrar sesión para salir.
 
-![Esquema de navegación, ciclo activo y perfiles](docs/manual_usuario_v2/figuras/01_navegacion.svg)
+![Esquema de navegación, ciclo activo y perfiles](../manual/figuras/01_navegacion.svg)
 
 ### Perfiles y permisos
 
@@ -121,7 +121,7 @@ Si un módulo o botón no aparece, solicite a Planificación que verifique su pe
 <a id="41-dashboard-anual-seguimiento-operativo-pao"></a>
 ### 4.1 Dashboard Anual — seguimiento operativo PAO
 
-![Esquema del Dashboard Anual, filtros, indicadores, dona y acciones prioritarias](docs/manual_usuario_v2/figuras/02_dashboard_anual.svg)
+![Esquema del Dashboard Anual, filtros, indicadores, dona y acciones prioritarias](../manual/figuras/02_dashboard_anual.svg)
 
 #### Filtros y contexto
 
@@ -169,7 +169,7 @@ Los umbrales son configurables por Planificación. Valores predeterminados: Fina
 <a id="42-dashboard-plurianual-seguimiento-estrategico-pei"></a>
 ### 4.2 Dashboard Plurianual — seguimiento estratégico PEI
 
-![Esquema de los filtros, promedios, tendencia, distribución y mapa de prioridad](docs/manual_usuario_v2/figuras/03_dashboard_pei.svg)
+![Esquema de los filtros, promedios, tendencia, distribución y mapa de prioridad](../manual/figuras/03_dashboard_pei.svg)
 
 1. Seleccione el plan estratégico.
 2. Seleccione el año de corte. El sistema preselecciona el año actual si existe para el plan; si no, el más reciente disponible.
@@ -192,7 +192,7 @@ Las actividades sin programación anual positiva se excluyen de los promedios. E
 <a id="43-matriz-pao-y-productos-ins"></a>
 ### 4.3 Matriz PAO y Productos INS
 
-![Esquema de la matriz PAO y sus columnas trimestrales](docs/manual_usuario_v2/figuras/04_matriz_pao.svg)
+![Esquema de la matriz PAO y sus columnas trimestrales](../manual/figuras/04_matriz_pao.svg)
 
 En esta pantalla se programan y mantienen actividades y entregables.
 
@@ -212,7 +212,7 @@ Para registrar avance directo, ingrese el porcentaje **Realizado** por trimestre
 <a id="44-evidencias-y-justificaciones"></a>
 ### 4.4 Evidencias y Justificaciones
 
-![Esquema del formulario y del expediente documental](docs/manual_usuario_v2/figuras/05_evidencias.svg)
+![Esquema del formulario y del expediente documental](../manual/figuras/05_evidencias.svg)
 
 Para registrar un respaldo:
 
@@ -230,7 +230,7 @@ El sistema muestra una vista previa del estado de la actividad al momento de reg
 <a id="45-matriz-de-riesgos"></a>
 ### 4.5 Matriz de Riesgos
 
-![Esquema de la evaluación F por I y del seguimiento trimestral](docs/manual_usuario_v2/figuras/06_riesgos.svg)
+![Esquema de la evaluación F por I y del seguimiento trimestral](../manual/figuras/06_riesgos.svg)
 
 Registra riesgos operativos y de soborno (ISO 37001). Se puede filtrar por tipo y seguimiento (todos, materializados, no materializados o materializados pendientes de documentación) y ordenar por registro, exposición o proceso.
 
@@ -241,7 +241,7 @@ La tabla permite registrar materialización por trimestre y acción tomada. Si s
 <a id="46-foda-consolidado-y-came"></a>
 ### 4.6 FODA Consolidado y CAME
 
-![Esquema de recepción, cuadrantes FODA, estrategias CAME y validación](docs/manual_usuario_v2/figuras/07_foda_came.svg)
+![Esquema de recepción, cuadrantes FODA, estrategias CAME y validación](../manual/figuras/07_foda_came.svg)
 
 FODA recoge **Fortalezas internas (F)**, **Oportunidades externas (O)**, **Debilidades internas (D)** y **Amenazas externas (A)**.
 
@@ -256,7 +256,7 @@ Una versión oficial se conserva al iniciar una nueva revisión. **Descartar bor
 <a id="47-consultas-y-reportes-pao"></a>
 ### 4.7 Consultas y reportes PAO
 
-![Esquema del constructor de consultas, resultados y gráfico](docs/manual_usuario_v2/figuras/08_consultas.svg)
+![Esquema del constructor de consultas, resultados y gráfico](../manual/figuras/08_consultas.svg)
 
 1. Agrupe por unidad, eje, estrategia, tipo de producto, responsable o estado.
 2. Seleccione **Resumen agrupado**, **Detalle de actividades** o **Detalle de productos**.
@@ -272,7 +272,7 @@ Los indicadores del conjunto incluyen actividades filtradas, productos registrad
 <a id="48-informes-gerenciales"></a>
 ### 4.8 Informes Gerenciales
 
-![Esquema de la configuración y vista previa editable del informe](docs/manual_usuario_v2/figuras/09_informe.svg)
+![Esquema de la configuración y vista previa editable del informe](../manual/figuras/09_informe.svg)
 
 1. Seleccione el trimestre.
 2. Opcionalmente, indique un enfoque o use los temas sugeridos: panorama y decisiones, cumplimiento por unidad, datos y evidencia pendientes, riesgos y controles, tendencia T1–T4, entregables y cierre.
@@ -286,7 +286,7 @@ Si la IA no está disponible, puede generarse un informe determinista con datos 
 <a id="49-parametrizacion"></a>
 ### 4.9 Parametrización
 
-![Esquema de las áreas de configuración institucional](docs/manual_usuario_v2/figuras/10_parametrizacion.svg)
+![Esquema de las áreas de configuración institucional](../manual/figuras/10_parametrizacion.svg)
 
 Disponible para Planificación:
 

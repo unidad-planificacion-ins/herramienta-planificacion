@@ -117,6 +117,29 @@ test("detecta secciones vacías, duplicadas y párrafos repetidos", () => {
   assert.equal(contexto.cumpleContratoEditorialInformeGerencial(conNegritas, contexto.guia), true);
 });
 
+test("normaliza apartados de segundo nivel solo cuando coinciden con la guía y su orden", () => {
+  const guia = contexto.guia.replace("4. Análisis de desviaciones", "4. Estado de Semáforo\n5. Análisis de desviaciones")
+    .replace("5. Gestión de riesgos", "6. Gestión de riesgos")
+    .replace("6. Conclusiones", "7. Conclusiones")
+    .replace("7. Recomendaciones", "8. Recomendaciones")
+    .replace("8. Índice de anexos", "9. Índice de anexos");
+  const datos = resumen();
+  const base = contexto.ajustarRespaldoALaGuia(contexto.construirBorradorRespaldoGerencial(datos, "fecha"), guia, datos);
+  const conTitulo = "# Informe gerencial\n\n" + base.replace(/^# /gm, "## ");
+  assert.match(contexto.diagnosticarEstructuraInformeGerencial(conTitulo, guia), /se recibieron 1 \(9 subtítulos/);
+  const normalizado = contexto.normalizarEncabezadosInformeGerencial(conTitulo, guia);
+  assert.match(normalizado, /^\*\*Informe gerencial\*\*/);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(normalizado, guia), true);
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(normalizado, guia), true);
+  const primerApartadoPrincipal = base.replace(/^# ([2-9]\.)/gm, "## $1");
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(
+    contexto.normalizarEncabezadosInformeGerencial(primerApartadoPrincipal, guia), guia), true);
+  const ambiguo = conTitulo.replace("## 4. Estado de Semáforo", "## 4. Otro apartado");
+  assert.equal(contexto.normalizarEncabezadosInformeGerencial(ambiguo, guia), ambiguo);
+  const duplicado = conTitulo + "\n## 4. Estado de Semáforo\nDuplicado";
+  assert.equal(contexto.normalizarEncabezadosInformeGerencial(duplicado, guia), duplicado);
+});
+
 test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finalizada", () => {
   const datos = {
     metricas_cumplimiento: { total_registros_evaluados: 100, promedio_acotado_100: 82.3 },

@@ -13353,6 +13353,38 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       .slice(0, longitudMaxima);
   }
 
+  function normalizarEncabezadosInformeGerencial(texto, guiaBase = "") {
+    const apartados = extraerApartadosGuiaEditorial(guiaBase);
+    if (!apartados.length) return texto;
+    const lineas = String(texto || "").split("\n");
+    const encabezados = lineas.flatMap((linea, indice) => {
+      const coincidencia = linea.match(/^(#{1,2})\s+(.+?)\s*#*\s*$/);
+      return coincidencia ? [{ indice, nivel: coincidencia[1].length, titulo: coincidencia[2] }] : [];
+    });
+    const principales = encabezados.filter((encabezado) => encabezado.nivel === 1);
+    if (principales.length !== 1) return texto;
+    const normalizar = (valor) => valor.replace(/\*\*/g, "")
+      .replace(/^\s*\d+\s*[.)-]\s*/, "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("es").replace(/\s+/g, " ").trim();
+    const encontrados = apartados.map(({ titulo }) =>
+      encabezados.filter((encabezado) => normalizar(encabezado.titulo) === normalizar(titulo))
+    );
+    if (encontrados.some((coincidencias) => coincidencias.length !== 1)) return texto;
+    const ordenados = encontrados.map(([encabezado]) => encabezado);
+    if (ordenados.some((encabezado, indice) => indice > 0 && encabezado.indice <= ordenados[indice - 1].indice)) return texto;
+    const principal = principales[0];
+    const principalEsApartado = ordenados.some((encabezado) => encabezado.indice === principal.indice);
+    if (!principalEsApartado && principal.indice > ordenados[0].indice) return texto;
+    const resultado = [...lineas];
+    if (!principalEsApartado) resultado[principal.indice] = `**${principal.titulo}**`;
+    for (const encabezado of ordenados) {
+      if (encabezado.nivel === 2) resultado[encabezado.indice] = resultado[encabezado.indice].replace(/^##(?=\s)/, "#");
+    }
+    const normalizado = resultado.join("\n");
+    return cumpleEstructuraInformeGerencial(normalizado, guiaBase) ? normalizado : texto;
+  }
+
   function diagnosticarEstructuraInformeGerencial(texto, guiaBase = "") {
     const normalizar = (valor) => String(valor || "")
       .normalize("NFD")
@@ -13393,7 +13425,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       )
     );
     if (encabezados.length !== patrones.length) {
-      return `Se esperaban ${patrones.length} apartados principales y se recibieron ${encabezados.length}`;
+      const subtitulos = lineas.filter((linea) => /^##\s+/.test(linea.trim())).length;
+      return `Se esperaban ${patrones.length} apartados principales y se recibieron ${encabezados.length} (${subtitulos} subtítulos de segundo nivel)`;
     }
     if (secciones.some((seccion) => !seccion.some((linea) => linea.trim() && !/^#{1,6}\s/.test(linea.trim())))) {
       return "Hay apartados principales sin contenido";
@@ -14454,7 +14487,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           mostrarEstadoInformeIA("error", "El ciclo o trimestre cambió durante la generación. Se conservó el texto anterior; vuelve a generar el informe.");
           return;
         }
-        const borradorLimpio = borradorIA.replace(/\r\n/g, "\n").trim();
+        const borradorLimpio = normalizarEncabezadosInformeGerencial(borradorIA.replace(/\r\n/g, "\n").trim(), guiaBase);
         const motivoRechazo = !borradorLimpio ? "La respuesta está vacía"
           : diagnosticarEstructuraInformeGerencial(borradorLimpio, guiaBase)
             || diagnosticarCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)

@@ -109,6 +109,38 @@ test("detecta secciones vacías, duplicadas y párrafos repetidos", () => {
   assert.equal(contexto.cumpleEstructuraInformeGerencial(vacio, contexto.guia), false);
   const parrafo = "Una observación institucional con suficiente información para probar la detección de párrafos duplicados en el informe completo.";
   assert.equal(contexto.cumpleContratoEditorialInformeGerencial(`${texto}\n\n${parrafo}\n\n${parrafo}`, contexto.guia), false);
+  assert.match(contexto.diagnosticarEstructuraInformeGerencial(vacio, contexto.guia), /sin contenido/);
+  assert.match(contexto.diagnosticarContratoEditorialInformeGerencial(`${texto}\n\n${parrafo}\n\n${parrafo}`, contexto.guia), /repetidos/);
+  const faltante = texto.replace(/^Conclusión 4:.*$/m, "");
+  assert.match(contexto.diagnosticarContratoEditorialInformeGerencial(faltante, contexto.guia), /exige 4 conclusiones y se detectaron 3/);
+  const conNegritas = texto.replace(/^(Conclusión [1-4]:)/gm, "**$1**");
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(conNegritas, contexto.guia), true);
+});
+
+test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finalizada", () => {
+  const datos = {
+    metricas_cumplimiento: { total_registros_evaluados: 100, promedio_acotado_100: 82.3 },
+    semaforos: { finalizadas_100_anual: 57 },
+  };
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(
+    "57 actividades finalizadas; el promedio de avance fue 82.3%.", datos), true);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(
+    "57 actividades alcanzaron el 100% de la meta y el promedio fue 82.3%.", datos), true);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial("Finalizadas: 57 (57.0%).", datos), true);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial("Finalizadas: 57 (60%).", datos), /porcentaje declarado/);
+  datos.semaforos.finalizadas_100_anual = null;
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial("Finalizadas: 57%.", datos), true);
+});
+
+test("respaldo no exagera datos faltantes de riesgos ni cambia la cantidad de asuntos presentados", () => {
+  const datos = resumen();
+  datos.metricas_cumplimiento.total_registros_evaluados = 5;
+  datos.alertas_tempranas = Array.from({ length: 5 }, () => ({}));
+  datos.riesgos_sistema = [{ exposicion: 5, controles: "Control registrado", acciones_tomadas_contingencia: "" }];
+  const texto = contexto.construirBorradorRespaldoGerencial(datos, "fecha");
+  assert.match(texto, /ninguno reúne información disponible de exposición, control clave y acción de contingencia/);
+  assert.match(texto, /5 alertas de seguimiento aparecen en los estados recibidos; consulte los asuntos priorizados/);
+  assert.doesNotMatch(texto, /se presentan las 4/);
 });
 
 test("el respaldo no corta el detalle de una actividad", () => {

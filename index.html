@@ -13353,7 +13353,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       .slice(0, longitudMaxima);
   }
 
-  function cumpleEstructuraInformeGerencial(texto, guiaBase = "") {
+  function diagnosticarEstructuraInformeGerencial(texto, guiaBase = "") {
     const normalizar = (valor) => String(valor || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -13392,17 +13392,26 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           : encabezado.includes(patron) || patron.includes(encabezado)
       )
     );
-    if (encabezados.length !== patrones.length
-      || secciones.some((seccion) => !seccion.some((linea) => linea.trim() && !/^#{1,6}\s/.test(linea.trim())))
-      || posiciones.some((posicion) => posicion < 0)
-      || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
-      return false;
+    if (encabezados.length !== patrones.length) {
+      return `Se esperaban ${patrones.length} apartados principales y se recibieron ${encabezados.length}`;
     }
-
-    return true;
+    if (secciones.some((seccion) => !seccion.some((linea) => linea.trim() && !/^#{1,6}\s/.test(linea.trim())))) {
+      return "Hay apartados principales sin contenido";
+    }
+    if (posiciones.some((posicion) => posicion < 0)) {
+      return "Faltan títulos de la guía o no coinciden con ella";
+    }
+    if (posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
+      return "Los apartados están duplicados o no siguen el orden de la guía";
+    }
+    return "";
   }
 
-  function cumpleCongruenciaInformeGerencial(texto, resumen) {
+  function cumpleEstructuraInformeGerencial(texto, guiaBase = "") {
+    return !diagnosticarEstructuraInformeGerencial(texto, guiaBase);
+  }
+
+  function diagnosticarCongruenciaInformeGerencial(texto, resumen) {
     const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
     const promedioEsperado = resumen?.metricas_cumplimiento?.promedio_acotado_100;
     if (promedioEsperado !== null && promedioEsperado !== undefined) {
@@ -13413,29 +13422,36 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         const valorDeclarado = Number(promedioDeclarado[1].replace(",", "."));
         if (Number.isFinite(valorDeclarado)
           && Math.abs(valorDeclarado - Number(promedioEsperado)) > 0.1) {
-          return false;
+          return "El promedio de cumplimiento declarado no coincide con los datos del corte";
         }
       }
     }
 
     const totalEsperado = resumen?.metricas_cumplimiento?.total_registros_evaluados;
     const finalizadasEsperadas = resumen?.semaforos?.finalizadas_100_anual;
-    if (Number.isFinite(Number(totalEsperado)) && Number.isFinite(Number(finalizadasEsperadas))
-      && Number(totalEsperado) > 0) {
-      const porcentajeEsperado = Number((Number(finalizadasEsperadas) / Number(totalEsperado) * 100).toFixed(1));
-      const frasesFinalizadas = textoNormalizado.match(
-        /(?:finalizadas|alcanzaron el 100%)[^.\n]{0,100}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
-      ) || [];
-      for (const frase of frasesFinalizadas) {
-        const valor = Number((frase.match(/(\d{1,3}(?:[.,]\d+)?)\s*%/) || [])[1]?.replace(",", "."));
-        if (Number.isFinite(valor) && Math.abs(valor - porcentajeEsperado) > 0.1) return false;
+    if (Number.isInteger(totalEsperado) && totalEsperado > 0
+      && Number.isInteger(finalizadasEsperadas) && finalizadasEsperadas >= 0
+      && finalizadasEsperadas <= totalEsperado) {
+      const porcentajeEsperado = Number((finalizadasEsperadas / totalEsperado * 100).toFixed(1));
+      const porcentajesFinalizadas = textoNormalizado.matchAll(
+        /\bfinalizadas\s*(?:representan\s*|equivalen\s+a\s*|:\s*)?(?:\d+\s*\(\s*|\(\s*)?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
+      );
+      for (const coincidencia of porcentajesFinalizadas) {
+        const valor = Number(coincidencia[1].replace(",", "."));
+        if (Number.isFinite(valor) && Math.abs(valor - porcentajeEsperado) > 0.1) {
+          return "El porcentaje declarado de actividades finalizadas no coincide con los datos del corte";
+        }
       }
     }
 
-    return true;
+    return "";
   }
 
-  function cumpleContratoEditorialInformeGerencial(texto, guiaBase = "") {
+  function cumpleCongruenciaInformeGerencial(texto, resumen) {
+    return !diagnosticarCongruenciaInformeGerencial(texto, resumen);
+  }
+
+  function diagnosticarContratoEditorialInformeGerencial(texto, guiaBase = "") {
     const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
     const prohibiciones = [
       /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i,
@@ -13444,12 +13460,14 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       /\b(?:ciclo_id|actividad_id|producto_id|riesgo_id|semaforo_calculado|cumplimiento_acumulado_acotado_pct)\b/i,
       /\b(?:dar seguimiento|se requiere mejorar)\b/i,
     ];
-    if (prohibiciones.some((patron) => patron.test(textoNormalizado))) return false;
+    if (prohibiciones.some((patron) => patron.test(textoNormalizado))) {
+      return "El texto contiene identificadores técnicos, datos sin convertir o expresiones no admitidas";
+    }
 
     const parrafos = textoNormalizado.split(/\n\s*\n/)
       .map((parrafo) => parrafo.replace(/\s+/g, " ").trim().toLocaleLowerCase("es"))
       .filter((parrafo) => parrafo.length >= 100 && !/^[#|]/.test(parrafo));
-    if (new Set(parrafos).size !== parrafos.length) return false;
+    if (new Set(parrafos).size !== parrafos.length) return "Hay párrafos extensos repetidos";
 
     const contarElementos = (nombre) => {
       const lineas = textoNormalizado.split("\n");
@@ -13465,17 +13483,24 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         indice > seccion.indice && linea.match(/^#+/)[0].length <= nivel
       );
       return lineas.slice(seccion.indice + 1, siguiente?.indice ?? lineas.length)
-        .filter((linea) => /^\s*(?:[-*•]\s+|\d+[.)]\s+|(?:conclusi[oó]n|recomendaci[oó]n)\s+\d+\s*[:.)-])/i.test(linea)).length;
+        .filter((linea) => /^\s*(?:\*\*)?(?:[-*•]\s+|\d+[.)]\s+|(?:conclusi[oó]n|recomendaci[oó]n)\s+\d+\s*[:.)-])/i.test(linea)).length;
     };
     for (const nombre of ["conclusiones", "recomendaciones"]) {
       const requisito = guiaBase.match(new RegExp(`exactamente\\s+(\\d+|uno|una|dos|tres|cuatro|cinco)\\s+${nombre}`, "i"));
       if (!requisito) continue;
       const numero = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 }[requisito[1].toLowerCase()]
         ?? Number(requisito[1]);
-      if (contarElementos(nombre) !== numero) return false;
+      const encontrados = contarElementos(nombre);
+      if (encontrados !== numero) {
+        return `La guía exige ${numero} ${nombre} y se detectaron ${encontrados} elementos`;
+      }
     }
 
-    return true;
+    return "";
+  }
+
+  function cumpleContratoEditorialInformeGerencial(texto, guiaBase = "") {
+    return !diagnosticarContratoEditorialInformeGerencial(texto, guiaBase);
   }
 
   function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
@@ -14069,7 +14094,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           `• **${safeCell(riesgo.unidad, 45)} — ${safeCell(riesgo.proceso, 60)} (${safeCell(riesgo.tipo, 35)})**: ${safeCell(riesgo.descripcion, 85)}; exposición ${safeCell(riesgo.exposicion, 20)}; materialización ${Array.isArray(riesgo.trimestres_materializados) && riesgo.trimestres_materializados.length ? riesgo.trimestres_materializados.map((t) => `T${t}`).join(", ") : "no reportada"}; control: ${safeCell(riesgo.controles, 65)}; acción: ${safeCell(riesgo.acciones_tomadas_contingencia, 65)}.`
         )
       : riesgos.length
-        ? [`Se registraron ${riesgos.length} riesgos del sistema, pero el corte no incluye exposición, control clave ni acción de contingencia. Consulte la matriz de riesgos del ciclo antes de concluir sobre su estado.`]
+        ? [`Se registraron ${riesgos.length} riesgos del sistema, pero ninguno reúne información disponible de exposición, control clave y acción de contingencia. Consulte la matriz de riesgos del ciclo antes de concluir sobre su estado.`]
         : ["No se recibieron registros accesibles de la matriz de riesgos para el ciclo; validar con la unidad responsable antes de concluir que no existen riesgos."];
     const cumplimientoConclusion = m.total_registros_evaluados === 0
       ? "No es posible determinar cumplimiento ejecutado en este corte; la información disponible corresponde a programación."
@@ -14089,7 +14114,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     ];
     const conclusionItems = [
       `Conclusión 1: ${cumplimientoConclusion}`,
-      `Conclusión 2: ${m.total_registros_evaluados ? `${alertas.length} alertas de seguimiento aparecen en los estados recibidos; se presentan las ${Math.min(alertas.length, 4)} de mayor prioridad.` : "La programación permite analizar el diseño del plan, pero no su ejecución."}`,
+      `Conclusión 2: ${m.total_registros_evaluados ? `${alertas.length} alertas de seguimiento aparecen en los estados recibidos; consulte los asuntos priorizados en cumplimiento institucional.` : "La programación permite analizar el diseño del plan, pero no su ejecución."}`,
       `Conclusión 3: ${resumen.desviaciones_y_justificaciones.length} registros de justificación o desviación se recibieron para revisión; su ausencia no prueba que no hayan existido desviaciones.`,
       `Conclusión 4: La matriz de riesgos disponible contiene ${riesgos.length} registros${riesgosConDetalle.length ? `; se sintetizan los ${Math.min(riesgosConDetalle.length, 5)} con detalle completo para gestión.` : "; el corte no contiene detalle suficiente de exposición, controles y contingencias."}`,
     ];
@@ -14430,11 +14455,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           return;
         }
         const borradorLimpio = borradorIA.replace(/\r\n/g, "\n").trim();
-        if (!borradorLimpio.trim()
-          || !cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
-          || !cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
-          || !cumpleContratoEditorialInformeGerencial(borradorLimpio, guiaBase)) {
-          throw new Error("La respuesta de IA no superó las verificaciones de estructura, cifras o contenido editorial.");
+        const motivoRechazo = !borradorLimpio ? "La respuesta está vacía"
+          : diagnosticarEstructuraInformeGerencial(borradorLimpio, guiaBase)
+            || diagnosticarCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
+            || diagnosticarContratoEditorialInformeGerencial(borradorLimpio, guiaBase);
+        if (motivoRechazo) {
+          throw new Error(`La respuesta de IA no superó las verificaciones: ${motivoRechazo}`);
         }
         editorInforme.value = borradorLimpio;
         window.resumenInformeGerencialActual = resumenEstructurado;

@@ -204,6 +204,68 @@ test("respaldo no exagera datos faltantes de riesgos ni cambia la cantidad de as
   assert.doesNotMatch(texto, /se presentan las 4/);
 });
 
+test("distingue trimestre futuro, en curso y concluido sin afirmar un corte histórico", () => {
+  const construir = (fechaConsulta) => contexto.construirResumenGerencialEstructurado({
+    trim: 4, cicloId: "ciclo", fechaConsulta,
+  });
+  const futuro = construir(new Date(2026, 8, 30));
+  const enCurso = construir(new Date(2026, 11, 21));
+  const ultimoDia = construir(new Date(2026, 11, 31));
+  const concluido = construir(new Date(2027, 0, 1));
+  assert.equal(futuro.periodo.estado_trimestre, "no_iniciado");
+  assert.equal(enCurso.periodo.estado_trimestre, "en_curso");
+  assert.equal(ultimoDia.periodo.estado_trimestre, "en_curso");
+  assert.equal(concluido.periodo.estado_trimestre, "concluido");
+  assert.match(enCurso.periodo.fin_trimestre, /31 de diciembre de 2026/);
+  assert.match(enCurso.periodo.nota_consulta, /no constituyen una instantánea histórica/);
+  assert.match(enCurso.fuentes_datos.evaluaciones_y_avance, /Tablero PAO/);
+  assert.match(enCurso.metricas_cumplimiento.metodologia, /no ponderados/);
+  const borrador = contexto.construirBorradorRespaldoGerencial(enCurso, enCurso.periodo.fecha_consulta);
+  assert.match(borrador, /Trimestre en curso; resultado preliminar/);
+  assert.match(borrador, /Período acumulado programado/);
+  assert.match(borrador, /Fuentes de referencia/);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(borrador, ""), true);
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(borrador, ""), true);
+  assert.match(contexto.insertarAvisoPeriodoInforme("# 1. Datos\nTexto", concluido.periodo), /Trimestre concluido/);
+  const paraIA = contexto.prepararResumenParaIA(enCurso, []);
+  assert.equal(paraIA.periodo.estado_trimestre, "en_curso");
+  assert.equal(paraIA.fuentes_datos.riesgos, "Matriz de riesgos disponible del ciclo");
+  contexto.ciclosList = [{ id: "ciclo", anio: null }];
+  const sinAnio = construir(new Date(2026, 11, 21));
+  assert.equal(sinAnio.periodo.estado_trimestre, "desconocido");
+  assert.match(contexto.advertenciasInformeGerencial("", sinAnio).join(" "), /No se pudo determinar el estado del trimestre/);
+  contexto.ciclosList = [{ id: "ciclo", anio: 2026 }];
+});
+
+test("advierte sin rechazar riesgos incompletos y conteos explícitos incompatibles", () => {
+  const datos = resumen();
+  datos.periodo.estado_trimestre = "en_curso";
+  datos.metricas_cumplimiento.total_registros_evaluados = 10;
+  datos.metricas_cumplimiento.registros_con_avance = 10;
+  datos.semaforos = { finalizadas_100_anual: 6, en_curso: 1, en_atencion: 1, con_retraso: 2 };
+  datos.riesgos_sistema = [
+    { exposicion: 0, controles: "Control", acciones_tomadas_contingencia: "Acción" },
+    { exposicion: 4, controles: "Control", acciones_tomadas_contingencia: "No registrada" },
+  ];
+  const avisos = contexto.advertenciasInformeGerencial("7 de 10 actividades finalizadas.", datos);
+  assert.equal(avisos.length, 3);
+  assert.match(avisos.join(" "), /trimestre.*curso/i);
+  assert.match(avisos.join(" "), /1 de 2 riesgos/);
+  assert.match(avisos.join(" "), /conteo declarado de finalizadas/);
+  const correcto = contexto.advertenciasInformeGerencial("6 de 10 actividades finalizadas.", datos);
+  assert.equal(correcto.some((aviso) => aviso.includes("conteo declarado")), false);
+  const otroDenominador = contexto.advertenciasInformeGerencial("3 de 5 actividades finalizadas.", datos);
+  assert.equal(otroDenominador.some((aviso) => aviso.includes("conteo declarado")), false);
+  datos.matriz_cumplimiento_por_unidad = [
+    { estado: "Con retraso", justificaciones: [] },
+    { estado: "En atención", justificaciones: [{ justificacion: "Registrada" }] },
+  ];
+  datos.riesgos_sistema = [];
+  const sinDatos = contexto.advertenciasInformeGerencial("", datos).join(" ");
+  assert.match(sinDatos, /No se recibieron riesgos/);
+  assert.match(sinDatos, /Actividades en retraso o atención sin justificación vinculada en los datos recibidos: 1/);
+});
+
 test("el respaldo no corta el detalle de una actividad", () => {
   const datos = resumen();
   const actividad = "Actividad extensa ".repeat(20);
@@ -233,6 +295,9 @@ test("conserva evidencias y justificaciones aunque la actividad no esté en cach
     trim: 1, cicloId: "ciclo", evalData, evData,
   });
   const paraIA = contexto.prepararResumenParaIA(estructurado, evData);
+  assert.equal(estructurado.metricas_cumplimiento.registros_con_avance, 1);
+  assert.equal(estructurado.metricas_cumplimiento.registros_cobertura_no_verificada, 1);
+  assert.match(contexto.advertenciasInformeGerencial("", estructurado).join(" "), /incluidas en el promedio sin cobertura acumulada verificable: 1/);
   const fila = paraIA.matriz_cumplimiento_por_unidad.find(item => item.actividad_id === "sin-cache");
   assert.equal(fila.medios_verificacion[0].titulo, "EVIDENCIA_UNICA");
   assert.equal(fila.justificaciones[0].justificacion, "CAUSA_DOCUMENTADA");
@@ -240,4 +305,32 @@ test("conserva evidencias y justificaciones aunque la actividad no esté en cach
   for (const marcador of ["EVIDENCIA_UNICA", "CAUSA_DOCUMENTADA", "EVIDENCIA_SIN_MATRIZ", "EVIDENCIA_SIN_VINCULO"]) {
     assert.equal(serializado.split(marcador).length - 1, 1, marcador);
   }
+});
+
+test("excluye del promedio actividades con ejecución acumulada incompleta", () => {
+  contexto.actividadesCache = [{
+    id: "actividad-parcial", actividad: "Actividad de prueba",
+    prog_t1: 1, prog_t2: 1, real_t1: 1, real_t2: null,
+  }];
+  const evaluar = () => contexto.construirResumenGerencialEstructurado({
+    trim: 2, cicloId: "ciclo",
+    evalData: [{ actividad_id: "actividad-parcial", semaforo_calculado: "En atención",
+      pct_cumplimiento_corte: 50, pct_cumplimiento_corte_acotado: 50 }],
+  });
+  const parcial = evaluar();
+  assert.equal(parcial.metricas_cumplimiento.total_registros_evaluados, 1);
+  assert.equal(parcial.metricas_cumplimiento.registros_con_avance, 0);
+  assert.equal(parcial.metricas_cumplimiento.promedio_acotado_100, null);
+  assert.equal(parcial.matriz_cumplimiento_por_unidad[0].cumplimiento_acumulado_acotado_pct, null);
+  assert.match(contexto.advertenciasInformeGerencial("", parcial).join(" "), /Evaluaciones excluidas del promedio.*: 1/);
+  assert.match(parcial.datos_del_corte.nota, /quedar fuera no implica ausencia de ejecución/i);
+  const borrador = contexto.construirBorradorRespaldoGerencial(parcial, parcial.periodo.fecha_consulta);
+  assert.match(borrador, /Cobertura del promedio:\*\* 0 de 1 evaluaciones/);
+  assert.match(borrador, /La exclusión no implica ausencia de ejecución/);
+  contexto.actividadesCache[0].real_t2 = 0;
+  const completo = evaluar();
+  assert.equal(completo.metricas_cumplimiento.registros_con_avance, 1);
+  assert.equal(completo.metricas_cumplimiento.promedio_acotado_100, 50);
+  assert.equal(completo.matriz_cumplimiento_por_unidad[0].cumplimiento_acumulado_acotado_pct, 50);
+  contexto.actividadesCache = [];
 });

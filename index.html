@@ -2122,8 +2122,8 @@
                     </span>
                   </div>
                   <select id="inf-grafica-tipo" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
-                    <option value="cumplimiento_unidad" selected>Cumplimiento acumulado por unidad (hasta 12 unidades)</option>
-                    <option value="">No incluir gráfica</option>
+                    <option value="cumplimiento_unidad">Cumplimiento acumulado por unidad (hasta 12 unidades)</option>
+                    <option value="" selected>No incluir gráfica</option>
                     <option value="semaforo">Actividades por estado del semáforo</option>
                     <option value="otra">Otra visualización solicitada</option>
                   </select>
@@ -13348,7 +13348,11 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       "El corte es acumulativo desde el inicio del año. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
       "Un supuesto externo es una condición posible, no una causa documentada. Si no hay justificación de la causa, indícalo expresamente.",
       "Si la guía exige riesgos con exposición, control y contingencia, no enumeres como completos los registros que carezcan de cualquiera de esos datos; explica la limitación.",
+      "La ausencia de registros de riesgos, justificaciones o evidencias no demuestra que no existan; indica la limitación y qué debe verificarse.",
       "Si la fecha de elaboración es anterior al fin del trimestre, identifica el período como no concluido y no afirmes resultados de fechas futuras.",
+      "Distingue el período programado de la fecha de consulta: los registros actuales no prueban una instantánea histórica ni la fecha efectiva de cada dato.",
+      "Para las cifras principales indica fuente y cobertura. Distingue el promedio simple acotado del promedio sin acotar de referencia; ninguno es un promedio ponderado institucional.",
+      "Prioriza hallazgos como problema, evidencia, implicación y decisión requerida; identifica responsables y plazos como propuestas cuando no estén registrados. Remite el detalle a los anexos seleccionados.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
         : tipoGrafica === "semaforo"
@@ -13564,7 +13568,86 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     return !diagnosticarContratoEditorialInformeGerencial(texto, guiaBase);
   }
 
-  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "" }) {
+  function datoDisponibleInforme(valor) {
+    const texto = String(valor ?? "").trim().toLowerCase();
+    return texto !== "" && !/^(?:n\/d|no disponible|no registrad[oa]|null|undefined|—|-)$/.test(texto);
+  }
+
+  function advertenciasInformeGerencial(texto, resumen) {
+    const advertencias = [];
+    const periodo = resumen?.periodo;
+    if (periodo?.estado_trimestre === "en_curso") {
+      advertencias.push("El trimestre aún está en curso; revise el carácter preliminar de los resultados.");
+    } else if (periodo?.estado_trimestre === "no_iniciado") {
+      advertencias.push("El trimestre seleccionado aún no ha comenzado; verifique la procedencia de los registros.");
+    } else if (periodo?.estado_trimestre === "desconocido") {
+      advertencias.push("No se pudo determinar el estado del trimestre; verifique el año del ciclo.");
+    }
+    const riesgos = resumen?.riesgos_sistema || [];
+    const incompletos = riesgos.filter((riesgo) =>
+      !datoDisponibleInforme(riesgo.exposicion)
+      || !datoDisponibleInforme(riesgo.controles)
+      || !datoDisponibleInforme(riesgo.acciones_tomadas_contingencia)
+    ).length;
+    if (incompletos) {
+      advertencias.push(`${incompletos} de ${riesgos.length} riesgos carecen de exposición, control o contingencia; revise su tratamiento según la guía.`);
+    } else if (!riesgos.length) {
+      advertencias.push("No se recibieron riesgos; verifique la disponibilidad de la matriz antes de concluir que no existen.");
+    }
+    const sinJustificacion = (resumen?.matriz_cumplimiento_por_unidad || []).filter((fila) =>
+      ["Con retraso", "En atención"].includes(fila.estado)
+      && !(fila.justificaciones || []).length
+    ).length;
+    if (sinJustificacion) {
+      advertencias.push(`Actividades en retraso o atención sin justificación vinculada en los datos recibidos: ${sinJustificacion}.`);
+    }
+    const total = resumen?.metricas_cumplimiento?.total_registros_evaluados;
+    const conAvance = resumen?.metricas_cumplimiento?.registros_con_avance;
+    if (Number.isInteger(total) && Number.isInteger(conAvance) && conAvance >= 0 && conAvance < total) {
+      advertencias.push(`Evaluaciones excluidas del promedio por avance o cobertura insuficientes: ${total - conAvance}; esto no implica ausencia de ejecución.`);
+    }
+    const coberturaNoVerificada = resumen?.metricas_cumplimiento?.registros_cobertura_no_verificada;
+    if (Number.isInteger(coberturaNoVerificada) && coberturaNoVerificada > 0) {
+      advertencias.push(`Evaluaciones incluidas en el promedio sin cobertura acumulada verificable: ${coberturaNoVerificada}.`);
+    }
+    const estados = resumen?.semaforos;
+    if (Number.isInteger(total) && total > 0 && estados) {
+      const claves = { finalizadas: "finalizadas_100_anual", "con retraso": "con_retraso", "en atención": "en_atencion", "en curso": "en_curso" };
+      const menciones = String(texto || "").matchAll(
+        /\b(\d+)\s+de\s+(\d+)\s+(?:actividades|evaluaciones|registros)\s+(?:(?:est[aá]n|se encuentran)\s+)?(finalizadas|con retraso|en atenci[oó]n|en curso)\b/gi
+      );
+      for (const mencion of menciones) {
+        const estado = mencion[3].toLocaleLowerCase("es").replace("atencion", "atención");
+        const esperado = estados[claves[estado]];
+        if (Number(mencion[2]) === total && Number.isInteger(esperado) && Number(mencion[1]) !== esperado) {
+          advertencias.push(`Revise el conteo declarado de ${estado}: no coincide con los datos del corte.`);
+        }
+      }
+    }
+    return [...new Set(advertencias)];
+  }
+
+  function insertarAvisoPeriodoInforme(texto, periodo, metricas) {
+    if (!periodo?.fecha_consulta) return texto;
+    const estado = {
+      en_curso: "Trimestre en curso; resultado preliminar.",
+      no_iniciado: "Trimestre aún no iniciado; verificar los registros.",
+      concluido: "Trimestre concluido.",
+      desconocido: "Estado del trimestre no disponible; verificar el año del ciclo.",
+    }[periodo.estado_trimestre];
+    if (!estado) return texto;
+    const aviso = `**Período y consulta:** ${estado} Fecha de consulta: ${periodo.fecha_consulta}, según el reloj local. Verificar la fecha efectiva de los datos, el cierre histórico y la actualización de las cachés.`;
+    const fuentes = "**Fuentes de referencia:** Tablero y programación PAO, productos, evidencias y justificaciones PAO, y matriz de riesgos disponible.";
+    const total = metricas?.total_registros_evaluados;
+    const incluidos = metricas?.registros_con_avance;
+    const noVerificados = metricas?.registros_cobertura_no_verificada;
+    const cobertura = Number.isInteger(total) && total > 0 && Number.isInteger(incluidos) && incluidos >= 0 && incluidos <= total
+      ? `**Cobertura del promedio:** ${incluidos} de ${total} evaluaciones con datos suficientes según la información disponible.${incluidos < total ? " La exclusión no implica ausencia de ejecución." : ""}${Number.isInteger(noVerificados) && noVerificados > 0 ? ` Cobertura acumulada no verificable en ${noVerificados} evaluaciones incluidas.` : ""}`
+      : "";
+    return texto.replace(/^(#\s+[^\n]*)(\n|$)/, `$1\n${aviso}\n${fuentes}\n${cobertura ? cobertura + "\n" : ""}`);
+  }
+
+  function construirResumenGerencialEstructurado({ trim, cicloId, evalData = [], evData = [], productosCiclo = [], riesgosCiclo = [], anexosSeleccionados = [], enfoque = "", fechaConsulta = new Date() }) {
     const tCorte = parseInt(trim, 10) || 4;
     const actMap = typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
       ? new Map(actividadesCache.map((a) => [a.id, a]))
@@ -13636,7 +13719,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const tieneCoberturaEvaluacionCompleta = (fila) => {
       const actividadId = fila?.actividad_id ?? fila?.id;
       const actividad = actMap.get(actividadId) || actMap.get(String(actividadId));
-      if (!actividad) return !["Sin registro", "Pendiente", "Sin programación al corte"].includes(fila?.semaforo_calculado);
+      if (!actividad) return null;
       const periodos = Array.from({ length: tCorte }, (_, indice) => indice + 1);
       if (actividad.consolida_desde_productos) {
         const productos = (productosCiclo || []).filter((producto) =>
@@ -13675,6 +13758,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       && Number.isFinite(Number(r.pct_cumplimiento_corte_acotado))
       && !["Sin registro", "Pendiente", "Sin programación al corte"].includes(r?.semaforo_calculado)
       && datoEjecutadoPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
+      && coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) !== false
     );
     const acotados = validas.map(extraerPctAcotado);
     const brutos = validas.map(extraerPctBruto);
@@ -13773,6 +13857,15 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     ];
     const periodoTrimestre = nombresTrimestre[tCorte - 1];
     const periodoAnio = anioCiclo || "año no especificado";
+    if (!Number.isFinite(fechaConsulta.getTime())) throw new Error("La fecha de consulta del informe no es válida.");
+    const anioNumero = Number(anioCiclo);
+    let estadoTrimestre = "desconocido";
+    if (Number.isInteger(anioNumero) && anioNumero >= 1000 && anioNumero <= 9999) {
+      const hoy = new Date(fechaConsulta.getFullYear(), fechaConsulta.getMonth(), fechaConsulta.getDate());
+      const inicio = new Date(anioNumero, (tCorte - 1) * 3, 1);
+      const siguiente = new Date(anioNumero, tCorte * 3, 1);
+      estadoTrimestre = hoy < inicio ? "no_iniciado" : hoy < siguiente ? "en_curso" : "concluido";
+    }
     const periodo = {
       trimestre: tCorte,
       inicio_trimestre: `${periodoTrimestre.inicio} de ${periodoAnio}`,
@@ -13780,6 +13873,9 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       inicio_acumulado: `01 de enero de ${periodoAnio}`,
       fin_acumulado: `${periodoTrimestre.fin} de ${periodoAnio}`,
       descripcion_acumulado: `T1 a T${tCorte}`,
+      fecha_consulta: fechaConsulta.toLocaleDateString("es-SV", { year: "numeric", month: "long", day: "numeric" }),
+      estado_trimestre: estadoTrimestre,
+      nota_consulta: "Las fechas del trimestre son programadas. Los datos son los disponibles al consultar y no constituyen una instantánea histórica verificada.",
     };
     const evaluacionesPorActividad = new Map(
       rowsNormalizadas.map((row) => [String(row?.actividad_id ?? row?.id ?? ""), row])
@@ -13992,6 +14088,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       trimestre: tCorte,
       ciclo_id: cicloId,
       periodo,
+      fuentes_datos: {
+        evaluaciones_y_avance: "Tablero PAO, evaluaciones del trimestre seleccionado",
+        programacion_y_productos: "Actividades y productos PAO del ciclo",
+        justificaciones_y_evidencias: "Evidencias y justificaciones PAO del trimestre seleccionado",
+        riesgos: "Matriz de riesgos disponible del ciclo",
+      },
       enfoque_especial: enfoque.trim(),
       marco_normativo_referencial: obtenerMarcoNormativoInforme(),
       marco_estrategico_referencial: [
@@ -14004,7 +14106,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         actividades_programadas: actividadesPlanificadas.length,
         riesgos_sistema_disponibles: riesgosSistema.length,
         nota: rowsNormalizadas.length
-          ? "El corte contiene evaluaciones; las metas programadas se presentan por separado del avance."
+          ? "Las metas programadas se presentan por separado del avance. Los promedios excluyen cobertura identificada como incompleta; los casos cuya cobertura no pudo verificarse se indican por separado. Quedar fuera no implica ausencia de ejecución."
           : actividadesPlanificadas.length
             ? "No hay evaluaciones registradas para este corte. La programación de metas disponible describe el plan, no el avance ejecutado."
             : "No hay evaluaciones registradas para este corte; la información disponible no permite describir programación ni avance.",
@@ -14014,8 +14116,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       metricas_cumplimiento: {
         total_registros_evaluados: rowsNormalizadas.length,
         registros_con_avance: validas.length,
+        registros_cobertura_no_verificada: validas.filter((r) =>
+          coberturaCompletaPorActividad.get(String(r?.actividad_id ?? r?.id ?? "")) === null
+        ).length,
         promedio_acotado_100: promedioAcotado,
         promedio_sin_acotar_referencia: promedioSinAcotar,
+        metodologia: "Promedios simples no ponderados sobre evaluaciones con avance válido, excluyendo cobertura identificada como incompleta. La cobertura no verificable se informa por separado. El promedio acotado limita cada valor al 100%; el promedio sin acotar se presenta solo como referencia.",
         cantidad_sobrecumplimiento_mayor_100: sobrecumplimientos.length,
         detalle_sobrecumplimiento: sobrecumplimientos.slice(0, 15).map((s) => ({
           actividad: s.row?.actividad || s.row?.nombre_actividad || s.row?.indicador || "Registro >100%",
@@ -14119,7 +14225,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         })
       : ["| No hay actividades disponibles | Sin datos del corte | Revisar el ciclo seleccionado |"];
     const promedioEjecutivo = m.promedio_acotado_100 === null
-      ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen avance válido.`
+      ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen datos suficientes para el promedio; esto no implica ausencia de ejecución.`
       : `${m.promedio_acotado_100}% de promedio simple de avance físico-operativo, acotado al 100%, con dato en ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones. No es un promedio ponderado institucional.`;
     const criticas = matriz.filter((fila) => ["Con retraso", "En atención"].includes(fila.estado)).sort(ordenarPrioridad);
     const unidadesConDesviacion = new Set(criticas.map((fila) => fila.unidad).filter(Boolean)).size;
@@ -14141,14 +14247,10 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       Number((b.trimestres_materializados || []).length > 0) - Number((a.trimestres_materializados || []).length > 0)
       || (Number(b.exposicion) || 0) - (Number(a.exposicion) || 0)
     );
-    const datoDisponible = (valor) => {
-      const texto = String(valor ?? "").trim().toLowerCase();
-      return texto !== "" && texto !== "n/d" && texto !== "no disponible" && texto !== "null" && texto !== "undefined";
-    };
     const riesgosConDetalle = riesgos.filter((riesgo) =>
-      datoDisponible(riesgo.exposicion)
-      && datoDisponible(riesgo.controles)
-      && datoDisponible(riesgo.acciones_tomadas_contingencia)
+      datoDisponibleInforme(riesgo.exposicion)
+      && datoDisponibleInforme(riesgo.controles)
+      && datoDisponibleInforme(riesgo.acciones_tomadas_contingencia)
     );
     const resumenRiesgos = riesgosConDetalle.length
       ? riesgosPrioritarios.filter((riesgo) => riesgosConDetalle.includes(riesgo)).slice(0, 5).map((riesgo) =>
@@ -14160,12 +14262,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const cumplimientoConclusion = m.total_registros_evaluados === 0
       ? "No es posible determinar cumplimiento ejecutado en este corte; la información disponible corresponde a programación."
       : m.promedio_acotado_100 === null
-        ? `El promedio de cumplimiento no es determinable con los datos recibidos (${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance).`
+        ? `El promedio de cumplimiento no es determinable con los datos recibidos (${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con datos suficientes para el promedio).`
         : `El promedio simple acumulado al corte es ${m.promedio_acotado_100}%, calculado sobre ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido.`;
     const recomendaciones = [
       m.total_registros_evaluados === 0
         ? "Registrar las evaluaciones del período antes de emitir conclusiones sobre ejecución y semáforos."
-        : "Completar avance y medios de verificación pendientes antes del siguiente corte.",
+        : "Completar registros de avance y medios de verificación pendientes antes del siguiente corte.",
       criticas.length
         ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
         : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
@@ -14189,7 +14291,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       `**Institución:** ${safeCell(resumen.institucion, 100)}`,
       `**Ciclo y corte:** PAO ${safeCell(resumen.anio || "N/D", 12)} — T${resumen.trimestre}`,
       `**Período trimestral:** ${safeCell(periodoTrimestre, 90)}`,
-      `**Período acumulado:** ${safeCell(periodoAcumulado, 100)}; comprende desde el inicio del año hasta el cierre del trimestre.`,
+      `**Período acumulado programado:** ${safeCell(periodoAcumulado, 100)}; comprende desde el inicio del año hasta el cierre previsto del trimestre.`,
       `**Fecha de elaboración:** ${safeCell(fechaEntregaTexto, 40)}`,
       "",
       "# 2. RESUMEN EJECUTIVO",
@@ -14230,7 +14332,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       ...anexos.map((anexo) => `• ${anexo} — imprimir/exportar desde el módulo correspondiente.`),
       ...(anexos.length ? [] : ["• No se seleccionaron anexos."]),
     ].filter(Boolean).join("\n");
-    return borrador;
+    return insertarAvisoPeriodoInforme(borrador, resumen.periodo, resumen.metricas_cumplimiento);
   }
 
   function ajustarRespaldoALaGuia(borrador, guiaBase, resumen) {
@@ -14420,7 +14522,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       let resumenEstructurado = null;
       let guiaBaseActual = "";
       let corteSolicitud = null;
-      let fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
+      const fechaConsulta = new Date();
+      let fechaEntregaTexto = fechaConsulta.toLocaleDateString("es-SV", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -14498,6 +14601,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           riesgosCiclo,
           anexosSeleccionados,
           enfoque: enfoqueUsuario,
+          fechaConsulta,
         });
         const resumenParaIA = prepararResumenParaIA(resumenEstructurado, evData);
         const payloadTrimestre = {
@@ -14525,9 +14629,11 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           mostrarRespuestaIARechazada(borradorIA);
           throw new Error(`La respuesta de IA no superó las verificaciones: ${motivoRechazo}`);
         }
-        editorInforme.value = borradorLimpio;
+        const informeFinal = insertarAvisoPeriodoInforme(borradorLimpio, resumenEstructurado.periodo, resumenEstructurado.metricas_cumplimiento);
+        const advertencias = advertenciasInformeGerencial(informeFinal, resumenEstructurado);
+        editorInforme.value = informeFinal;
         window.resumenInformeGerencialActual = resumenEstructurado;
-        mostrarEstadoInformeIA("exito", `Informe redactado con IA. Revise las cifras y recomendaciones antes de presentarlo. ${obtenerAvisoGuiaBaseEditorial()}`);
+        mostrarEstadoInformeIA(advertencias.length ? "revision" : "exito", `Informe redactado con IA. Revise las cifras y recomendaciones antes de presentarlo. ${advertencias.join(" ")} ${obtenerAvisoGuiaBaseEditorial()}`);
       } catch (error) {
         if (corteSolicitud && (String(activeCicloId) !== corteSolicitud.ciclo
           || String(selectTrimestre?.value || trimestre) !== corteSolicitud.trimestre)) {
@@ -14548,7 +14654,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
             }
             editorInforme.value = respaldo;
             window.resumenInformeGerencialActual = resumenEstructurado;
-            mostrarEstadoInformeIA("respaldo", `${mensaje} Se generó un borrador automático sin IA a partir de los datos disponibles. Revíselo antes de presentarlo. ${obtenerAvisoGuiaBaseEditorial()}`);
+            const advertencias = advertenciasInformeGerencial(respaldo, resumenEstructurado);
+            mostrarEstadoInformeIA("respaldo", `${mensaje} Se generó un borrador automático sin IA a partir de los datos disponibles. Revíselo antes de presentarlo. ${advertencias.join(" ")} ${obtenerAvisoGuiaBaseEditorial()}`);
           } catch (errorRespaldo) {
             mensaje += ` No se pudo preparar el respaldo con la guía activa: ${errorRespaldo?.message || errorRespaldo}. Se conservó el texto anterior.`;
             mostrarEstadoInformeIA("error", mensaje);

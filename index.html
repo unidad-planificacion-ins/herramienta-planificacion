@@ -14147,7 +14147,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     return borrador;
   }
 
-  function ajustarRespaldoALaGuia(borrador, guiaBase) {
+  function ajustarRespaldoALaGuia(borrador, guiaBase, resumen) {
     const apartados = extraerApartadosGuiaEditorial(guiaBase);
     if (!apartados.length) return borrador;
     const secciones = borrador.split(/(?=^#\s+\d+\.)/m).filter(Boolean);
@@ -14156,10 +14156,35 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const conclusiones = secciones[5].match(/## Conclusiones\n([\s\S]*?)(?=\n## Recomendaciones prioritarias)/);
     const recomendaciones = secciones[5].match(/## Recomendaciones prioritarias\n([\s\S]*)/);
     if (!conclusiones || !recomendaciones) throw new Error("El respaldo no contiene conclusiones y recomendaciones separables.");
+    const categoriasSemaforo = [
+      ["Finalizadas", "finalizadas_100_anual", "estado asociado al umbral anual configurado"],
+      ["En curso", "en_curso", "estado de ejecución en curso"],
+      ["En atención", "en_atencion", "estado de atención según el umbral configurado"],
+      ["Con retraso", "con_retraso", "estado de retraso según el umbral configurado"],
+      ["Sin registro", "sin_registro_omision", "estado asociado a la falta de registro de avance"],
+    ];
+    const semaforos = resumen?.semaforos;
+    const totalEvaluaciones = resumen?.metricas_cumplimiento?.total_registros_evaluados;
+    const datosSemaforoDisponibles = semaforos
+      && Number.isInteger(totalEvaluaciones) && totalEvaluaciones >= 0
+      && categoriasSemaforo.every(([, clave]) => Number.isInteger(semaforos[clave]) && semaforos[clave] >= 0);
+    const totalClasificadas = datosSemaforoDisponibles
+      ? categoriasSemaforo.reduce((total, [, clave]) => total + semaforos[clave], 0)
+      : 0;
+    const textoSemaforo = datosSemaforoDisponibles && totalClasificadas <= totalEvaluaciones
+      ? [
+          `Distribución de ${totalClasificadas} de ${totalEvaluaciones} evaluaciones del corte en las categorías operativas:`,
+          ...categoriasSemaforo.map(([etiqueta, clave, descripcion]) => `• ${etiqueta}: ${semaforos[clave]} — ${descripcion}.`),
+          ...(totalClasificadas < totalEvaluaciones
+            ? [`Evaluaciones fuera de estas categorías: ${totalEvaluaciones - totalClasificadas}; revisar sus estados.`]
+            : []),
+        ].join("\n")
+      : "No se dispone de una distribución válida de semáforos para este corte; verificar los datos antes de emitir conclusiones.";
     const tipos = {
       datos: cuerpo(secciones[0]),
       panorama: cuerpo(secciones[1]),
       cumplimiento: cuerpo(secciones[2]),
+      semaforo: textoSemaforo,
       desviaciones: cuerpo(secciones[3]),
       riesgos: cuerpo(secciones[4]),
       conclusiones: conclusiones[1].trim(),
@@ -14174,6 +14199,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         : /datos generales/.test(nombre) ? "datos"
         : /(?:resumen|panorama) ejecutivo/.test(nombre) ? "panorama"
         : /cumplimiento institucional/.test(nombre) ? "cumplimiento"
+        : /estado de semaforo/.test(nombre) ? "semaforo"
         : /analisis de desviaciones/.test(nombre) ? "desviaciones"
         : /gestion de riesgos/.test(nombre) ? "riesgos"
         : /conclusiones/.test(nombre) ? "conclusiones"
@@ -14233,8 +14259,11 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     }
 
     const data = await resp.json();
-    if (data.diagnostico?.motivo_finalizacion !== "stop") {
-      throw new Error("La función de IA no confirmó que la respuesta esté completa. Actualiza la función antes de continuar.");
+    if (!data.diagnostico?.motivo_finalizacion) {
+      throw new Error("La función de IA no confirmó que la respuesta esté completa. Verifica que la función actualizada esté desplegada en Supabase.");
+    }
+    if (data.diagnostico.motivo_finalizacion !== "stop") {
+      throw new Error("La función de IA indicó que la respuesta no está completa.");
     }
     if (typeof data.redaccion !== "string" || !data.redaccion.trim()) {
       throw new Error("La función de IA no devolvió un informe utilizable.");
@@ -14421,7 +14450,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           try {
             const respaldo = ajustarRespaldoALaGuia(
               construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto),
-              guiaBaseActual
+              guiaBaseActual,
+              resumenEstructurado
             );
             if (!cumpleEstructuraInformeGerencial(respaldo, guiaBaseActual)
               || !cumpleContratoEditorialInformeGerencial(respaldo, guiaBaseActual)) {

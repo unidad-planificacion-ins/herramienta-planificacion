@@ -20,7 +20,8 @@ vm.runInContext(
   + "\nglobalThis.guia = GUIA_BASE_EDITORIAL_PREDETERMINADA;\n"
   + fragmento("function obtenerActividadIdsVinculadasEvidencia(", "function evidenciaVinculadaAActividad(")
   + fragmento("function extraerApartadosGuiaEditorial(", "function construirResumenGerencialEstructurado(")
-  + fragmento("function construirResumenGerencialEstructurado(", "async function llamarAsistentePoaIA("),
+  + fragmento("function construirResumenGerencialEstructurado(", "async function llamarAsistentePoaIA(")
+  + fragmento("async function llamarAsistentePoaIA(", 'document.addEventListener("DOMContentLoaded", () => {'),
   contexto,
 );
 
@@ -64,6 +65,40 @@ test("rechaza apartados desconocidos y cantidades incompatibles", () => {
   const guiaCinco = contexto.guia.replaceAll("exactamente 4 conclusiones", "exactamente 5 conclusiones")
     .replaceAll("exactamente cuatro conclusiones", "exactamente cinco conclusiones");
   assert.equal(contexto.cumpleContratoEditorialInformeGerencial(adaptado, guiaCinco), false);
+});
+
+test("respaldo incluye los estados de semáforo sin inventar datos", () => {
+  const datos = resumen();
+  datos.metricas_cumplimiento.total_registros_evaluados = 7;
+  datos.semaforos = {
+    finalizadas_100_anual: 1, en_curso: 2, en_atencion: 1, con_retraso: 1, sin_registro_omision: 1,
+  };
+  const guia = contexto.guia.replace("4. Análisis de desviaciones", "4. Estado de Semáforo\n5. Análisis de desviaciones")
+    .replace("5. Gestión de riesgos", "6. Gestión de riesgos")
+    .replace("6. Conclusiones", "7. Conclusiones")
+    .replace("7. Recomendaciones", "8. Recomendaciones")
+    .replace("8. Índice de anexos", "9. Índice de anexos");
+  const base = contexto.construirBorradorRespaldoGerencial(datos, "fecha");
+  const texto = contexto.ajustarRespaldoALaGuia(base, guia, datos);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(texto, guia), true);
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(texto, guia), true);
+  assert.match(texto, /Distribución de 6 de 7 evaluaciones/);
+  assert.match(texto, /• En curso: 2 — estado de ejecución en curso\./);
+  assert.match(texto, /Evaluaciones fuera de estas categorías: 1/);
+  assert.match(contexto.ajustarRespaldoALaGuia(base, guia), /No se dispone de una distribución válida/);
+  datos.semaforos.en_curso = 20;
+  assert.match(contexto.ajustarRespaldoALaGuia(base, guia, datos), /No se dispone de una distribución válida/);
+});
+
+test("informe exige confirmación de finalización y distingue respuestas antiguas o incompletas", async () => {
+  contexto.sb = { auth: { getSession: async () => ({ data: { session: { access_token: "prueba" } } }) } };
+  let respuesta = { redaccion: "Informe", diagnostico: { motivo_finalizacion: "stop" } };
+  contexto.fetch = async () => ({ ok: true, json: async () => respuesta });
+  assert.equal(await contexto.llamarAsistentePoaIA({}), "Informe");
+  respuesta = { redaccion: "Informe" };
+  await assert.rejects(contexto.llamarAsistentePoaIA({}), /función actualizada esté desplegada en Supabase/);
+  respuesta = { redaccion: "Informe", diagnostico: { motivo_finalizacion: "length" } };
+  await assert.rejects(contexto.llamarAsistentePoaIA({}), /respuesta no está completa/);
 });
 
 test("detecta secciones vacías, duplicadas y párrafos repetidos", () => {

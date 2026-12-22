@@ -12884,7 +12884,17 @@ document.getElementById('btn-sintetizar-foda').addEventListener('click', async (
 
 Dirige el informe a la Dirección del INS y, cuando corresponda, a las jefaturas de las dependencias. El propósito es informar, sustentar decisiones y dejar historial gerencial por corte. Prioriza panorama ejecutivo, decisiones requeridas, brechas, riesgos y acciones de recuperación; no conviertas el informe en un inventario técnico.
 
-Mantén la estructura institucional obligatoria: datos generales e introducción; resumen ejecutivo; panorama gerencial de cumplimiento institucional; análisis de desviaciones; gestión de riesgos; conclusiones y recomendaciones; e índice de anexos. Puedes ajustar el énfasis y añadir subtítulos opcionales, pero no elimines estos apartados.
+ÍNDICE ESTRUCTURADO
+1. Datos generales e introducción | amplitud: bloque compacto; explicar el corte acumulativo.
+2. Panorama ejecutivo | amplitud: máximo 5 puntos; decisiones, brechas, logros y riesgos.
+3. Cumplimiento institucional | amplitud: 4 indicadores y máximo 5 asuntos priorizados.
+4. Análisis de desviaciones | amplitud: máximo 5 desviaciones.
+5. Gestión de riesgos | amplitud: indicar limitaciones cuando falten datos.
+6. Conclusiones | amplitud: exactamente 4 conclusiones.
+7. Recomendaciones | amplitud: exactamente 3 recomendaciones accionables.
+8. Índice de anexos | amplitud: solo anexos seleccionados.
+
+TONO Y ESTILO
 
 Presenta los datos generales como un bloque compacto: institución, ciclo/corte, período trimestral, período acumulado y fecha de elaboración. Explica que el corte acumulativo comprende desde el inicio del año hasta el cierre del trimestre. No repitas conteos operativos en esa sección.
 
@@ -13313,44 +13323,16 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       .filter(Boolean);
   }
 
-  function construirInstruccionesEstructuraInforme(
-    anexosSeleccionados,
-    marcoNormativo = [],
-    marcoEstrategico = [],
-    guiaBase = "",
-    enfoqueParticular = "",
-    tipoGrafica = "",
-    solicitudGrafica = ""
-  ) {
-    const referenciasNormativas = marcoNormativo
-      .map((referencia) => referencia.titulo)
-      .filter(Boolean)
-      .join("; ");
-    const referenciasEstrategicas = marcoEstrategico.join("; ");
-    const enfoqueSeguro = normalizarCampoUsuarioInforme(enfoqueParticular, 1000);
-    const solicitudGraficaSegura = normalizarCampoUsuarioInforme(solicitudGrafica, 1000);
-    const apartadosGuia = extraerApartadosGuiaEditorial(guiaBase);
-    const indiceGuia = apartadosGuia.length
-      ? apartadosGuia.map((apartado) =>
-          `${apartado.numero}. ${apartado.titulo}${apartado.amplitud ? ` | amplitud: ${apartado.amplitud}` : ""}`
-        ).join("\n")
-      : "No se proporcionó un índice estructurado. Usa la estructura institucional predeterminada solo como respaldo.";
+  function construirInstruccionesEstructuraInforme(tipoGrafica = "") {
     return [
       "Redacta en español un informe ejecutivo trimestral dirigido a la Dirección del INS.",
       "LA GUÍA BASE EDITORIAL ES EL CONTRATO PRINCIPAL: usa su índice estructurado para decidir cuáles apartados se incluyen, sus nombres, su orden, su amplitud y su prioridad. No agregues apartados que la guía no haya incluido ni elimines los que haya definido.",
-      `ÍNDICE ESTRUCTURADO DE LA GUÍA BASE:\n${indiceGuia}`,
+      "Si la guía no contiene un índice estructurado, usa estos siete apartados: datos generales, resumen ejecutivo, cumplimiento institucional, análisis de desviaciones, gestión de riesgos, conclusiones y recomendaciones, e índice de anexos.",
       "Si la guía define una amplitud, respétala. Si define una cantidad máxima, no la excedas. Si indica que un asunto debe remitirse a un anexo, no reproduzcas el detalle completo en el cuerpo.",
       "Usa títulos Markdown con # para los apartados definidos por la guía. Usa ## para subtítulos opcionales y ### solo si la guía lo solicita.",
+      "Cuando la guía exija una cantidad exacta de conclusiones o recomendaciones, presenta cada una en una línea numerada independiente.",
+      "No repitas párrafos ni conviertas el informe en un inventario. Explica las implicaciones de gestión, distingue hechos de hipótesis y presenta decisiones accionables sustentadas en la evidencia disponible.",
       "El corte es acumulativo desde el inicio del año. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
-      `Marco normativo proporcionado por MINSAL (solo títulos): ${referenciasNormativas || "no especificados"}. Referencias estratégicas: ${referenciasEstrategicas || "no especificadas"}. La guía decide si se mencionan, cómo se sintetizan y qué nivel de detalle se incluye.`,
-      `Anexos seleccionados: ${anexosSeleccionados.length ? anexosSeleccionados.join("; ") : "ninguno seleccionado"}.`,
-      `GUÍA BASE EDITORIAL INSTITUCIONAL (aplícalo a esta redacción):\n${guiaBase.trim()}`,
-      enfoqueSeguro
-        ? `ENFOQUE PARTICULAR DE ESTE INFORME (modifica énfasis, prioridad y profundidad; respeta el índice y la amplitud de la guía):\n${enfoqueSeguro}`
-        : "No se indicó un enfoque particular para este informe.",
-      solicitudGraficaSegura
-        ? `SOLICITUD LIBRE DE VISUALIZACIÓN (es una solicitud de análisis; no autoriza inventar datos):\n${solicitudGraficaSegura}\nUsa solo variables presentes en los datos recibidos. Si la combinación solicitada no está disponible, indícalo y recomienda una alternativa sin inventar cifras. Integra la respuesta en la estructura existente. La aplicación solo insertará una imagen si reconoce el cruce solicitado; de lo contrario, conservará el análisis textual y explicará la limitación.`
-        : "No se indicó una solicitud libre de visualización.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
         : tipoGrafica === "semaforo"
@@ -13378,8 +13360,14 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       .toLocaleLowerCase("es")
       .replace(/\s+/g, " ")
       .trim();
-    const encabezados = String(texto || "").split(/\r?\n/)
-      .filter((linea) => /^(?:#{1,6}\s|[*_]{1,2}\s*\d|[*_]{1,2}[^*_]{3,100}[*_]{1,2}$|\d+\s*[.)-]\s*)/.test(linea.trim()))
+    const lineas = String(texto || "").split(/\r?\n/);
+    const secciones = lineas.reduce((resultado, linea) => {
+      if (/^#\s+/.test(linea.trim())) resultado.push([]);
+      else if (resultado.length) resultado[resultado.length - 1].push(linea);
+      return resultado;
+    }, []);
+    const encabezados = lineas
+      .filter((linea) => /^#\s+/.test(linea.trim()))
       .map((linea) => normalizar(linea)
         .replace(/^#{1,6}\s*/, "")
         .replace(/^[*_]+|[*_]+$/g, "")
@@ -13404,7 +13392,9 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           : encabezado.includes(patron) || patron.includes(encabezado)
       )
     );
-    if (posiciones.some((posicion) => posicion < 0)
+    if (encabezados.length !== patrones.length
+      || secciones.some((seccion) => !seccion.some((linea) => linea.trim() && !/^#{1,6}\s/.test(linea.trim())))
+      || posiciones.some((posicion) => posicion < 0)
       || posiciones.some((posicion, indice) => indice > 0 && posicion <= posiciones[indice - 1])) {
       return false;
     }
@@ -13445,7 +13435,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     return true;
   }
 
-  function cumpleContratoEditorialInformeGerencial(texto) {
+  function cumpleContratoEditorialInformeGerencial(texto, guiaBase = "") {
     const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
     const prohibiciones = [
       /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i,
@@ -13455,6 +13445,35 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       /\b(?:dar seguimiento|se requiere mejorar)\b/i,
     ];
     if (prohibiciones.some((patron) => patron.test(textoNormalizado))) return false;
+
+    const parrafos = textoNormalizado.split(/\n\s*\n/)
+      .map((parrafo) => parrafo.replace(/\s+/g, " ").trim().toLocaleLowerCase("es"))
+      .filter((parrafo) => parrafo.length >= 100 && !/^[#|]/.test(parrafo));
+    if (new Set(parrafos).size !== parrafos.length) return false;
+
+    const contarElementos = (nombre) => {
+      const lineas = textoNormalizado.split("\n");
+      const encabezados = lineas.map((linea, indice) => ({ linea, indice }))
+        .filter(({ linea }) => /^#{1,2}\s+/.test(linea));
+      const seccion = encabezados.find(({ linea }) =>
+        new RegExp(nombre, "i").test(linea)
+        && !(/conclusiones/i.test(linea) && /recomendaciones/i.test(linea))
+      );
+      if (!seccion) return 0;
+      const nivel = seccion.linea.match(/^#+/)[0].length;
+      const siguiente = encabezados.find(({ linea, indice }) =>
+        indice > seccion.indice && linea.match(/^#+/)[0].length <= nivel
+      );
+      return lineas.slice(seccion.indice + 1, siguiente?.indice ?? lineas.length)
+        .filter((linea) => /^\s*(?:[-*•]\s+|\d+[.)]\s+|(?:conclusi[oó]n|recomendaci[oó]n)\s+\d+\s*[:.)-])/i.test(linea)).length;
+    };
+    for (const nombre of ["conclusiones", "recomendaciones"]) {
+      const requisito = guiaBase.match(new RegExp(`exactamente\\s+(\\d+|uno|una|dos|tres|cuatro|cinco)\\s+${nombre}`, "i"));
+      if (!requisito) continue;
+      const numero = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 }[requisito[1].toLowerCase()]
+        ?? Number(requisito[1]);
+      if (contarElementos(nombre) !== numero) return false;
+    }
 
     return true;
   }
@@ -13948,10 +13967,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const alertas = resumen.alertas_tempranas || [];
     const riesgos = resumen.riesgos_sistema || [];
     const anexos = resumen.anexos_seleccionados || [];
-    const safeCell = (valor, limite = 130) => {
-      const texto = String(valor ?? "N/D").replace(/\|/g, "/").replace(/\r?\n/g, " ").trim();
-      return texto.length > limite ? `${texto.slice(0, limite - 1).trimEnd()}…` : texto;
-    };
+    const safeCell = (valor) =>
+      String(valor ?? "N/D").replace(/\|/g, "/").replace(/\r?\n/g, " ").trim();
     const mostrarPorcentaje = (valor) => valor === null || valor === undefined ? "N/D" : `${Number(valor).toFixed(1)}%`;
     const prioridadEstado = (estado) => ({
       "Con retraso": 0,
@@ -13980,7 +13997,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           const justificacion = (fila.justificaciones || [])[0];
           const brecha = justificacion
             ? `${justificacion.causa}: ${justificacion.justificacion || "sin detalle"}`
-            : fila.supuesto_externo || (fila.medios_verificacion || []).map((e) => e.titulo).find(Boolean) || "Sin limitación documentada";
+            : fila.supuesto_externo ? `Supuesto externo: ${fila.supuesto_externo}` : "Sin causa documentada";
           const gestion = justificacion?.accionCorrectiva && justificacion.accionCorrectiva !== "No registrada"
             ? `Acción registrada: ${justificacion.accionCorrectiva}`
             : fila.estado === "Con retraso" || fila.estado === "En atención"
@@ -13997,25 +14014,6 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const promedioEjecutivo = m.promedio_acotado_100 === null
       ? `No disponible: ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones tienen avance válido.`
       : `${m.promedio_acotado_100}% de promedio simple de avance físico-operativo, acotado al 100%, con dato en ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones. No es un promedio ponderado institucional.`;
-    const logros = (resumen.logros_tecnicos_registrados || []).length
-      ? resumen.logros_tecnicos_registrados.slice(0, 3).map((logro) =>
-          `• ${logro.unidad}: ${logro.actividad}${logro.indicador ? ` (${logro.indicador})` : ""}${logro.medios_verificacion?.length ? `; evidencia: ${logro.medios_verificacion.map((e) => e.titulo).join(", ")}` : "; sin evidencia de cumplimiento vinculada"}.`
-        )
-      : [m.total_registros_evaluados
-          ? "No se identifican actividades con estado finalizado en los registros recibidos."
-          : "No se emiten conclusiones sobre logros ejecutados porque no hay evaluaciones registradas; se dispone de programación."];
-    const porcentajeAlerta = (valor) => valor === null || valor === undefined ? Number.POSITIVE_INFINITY : Number(valor);
-    const alertasPrioritarias = [...alertas].sort((a, b) =>
-      prioridadEstado(a.estado) - prioridadEstado(b.estado)
-      || porcentajeAlerta(a.cumplimiento_acumulado_pct) - porcentajeAlerta(b.cumplimiento_acumulado_pct)
-    );
-    const resumenAlertas = alertas.length
-      ? alertasPrioritarias.slice(0, 4).map((alerta) =>
-          `• ${alerta.unidad}: ${alerta.actividad} — ${alerta.estado}${alerta.cumplimiento_acumulado_pct === null ? "" : ` (${mostrarPorcentaje(alerta.cumplimiento_acumulado_pct)})`}.`
-        )
-      : [m.total_registros_evaluados
-          ? "No se identificaron alertas en los estados recibidos; la ausencia de justificaciones por sí sola no acredita que no existieran desviaciones."
-          : "Alertas de avance no evaluables: no se recibieron registros de seguimiento para este corte."];
     const criticas = matriz.filter((fila) => ["Con retraso", "En atención"].includes(fila.estado)).sort(ordenarPrioridad);
     const unidadesConDesviacion = new Set(criticas.map((fila) => fila.unidad).filter(Boolean)).size;
     const analisisDesviaciones = criticas.length
@@ -14023,7 +14021,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           const justificacion = (fila.justificaciones || [])[0];
           const causa = justificacion
             ? `${justificacion.causa}: ${justificacion.justificacion || "sin detalle"}`
-            : fila.supuesto_externo || "causa no documentada";
+            : "causa no documentada";
           const accion = justificacion?.accionCorrectiva && justificacion.accionCorrectiva !== "No registrada"
             ? justificacion.accionCorrectiva
             : "asignar responsable, fecha compromiso y acción de recuperación";
@@ -14064,47 +14062,35 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       criticas.length
         ? `Priorizar ${Math.min(criticas.length, 5)} de ${criticas.length} actividades en retraso o atención y acordar responsable, plazo y acción correctiva.`
         : "Mantener el seguimiento oportuno de metas, justificaciones y evidencia de cumplimiento.",
-      `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`,
+      riesgos.length
+        ? `Revisar los ${Math.min(riesgos.length, 5)} riesgos de mayor prioridad y documentar controles y contingencias, incluidos los de soborno cuando apliquen.`
+        : "Verificar con la unidad responsable la disponibilidad de la matriz de riesgos y sus controles.",
     ];
-    const marco = "Marco normativo proporcionado por MINSAL; se presenta solo como encuadre y no constituye certificación o declaración de cumplimiento.";
-    const marcoEstrategico = (resumen.marco_estrategico_referencial || [])
-      .map((item) => `• ${item}`)
-      .join("\n");
     const conclusionItems = [
       `Conclusión 1: ${cumplimientoConclusion}`,
       `Conclusión 2: ${m.total_registros_evaluados ? `${alertas.length} alertas de seguimiento aparecen en los estados recibidos; se presentan las ${Math.min(alertas.length, 4)} de mayor prioridad.` : "La programación permite analizar el diseño del plan, pero no su ejecución."}`,
       `Conclusión 3: ${resumen.desviaciones_y_justificaciones.length} registros de justificación o desviación se recibieron para revisión; su ausencia no prueba que no hayan existido desviaciones.`,
       `Conclusión 4: La matriz de riesgos disponible contiene ${riesgos.length} registros${riesgosConDetalle.length ? `; se sintetizan los ${Math.min(riesgosConDetalle.length, 5)} con detalle completo para gestión.` : "; el corte no contiene detalle suficiente de exposición, controles y contingencias."}`,
     ];
-    const recomendacionItems = recomendaciones.map((texto, indice) => `Recomendación ${indice + 1}: ${texto}`);
+    const recomendacionItems = recomendaciones.map((texto, indice) =>
+      `Recomendación ${indice + 1}: ${texto} Responsable, plazo, indicador y evidencia: por definir.`
+    );
     const periodoTrimestre = `${resumen.periodo.inicio_trimestre} al ${resumen.periodo.fin_trimestre}`;
     const periodoAcumulado = `${resumen.periodo.inicio_acumulado} al ${resumen.periodo.fin_acumulado} (${resumen.periodo.descripcion_acumulado})`;
-    return [
+    const borrador = [
       "# 1. DATOS GENERALES E INTRODUCCIÓN",
       `**Institución:** ${safeCell(resumen.institucion, 100)}`,
       `**Ciclo y corte:** PAO ${safeCell(resumen.anio || "N/D", 12)} — T${resumen.trimestre}`,
       `**Período trimestral:** ${safeCell(periodoTrimestre, 90)}`,
-      `**Período acumulado:** ${safeCell(periodoAcumulado, 100)}`,
+      `**Período acumulado:** ${safeCell(periodoAcumulado, 100)}; comprende desde el inicio del año hasta el cierre del trimestre.`,
       `**Fecha de elaboración:** ${safeCell(fechaEntregaTexto, 40)}`,
-      `**Nota acumulativa:** El corte T${resumen.trimestre} presenta el acumulado desde el inicio del año. El período trimestral identifica el intervalo del corte y el período acumulado muestra el resultado consolidado hasta su cierre.`,
-      "",
-      "**Objetivo:** informar a la Dirección sobre los asuntos prioritarios de avance, desviación y riesgo que requieren decisión o gestión.",
-      "**Alcance:** ciclo PAO y corte seleccionados; los datos se sintetizan y no sustituyen los módulos ni los anexos de detalle.",
-      "## Marco normativo y estratégico de referencia",
-      "Referencias proporcionadas por MINSAL; su mención no constituye dictamen ni certificación de cumplimiento:",
-      marco,
-      "**Referencias estratégicas del ciclo:**",
-      marcoEstrategico,
-      resumen.enfoque_especial ? `**Enfoque solicitado:** ${safeCell(resumen.enfoque_especial, 180)}` : "",
       "",
       "# 2. RESUMEN EJECUTIVO",
-      `**Promedio simple de avance físico-operativo acumulado:** ${promedioEjecutivo}`,
-      `**Cobertura:** ${m.registros_con_avance} de ${m.total_registros_evaluados} evaluaciones con avance válido; ${actividades.length} actividades programadas.`,
-      "## Logros verificables prioritarios",
-      ...logros,
-      "## Alertas que requieren atención",
-      ...resumenAlertas,
-      `**Desviaciones críticas:** ${criticas.length}; se desarrollan hasta cinco prioridades en el apartado 4.`,
+      `• **Resultado acumulado:** ${promedioEjecutivo}`,
+      `• **Cobertura:** ${actividades.length} actividades programadas; revisar los registros sin avance antes de interpretar el resultado como institucional.`,
+      `• **Desviaciones:** ${criticas.length} actividades requieren atención o presentan retraso; priorizar decisiones sobre las más críticas.`,
+      `• **Riesgos:** ${riesgos.length} registros disponibles; ${riesgosConDetalle.length} incluyen exposición, control y contingencia.`,
+      `• **Decisión:** revisar las brechas y asignar responsables y plazos donde no estén documentados.`,
       "",
       "# 3. CUMPLIMIENTO INSTITUCIONAL — PANORAMA GERENCIAL",
       `**Cumplimiento acumulado:** ${promedioEjecutivo}`,
@@ -14121,9 +14107,9 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       `Se desarrollan ${Math.min(criticas.length, 5)} de ${criticas.length} desviaciones prioritarias. Las causas documentadas y los supuestos de actividad no sustituyen la matriz institucional de riesgos.`,
       "",
       "# 5. GESTIÓN DE RIESGOS DEL SISTEMA",
-      riesgosConDetalle.length
-        ? `Se resumen hasta cinco de ${riesgos.length} riesgos con detalle completo, priorizando materializaciones y exposición. El listado completo permanece en la matriz institucional:`
-        : `Se registraron ${riesgos.length} riesgos del sistema, pero el corte no contiene exposición, control clave ni acción de contingencia. Consulte la matriz del ciclo antes de concluir sobre su estado.`,
+      ...(riesgosConDetalle.length
+        ? [`Se resumen hasta cinco de ${riesgos.length} riesgos con detalle completo, priorizando materializaciones y exposición. El listado completo permanece en la matriz institucional:`]
+        : []),
       ...resumenRiesgos,
       "",
       "# 6. CONCLUSIONES Y RECOMENDACIONES",
@@ -14137,17 +14123,60 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       ...anexos.map((anexo) => `• ${anexo} — imprimir/exportar desde el módulo correspondiente.`),
       ...(anexos.length ? [] : ["• No se seleccionaron anexos."]),
     ].filter(Boolean).join("\n");
+    return borrador;
+  }
+
+  function ajustarRespaldoALaGuia(borrador, guiaBase) {
+    const apartados = extraerApartadosGuiaEditorial(guiaBase);
+    if (!apartados.length) return borrador;
+    const secciones = borrador.split(/(?=^#\s+\d+\.)/m).filter(Boolean);
+    if (secciones.length !== 7) throw new Error("No se pudo organizar el borrador de respaldo.");
+    const cuerpo = (seccion) => seccion.replace(/^#[^\n]*\n/, "").trim();
+    const conclusiones = secciones[5].match(/## Conclusiones\n([\s\S]*?)(?=\n## Recomendaciones prioritarias)/);
+    const recomendaciones = secciones[5].match(/## Recomendaciones prioritarias\n([\s\S]*)/);
+    if (!conclusiones || !recomendaciones) throw new Error("El respaldo no contiene conclusiones y recomendaciones separables.");
+    const tipos = {
+      datos: cuerpo(secciones[0]),
+      panorama: cuerpo(secciones[1]),
+      cumplimiento: cuerpo(secciones[2]),
+      desviaciones: cuerpo(secciones[3]),
+      riesgos: cuerpo(secciones[4]),
+      conclusiones: conclusiones[1].trim(),
+      recomendaciones: recomendaciones[1].trim(),
+      conclusiones_recomendaciones: cuerpo(secciones[5]),
+      anexos: cuerpo(secciones[6]),
+    };
+    const usados = new Set();
+    return apartados.map(({ numero, titulo }) => {
+      const nombre = titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const tipo = /conclusiones/.test(nombre) && /recomendaciones/.test(nombre) ? "conclusiones_recomendaciones"
+        : /datos generales/.test(nombre) ? "datos"
+        : /(?:resumen|panorama) ejecutivo/.test(nombre) ? "panorama"
+        : /cumplimiento institucional/.test(nombre) ? "cumplimiento"
+        : /analisis de desviaciones/.test(nombre) ? "desviaciones"
+        : /gestion de riesgos/.test(nombre) ? "riesgos"
+        : /conclusiones/.test(nombre) ? "conclusiones"
+        : /recomendaciones/.test(nombre) ? "recomendaciones"
+        : /(?:indice de )?anexos/.test(nombre) ? "anexos" : "";
+      if (!tipo || usados.has(tipo)
+        || (tipo === "conclusiones_recomendaciones" && (usados.has("conclusiones") || usados.has("recomendaciones")))
+        || ((tipo === "conclusiones" || tipo === "recomendaciones") && usados.has("conclusiones_recomendaciones"))) {
+        throw new Error(`El respaldo no admite el apartado "${titulo}" de la guía activa.`);
+      }
+      usados.add(tipo);
+      return `# ${numero}. ${titulo}\n${tipos[tipo]}`;
+    }).join("\n\n");
   }
 
   async function llamarAsistentePoaIA(payloadTrimestre) {
     const FUNCTION_URL = "https://bobaevnmobediajszsuh.supabase.co/functions/v1/asistente-poa-ins";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvYmFldm5tb2JlZGlhanN6c3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjIzNTAsImV4cCI6MjExMDQ5ODM1MH0._rKAtQYkou0o9JXDdkMI3b0zK2tDiKqsrAtva5M8BqQ";
 
-    const { data: sessionData } = typeof sb !== "undefined" && sb?.auth
-      ? await sb.auth.getSession()
-      : { data: { session: null } };
-
-    const bearerToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+    if (!sb?.auth) throw new Error("La conexión con Supabase no está disponible.");
+    const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+    if (sessionError) throw new Error("No se pudo verificar la sesión: " + sessionError.message);
+    const bearerToken = sessionData?.session?.access_token;
+    if (!bearerToken) throw new Error("Inicia sesión nuevamente antes de generar el informe con IA.");
 
     const resp = await fetch(FUNCTION_URL, {
       method: "POST",
@@ -14158,19 +14187,18 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       },
       body: JSON.stringify({
         accion: "informe_gerencial_trimestral",
-        soloLectura: true,
         payload: payloadTrimestre
       })
     });
 
     if (!resp.ok) {
       const detalle = await resp.text();
-      let mensajeProveedor = detalle;
+      let mensajeProveedor = `Respuesta inválida del servicio de IA (HTTP ${resp.status}).`;
       try {
         const detalleJson = JSON.parse(detalle);
-        mensajeProveedor = detalleJson.error || detalleJson.message || detalle;
+        mensajeProveedor = detalleJson.error || detalleJson.message || mensajeProveedor;
       } catch {
-        mensajeProveedor = detalle;
+        console.error("La función de IA devolvió un error que no es JSON.", resp.status);
       }
 
       if (resp.status === 402) {
@@ -14184,104 +14212,13 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     }
 
     const data = await resp.json();
-    return data.redaccion || data.texto || data.informe || data.resultado || data.respuesta || data.contenido || "";
-  }
-
-  function construirPayloadFinalizacionInforme(payloadTrimestre, borradorIncompleto) {
-    const apartadosGuia = extraerApartadosGuiaEditorial(payloadTrimestre.guia_editorial_base);
-    const indiceGuia = apartadosGuia.length
-      ? apartadosGuia.map((apartado) =>
-          `${apartado.numero}. ${apartado.titulo}${apartado.amplitud ? ` | amplitud: ${apartado.amplitud}` : ""}`
-        ).join("\n")
-      : "Usa la estructura institucional predeterminada.";
-    return {
-      ...payloadTrimestre,
-      resumenActualEditor: borradorIncompleto,
-      instrucciones_estructura: [
-        "FINALIZACIÓN OBLIGATORIA DEL INFORME GERENCIAL.",
-        "El borrador recibido quedó incompleto. Conserva todo el contenido anterior y completa únicamente los apartados que falten.",
-        `Índice estructurado de la guía base:\n${indiceGuia}`,
-        "Devuelve desde el primer apartado faltante hasta el final. Respeta los nombres, el orden y la amplitud definidos por la guía.",
-        "No repitas apartados anteriores, no inventes datos y no agregues texto fuera del índice estructurado.",
-        "Si el borrador ya contiene parte de una sección, continúa desde el punto exacto sin duplicar contenido."
-      ].join("\n")
-    };
-  }
-
-  function extraerSeccionesFinalesInforme(texto) {
-    const normalizado = String(texto || "").replace(/\r\n/g, "\n").trim();
-    if (!normalizado) return "";
-
-    const inicioSeccion6 = normalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
-    if (inicioSeccion6 >= 0) return normalizado.slice(inicioSeccion6).trim();
-
-    const inicioSeccion7 = normalizado.search(/^#\s*7\.\s*(?:ÍNDICE|INDICE)\s+DE\s+ANEXOS\b/im);
-    if (inicioSeccion7 >= 0) {
-      const contenidoSeccion6 = normalizado.slice(0, inicioSeccion7).trim();
-      if (!/conclusiones|recomendaciones?/i.test(contenidoSeccion6)) return "";
-      return `# 6. CONCLUSIONES Y RECOMENDACIONES\n\n${contenidoSeccion6}\n\n${normalizado.slice(inicioSeccion7).trim()}`;
+    if (data.diagnostico?.motivo_finalizacion !== "stop") {
+      throw new Error("La función de IA no confirmó que la respuesta esté completa. Actualiza la función antes de continuar.");
     }
-
-    if (/^(?:##\s*(?:CONCLUSIONES|RECOMENDACIONES)|(?:CONCLUSIÓN|RECOMENDACIÓN)\s*\d)/im.test(normalizado)) {
-      return normalizado;
+    if (typeof data.redaccion !== "string" || !data.redaccion.trim()) {
+      throw new Error("La función de IA no devolvió un informe utilizable.");
     }
-
-    return "";
-  }
-
-  function combinarBorradorConSeccionesFinales(borrador, continuacion, guiaBase = "") {
-    const borradorNormalizado = String(borrador || "").replace(/\r\n/g, "\n").trim();
-    const continuacionNormalizada = String(continuacion || "").replace(/\r\n/g, "\n").trim();
-    if (!borradorNormalizado || !continuacionNormalizada) return borradorNormalizado;
-
-    if (cumpleEstructuraInformeGerencial(continuacionNormalizada, guiaBase)) {
-      return continuacionNormalizada;
-    }
-
-    const apartadosGuia = extraerApartadosGuiaEditorial(guiaBase);
-    if (apartadosGuia.length) {
-      const normalizarTitulo = (valor) => String(valor || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLocaleLowerCase("es")
-        .replace(/\s+/g, " ")
-        .trim();
-      const encabezadosContinuacion = continuacionNormalizada.split("\n")
-        .map((linea, indice) => ({ linea, indice }))
-        .filter(({ linea }) => /^#{1,6}\s+/.test(linea.trim()));
-      const primerApartado = apartadosGuia.find((apartado) =>
-        encabezadosContinuacion.some(({ linea }) =>
-          normalizarTitulo(linea).includes(normalizarTitulo(apartado.titulo))
-        )
-      );
-      if (primerApartado) {
-        const inicioContinuacion = encabezadosContinuacion.find(({ linea }) =>
-          normalizarTitulo(linea).includes(normalizarTitulo(primerApartado.titulo))
-        )?.indice;
-        const inicioBorrador = borradorNormalizado.split("\n").findIndex((linea) =>
-          /^#{1,6}\s+/.test(linea.trim())
-          && normalizarTitulo(linea).includes(normalizarTitulo(primerApartado.titulo))
-        );
-        if (inicioContinuacion >= 0 && inicioBorrador >= 0) {
-          const base = borradorNormalizado.split("\n").slice(0, inicioBorrador).join("\n").trimEnd();
-          const final = continuacionNormalizada.split("\n").slice(inicioContinuacion).join("\n").trim();
-          return `${base}\n\n${final}`.trim();
-        }
-      }
-    }
-
-    const inicioSeccion6 = borradorNormalizado.search(/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im);
-    const base = inicioSeccion6 >= 0
-      ? borradorNormalizado.slice(0, inicioSeccion6).trimEnd()
-      : borradorNormalizado;
-    const seccionesFinales = extraerSeccionesFinalesInforme(continuacionNormalizada);
-
-    if (!seccionesFinales) return borradorNormalizado;
-    if (/^#\s*6\.\s*CONCLUSIONES\s+Y\s+RECOMENDACIONES\b/im.test(seccionesFinales)) {
-      return `${base}\n\n${seccionesFinales}`.trim();
-    }
-
-    return `${base}\n\n# 6. CONCLUSIONES Y RECOMENDACIONES\n\n${seccionesFinales}`.trim();
+    return data.redaccion;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -14335,16 +14272,17 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     });
 
     btnIA.addEventListener("click", async () => {
+      if (editorInforme.value.trim() && !window.confirm("Se reemplazará el texto actual del informe por la nueva redacción o por un borrador de respaldo. ¿Deseas continuar?")) return;
       const trimestre = selectTrimestre ? selectTrimestre.value : "1";
       const htmlOriginalBoton = btnIA.innerHTML;
       btnIA.disabled = true;
       btnIA.setAttribute("aria-busy", "true");
       btnIA.innerHTML = `<span class="inline-block animate-spin mr-1">⏳</span> Preparando informe...`;
-      window.resumenInformeGerencialActual = null;
-      const textoPrevioEditor = editorInforme.value || "";
       mostrarEstadoInformeIA("procesando", `Consultando los datos del trimestre ${trimestre} y solicitando la redacción con IA...`);
 
       let resumenEstructurado = null;
+      let guiaBaseActual = "";
+      let corteSolicitud = null;
       let fechaEntregaTexto = new Date().toLocaleDateString("es-SV", {
         year: "numeric",
         month: "long",
@@ -14355,7 +14293,9 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         const trim = parseInt(selectTrimestre?.value || trimestre, 10);
         const cicloActual = typeof activeCicloId !== "undefined" ? activeCicloId : null;
         if (!cicloActual) throw new Error('Selecciona un ciclo PAO antes de redactar el informe.');
+        corteSolicitud = { ciclo: String(cicloActual), trimestre: String(trim) };
         const guiaBase = await cargarGuiaBaseEditorialInforme();
+        guiaBaseActual = guiaBase;
         if (typeof esAdminPlanificacion === "function"
           && esAdminPlanificacion()
           && document.getElementById("inf-guia-base-editorial")?.value.trim() !== guiaBase) {
@@ -14391,7 +14331,6 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         }
         const riesgosCiclo = typeof riesgosCache !== "undefined" ? riesgosCache : [];
         if (!evalData?.length && !actIds.length && !productosCiclo.length && !evData?.length && !riesgosCiclo.length) {
-          editorInforme.value = `No se encontraron evaluaciones, actividades, productos ni evidencias para el ciclo y trimestre seleccionados.`;
           mostrarEstadoInformeIA("error", "No hay datos fuente suficientes para generar un informe o un borrador de respaldo.");
           return;
         }
@@ -14423,131 +14362,72 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           anexosSeleccionados,
           enfoque: enfoqueUsuario,
         });
-        window.resumenInformeGerencialActual = resumenEstructurado;
-
-        const evalParaPayload = resumenEstructurado.evaluacion_normalizada || evalData || [];
-        const anioCiclo =
-          typeof ciclosList !== "undefined" && Array.isArray(ciclosList)
-            ? ciclosList.find((c) => String(c.id) === String(cicloActual))?.anio
-            : null;
-        const anioTexto = anioCiclo || new Date().getFullYear();
-
+        const {
+          actividades_planificadas,
+          evaluacion_normalizada,
+          logros_tecnicos_registrados,
+          alertas_tempranas,
+          desviaciones_y_justificaciones,
+          enfoque_especial,
+          ...resumenParaIA
+        } = resumenEstructurado;
+        const idsConDesviaciones = new Set(resumenParaIA.matriz_cumplimiento_por_unidad
+          .filter(fila => fila.justificaciones?.length)
+          .map(fila => String(fila.actividad_id)));
+        resumenParaIA.desviaciones_no_incluidas_en_matriz = desviaciones_y_justificaciones
+          .filter(desviacion => !idsConDesviaciones.has(String(desviacion.actividad_id)));
         const payloadTrimestre = {
-          trimestre: trim,
-          ciclo_id: cicloActual,
-          anio: anioTexto,
-          institucion: "INS",
           fecha_entrega: fechaEntregaTexto,
           enfoque_especial: enfoqueUsuario,
           guia_editorial_base: guiaBase,
           visualizacion_solicitada: tipoGrafica || null,
           solicitud_grafica: solicitudGrafica,
-          instrucciones_estructura: construirInstruccionesEstructuraInforme(
-            anexosSeleccionados,
-            resumenEstructurado.marco_normativo_referencial,
-            resumenEstructurado.marco_estrategico_referencial,
-            guiaBase,
-            enfoqueUsuario,
-            tipoGrafica,
-            solicitudGrafica
-          ),
-          resumen_estructurado: resumenEstructurado,
-          evaluacionOperativa: evalParaPayload,
-          evidenciasPOA: evData || [],
-          productosPOA: productosCiclo,
-          resumenActualEditor: textoPrevioEditor,
-        };
-
-        const limpiarTextoAntesDeSeccion1 = (textoRaw) => {
-          if (!textoRaw || typeof textoRaw !== "string") return "";
-          const normalizado = textoRaw.replace(/\r\n/g, "\n");
-          const marcador = "# 1. DATOS GENERALES E INTRODUCCIÓN";
-          const idx = normalizado.indexOf(marcador);
-
-          if (idx === -1) {
-            return normalizado
-              .split("\n")
-              .filter((ln) => {
-                const t = ln.trim();
-                if (!t) return false;
-                if (/^informe gerencial(\s+operativo|\s+de evaluaci[oó]n operativa)?$/i.test(t)) return false;
-                if (/^de salud\s*\(ins\)$/i.test(t)) return false;
-                if (/^instituto nacional de salud\s*\(ins\)/i.test(t)) return false;
-                if (/^\d{4}\s*\(trimestre\s*\d+\)$/i.test(t)) return false;
-                if (/^planificaci[oó]n operativa anual/i.test(t)) return false;
-                if (/^evaluaci[oó]n operativa poa\/pao/i.test(t)) return false;
-                return true;
-              })
-              .join("\n");
-          }
-
-          const cuerpoIntacto = normalizado.slice(idx).replace(/^\n+/, "");
-          return cuerpoIntacto.replace(/^(1\. DATOS GENERALES Y ALCANCE)\*{2}\s*$/m, "$1");
+          instrucciones_estructura: construirInstruccionesEstructuraInforme(tipoGrafica),
+          resumen_estructurado: resumenParaIA,
         };
 
         const borradorIA = await llamarAsistentePoaIA(payloadTrimestre);
-        let borradorLimpio = typeof borradorIA === "string"
-          ? limpiarTextoAntesDeSeccion1(borradorIA)
-          : "";
-        let recuperacionFinalizacion = false;
-
-        if (borradorLimpio.trim()
-          && !(cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
-            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
-            && cumpleContratoEditorialInformeGerencial(borradorLimpio))) {
-          recuperacionFinalizacion = true;
-          const payloadFinalizacion = construirPayloadFinalizacionInforme(
-            payloadTrimestre,
-            borradorLimpio
-          );
-          const continuacionIA = await llamarAsistentePoaIA(payloadFinalizacion);
-          borradorLimpio = combinarBorradorConSeccionesFinales(
-            borradorLimpio,
-            typeof continuacionIA === "string" ? continuacionIA : "",
-            guiaBase
-          );
+        if (String(activeCicloId) !== corteSolicitud.ciclo
+          || String(selectTrimestre?.value || trimestre) !== corteSolicitud.trimestre) {
+          mostrarEstadoInformeIA("error", "El ciclo o trimestre cambió durante la generación. Se conservó el texto anterior; vuelve a generar el informe.");
+          return;
         }
-
-        if (borradorLimpio.trim()) {
-          editorInforme.value = borradorLimpio;
-          if (cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
-            && cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
-            && cumpleContratoEditorialInformeGerencial(borradorLimpio)) {
-            mostrarEstadoInformeIA(
-              "exito",
-              `Informe redactado con IA.${recuperacionFinalizacion ? " Se completaron las secciones finales." : ""}`
+        const borradorLimpio = borradorIA.replace(/\r\n/g, "\n").trim();
+        if (!borradorLimpio.trim()
+          || !cumpleEstructuraInformeGerencial(borradorLimpio, guiaBase)
+          || !cumpleCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
+          || !cumpleContratoEditorialInformeGerencial(borradorLimpio, guiaBase)) {
+          throw new Error("La respuesta de IA no superó las verificaciones de estructura, cifras o contenido editorial.");
+        }
+        editorInforme.value = borradorLimpio;
+        window.resumenInformeGerencialActual = resumenEstructurado;
+        mostrarEstadoInformeIA("exito", `Informe redactado con IA. Revise las cifras y recomendaciones antes de presentarlo. ${obtenerAvisoGuiaBaseEditorial()}`);
+      } catch (error) {
+        if (corteSolicitud && (String(activeCicloId) !== corteSolicitud.ciclo
+          || String(selectTrimestre?.value || trimestre) !== corteSolicitud.trimestre)) {
+          mostrarEstadoInformeIA("error", "El ciclo o trimestre cambió durante la generación. Se conservó el texto anterior; vuelve a generar el informe.");
+          return;
+        }
+        let mensaje = `No se pudo generar el informe con IA: ${error?.message || error}.`;
+        if (resumenEstructurado && guiaBaseActual) {
+          try {
+            const respaldo = ajustarRespaldoALaGuia(
+              construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto),
+              guiaBaseActual
             );
-          } else {
-            const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
-            editorInforme.value = borradorEstandarizado;
-            mostrarEstadoInformeIA(
-              "exito",
-              "La redacción de IA no superó la verificación de estructura o cifras. Se generó el informe con datos verificados del dashboard, conclusiones, recomendaciones y anexos; no se utilizó texto de IA."
-            );
+            if (!cumpleEstructuraInformeGerencial(respaldo, guiaBaseActual)
+              || !cumpleContratoEditorialInformeGerencial(respaldo, guiaBaseActual)) {
+              throw new Error("La plantilla de respaldo no satisface la estructura o las cantidades indicadas en la guía.");
+            }
+            editorInforme.value = respaldo;
+            window.resumenInformeGerencialActual = resumenEstructurado;
+            mostrarEstadoInformeIA("respaldo", `${mensaje} Se generó un borrador automático sin IA a partir de los datos disponibles. Revíselo antes de presentarlo. ${obtenerAvisoGuiaBaseEditorial()}`);
+          } catch (errorRespaldo) {
+            mensaje += ` No se pudo preparar el respaldo con la guía activa: ${errorRespaldo?.message || errorRespaldo}. Se conservó el texto anterior.`;
+            mostrarEstadoInformeIA("error", mensaje);
           }
         } else {
-          const borradorEstandarizado = construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto);
-          editorInforme.value = borradorEstandarizado;
-          mostrarEstadoInformeIA(
-            "exito",
-            "La IA no devolvió un texto utilizable. Se generó el informe con datos verificados del dashboard; no se utilizó texto de IA."
-          );
-        }
-      } catch (error) {
-        const respaldo = resumenEstructurado
-          ? construirBorradorRespaldoGerencial(resumenEstructurado, fechaEntregaTexto)
-          : "";
-        if (respaldo) {
-          editorInforme.value = respaldo;
-          mostrarEstadoInformeIA(
-            "exito",
-            `No se pudo completar la redacción con IA (${error?.message || error}). Se generó el informe con datos verificados del dashboard; no se utilizó texto de IA.`
-          );
-        } else {
-          mostrarEstadoInformeIA(
-            "error",
-            `No se pudo consultar la información necesaria para generar el informe o el respaldo: ${error?.message || error}`
-          );
+          mostrarEstadoInformeIA("error", `${mensaje} Se conservó el texto anterior.`);
         }
       } finally {
         btnIA.disabled = false;

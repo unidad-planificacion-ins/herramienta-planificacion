@@ -6,6 +6,7 @@ const corsHeaders = {
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 const DEEPSEEK_MODEL = "deepseek-chat";
+const MAX_CONTENIDO_BYTES = 180_000;
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -18,15 +19,19 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 function serializarPayload(payload: unknown) {
-  return JSON.stringify(payload ?? {}, null, 2).slice(0, 180_000);
+  return JSON.stringify(payload ?? {});
 }
 
 function construirMensajes(payload: Record<string, unknown>) {
   const instrucciones = String(payload.instrucciones_estructura || "");
-  const resumen = payload.resumen_estructurado || {};
-  const enfoque = String(payload.enfoque_especial || "").trim();
-  const solicitudGrafica = String(payload.solicitud_grafica || "").trim();
   const guia = String(payload.guia_editorial_base || "").trim();
+  const datos = {
+    fecha_entrega: payload.fecha_entrega,
+    enfoque_especial: payload.enfoque_especial,
+    visualizacion_solicitada: payload.visualizacion_solicitada,
+    solicitud_grafica: payload.solicitud_grafica,
+    resumen_estructurado: payload.resumen_estructurado,
+  };
 
   return [
     {
@@ -37,6 +42,8 @@ function construirMensajes(payload: Record<string, unknown>) {
         + "No inventes cifras, causas, responsables, fechas, evidencias ni resultados. "
         + "No uses información anterior ni conocimiento externo. "
         + "Si falta un dato, indícalo como no disponible. "
+        + "La guía editorial define la estructura; las reglas de evidencia prevalecen. "
+        + "Prioriza decisiones, brechas, causas documentadas y riesgos sin repetir hallazgos. "
         + "Respeta las instrucciones de estructura y devuelve Markdown completo."
     },
     {
@@ -45,15 +52,10 @@ function construirMensajes(payload: Record<string, unknown>) {
         "GENERA EL INFORME CON ESTE PAYLOAD ACTUAL.\n\n"
         + `INSTRUCCIONES DE ESTRUCTURA:\n${instrucciones}\n\n`
         + `GUÍA BASE EDITORIAL:\n${guia || "No proporcionada"}\n\n`
-        + `ENFOQUE PARTICULAR:\n${enfoque || "No proporcionado"}\n\n`
-        + `SOLICITUD GRÁFICA:\n${solicitudGrafica || "No proporcionada"}\n\n`
-        + "RESUMEN ESTRUCTURADO Y DATOS DEL CORTE:\n"
-        + serializarPayload(resumen)
-        + "\n\nPAYLOAD COMPLETO:\n"
-        + serializarPayload(payload)
+        + "DATOS DEL CORTE:\n"
+        + serializarPayload(datos)
         + "\n\n"
-        + "Devuelve el informe completo con los siete apartados, conclusiones, recomendaciones "
-        + "e índice de anexos. Usa exclusivamente los datos del payload."
+        + "Devuelve el informe completo conforme al índice de la guía. Usa exclusivamente los datos recibidos."
     }
   ];
 }
@@ -121,7 +123,12 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "El cuerpo de la solicitud no es JSON válido" }, 400);
+    }
     const accion = body?.accion;
     const tipo = body?.tipo;
     if (accion !== "informe_gerencial_trimestral"
@@ -132,6 +139,17 @@ Deno.serve(async (request: Request) => {
     if (accion === "informe_gerencial_trimestral"
       && (!body?.payload || typeof body.payload !== "object" || Array.isArray(body.payload))) {
       return jsonResponse({ error: "El payload del informe es obligatorio" }, 400);
+    }
+
+    if (accion === "informe_gerencial_trimestral"
+      && (!body.payload.resumen_estructurado
+        || typeof body.payload.resumen_estructurado !== "object"
+        || Array.isArray(body.payload.resumen_estructurado)
+        || typeof body.payload.guia_editorial_base !== "string"
+        || !body.payload.guia_editorial_base.trim()
+        || typeof body.payload.instrucciones_estructura !== "string"
+        || !body.payload.instrucciones_estructura.trim())) {
+      return jsonResponse({ error: "El informe requiere resumen estructurado, guía editorial e instrucciones." }, 400);
     }
 
     if (accion !== "informe_gerencial_trimestral") {
@@ -155,6 +173,13 @@ Deno.serve(async (request: Request) => {
     const messages = accion === "informe_gerencial_trimestral"
       ? construirMensajes(body.payload)
       : construirMensajesActividad(tipo, body);
+    const bytesContenido = new TextEncoder().encode(JSON.stringify(messages)).length;
+    if (bytesContenido > MAX_CONTENIDO_BYTES) {
+      return jsonResponse({
+        error: "Los datos superan el límite permitido para la solicitud de IA. Reduce el volumen de información antes de intentarlo nuevamente.",
+        codigo: "ENTRADA_DEMASIADO_GRANDE",
+      }, 413);
+    }
     const apiKey = Deno.env.get("DEEPSEEK_API_KEY");
     if (!apiKey) {
       return jsonResponse({ error: "Falta el secreto DEEPSEEK_API_KEY" }, 500);
@@ -178,13 +203,18 @@ Deno.serve(async (request: Request) => {
     const responseText = await providerResponse.text();
     if (!providerResponse.ok) {
       return jsonResponse({
-        error: `Proveedor IA HTTP ${providerResponse.status}`,
-        detalle: responseText.slice(0, 1000),
+        error: providerResponse.status === 402
+          ? "El proveedor de IA no tiene saldo disponible."
+          : `El proveedor de IA rechazó la solicitud (HTTP ${providerResponse.status}).`,
+        codigo: "ERROR_PROVEEDOR",
+        estado_proveedor: providerResponse.status,
       }, 502);
     }
 
     let providerData: {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ finish_reason?: string; message?: { content?: unknown } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      model?: string;
     };
     try {
       providerData = JSON.parse(responseText);
@@ -192,7 +222,18 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: "El proveedor devolvió JSON inválido" }, 502);
     }
 
-    const redaccion = providerData?.choices?.[0]?.message?.content?.trim();
+    const choice = providerData?.choices?.[0];
+    if (choice?.finish_reason !== "stop") {
+      return jsonResponse({
+        error: choice?.finish_reason === "length"
+          ? "La respuesta de IA quedó incompleta por el límite de generación."
+          : "El proveedor de IA no finalizó la respuesta correctamente.",
+        codigo: "RESPUESTA_INCOMPLETA",
+        motivo_finalizacion: choice?.finish_reason || "desconocido",
+      }, 502);
+    }
+    const contenido = choice.message?.content;
+    const redaccion = typeof contenido === "string" ? contenido.trim() : "";
     if (!redaccion) {
       return jsonResponse({ error: "El proveedor no devolvió redacción" }, 502);
     }
@@ -204,6 +245,13 @@ Deno.serve(async (request: Request) => {
       informe: redaccion,
       respuesta: redaccion,
       contenido: redaccion,
+      diagnostico: {
+        modelo: providerData.model || DEEPSEEK_MODEL,
+        motivo_finalizacion: choice.finish_reason,
+        tokens_entrada: providerData.usage?.prompt_tokens ?? null,
+        tokens_salida: providerData.usage?.completion_tokens ?? null,
+        tokens_totales: providerData.usage?.total_tokens ?? null,
+      },
     });
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : String(error);

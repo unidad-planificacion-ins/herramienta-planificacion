@@ -281,7 +281,7 @@ Los indicadores del conjunto incluyen actividades filtradas, productos registrad
 5. Use **Redactar con IA**, revise y edite la vista previa.
 6. Descargue como documento (.doc) o HTML.
 
-Si la IA no está disponible, puede generarse un informe determinista con datos verificados, indicando que no se utilizó texto de IA. Los anexos seleccionados se mencionan, pero no se adjuntan ni generan automáticamente. Editar la vista previa no modifica los registros PAO.
+Si la IA falla, la respuesta queda incompleta o no supera las comprobaciones, el sistema puede generar un borrador de respaldo sin IA a partir de los datos disponibles y lo indica en pantalla. El respaldo adapta los apartados conocidos de la guía; si no puede hacerlo, conserva el texto anterior e informa el motivo. Revise las cifras, la evidencia y las recomendaciones antes de presentar cualquier informe. Los anexos seleccionados se mencionan, pero no se adjuntan ni generan automáticamente. Editar la vista previa no modifica los registros PAO.
 
 <a id="49-parametrizacion"></a>
 ### 4.9 Parametrización

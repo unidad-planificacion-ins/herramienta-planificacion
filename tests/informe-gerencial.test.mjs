@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+function fragmento(desde, hasta) {
+  const inicio = html.indexOf(desde);
+  const fin = html.indexOf(hasta, inicio);
+  assert.ok(inicio >= 0 && fin > inicio, `No se encontró el fragmento ${desde}`);
+  return html.slice(inicio, fin);
+}
+const contexto = vm.createContext({});
+vm.runInContext(
+  fragmento("const GUIA_BASE_EDITORIAL_PREDETERMINADA =", "const GUIA_BASE_EDITORIAL_EJEMPLO =")
+  + "\nglobalThis.guia = GUIA_BASE_EDITORIAL_PREDETERMINADA;\n"
+  + fragmento("function extraerApartadosGuiaEditorial(", "function construirResumenGerencialEstructurado(")
+  + fragmento("function construirBorradorRespaldoGerencial(", "async function llamarAsistentePoaIA("),
+  contexto,
+);
+
+function resumen() {
+  return {
+    metricas_cumplimiento: { total_registros_evaluados: 0, registros_con_avance: 0, promedio_acotado_100: null },
+    matriz_cumplimiento_por_unidad: [],
+    actividades_planificadas: [],
+    alertas_tempranas: [],
+    riesgos_sistema: [],
+    anexos_seleccionados: [],
+    logros_tecnicos_registrados: [],
+    desviaciones_y_justificaciones: [],
+    institucion: "INS",
+    anio: 2026,
+    trimestre: 2,
+    periodo: {
+      inicio_trimestre: "01/04",
+      fin_trimestre: "30/06",
+      inicio_acumulado: "01/01",
+      fin_acumulado: "30/06",
+      descripcion_acumulado: "T1 a T2",
+    },
+  };
+}
+
+test("respaldo respeta el índice de ocho apartados y conserva el formato anterior", () => {
+  const base = contexto.construirBorradorRespaldoGerencial(resumen(), "fecha");
+  const adaptado = contexto.ajustarRespaldoALaGuia(base, contexto.guia);
+  assert.equal((adaptado.match(/^# /gm) || []).length, 8);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(adaptado, contexto.guia), true);
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(adaptado, contexto.guia), true);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(base, ""), true);
+  assert.match(adaptado, /Verificar con la unidad responsable/);
+});
+
+test("rechaza apartados desconocidos y cantidades incompatibles", () => {
+  const base = contexto.construirBorradorRespaldoGerencial(resumen(), "fecha");
+  assert.throws(() => contexto.ajustarRespaldoALaGuia(base, "ÍNDICE ESTRUCTURADO\n1. Otro apartado\nTONO"), /no admite/);
+  const adaptado = contexto.ajustarRespaldoALaGuia(base, contexto.guia);
+  const guiaCinco = contexto.guia.replaceAll("exactamente 4 conclusiones", "exactamente 5 conclusiones")
+    .replaceAll("exactamente cuatro conclusiones", "exactamente cinco conclusiones");
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(adaptado, guiaCinco), false);
+});
+
+test("detecta secciones vacías, duplicadas y párrafos repetidos", () => {
+  const base = contexto.construirBorradorRespaldoGerencial(resumen(), "fecha");
+  const texto = contexto.ajustarRespaldoALaGuia(base, contexto.guia);
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(texto + "\n# 8. Índice de anexos\nContenido", contexto.guia), false);
+  const vacio = texto.replace(/(# 1\. Datos generales e introducción\n)[\s\S]*?(?=# 2\.)/, "$1");
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(vacio, contexto.guia), false);
+  const parrafo = "Una observación institucional con suficiente información para probar la detección de párrafos duplicados en el informe completo.";
+  assert.equal(contexto.cumpleContratoEditorialInformeGerencial(`${texto}\n\n${parrafo}\n\n${parrafo}`, contexto.guia), false);
+});
+
+test("el respaldo no corta el detalle de una actividad", () => {
+  const datos = resumen();
+  const actividad = "Actividad extensa ".repeat(20);
+  datos.matriz_cumplimiento_por_unidad = [{
+    actividad, unidad: "Unidad", estado: "Con retraso", justificaciones: [], medios_verificacion: [],
+  }];
+  const texto = contexto.construirBorradorRespaldoGerencial(datos, "fecha");
+  assert.ok(texto.includes(actividad.trim()));
+});

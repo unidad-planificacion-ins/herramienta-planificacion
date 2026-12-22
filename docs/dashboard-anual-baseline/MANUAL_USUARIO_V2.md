@@ -69,6 +69,8 @@ SINERGIA-INS reúne la programación y el seguimiento anual de actividades del *
 5. Para consultar este manual, seleccione el icono del libro en la barra superior. En el panel puede leerlo o elegir **Imprimir / Guardar como PDF** y seleccionar la opción de PDF de su navegador.
 6. Use el botón de cerrar sesión para salir.
 
+Si se modifican sus responsabilidades mientras mantiene la sesión abierta, recargue la aplicación para actualizar el aviso y los permisos.
+
 ![Esquema de navegación, ciclo activo y perfiles](../manual/figuras/01_navegacion.svg)
 
 ### Perfiles y permisos

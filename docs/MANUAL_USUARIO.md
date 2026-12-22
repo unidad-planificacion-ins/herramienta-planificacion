@@ -37,6 +37,8 @@ Términos usados en la aplicación:
 
 Los íconos de información (ⓘ) y las ayudas emergentes explican cálculos y reglas específicas de cada pantalla. En pantallas táctiles, toque el control de ayuda cuando esté disponible.
 
+Si se modifican sus responsabilidades mientras mantiene la sesión abierta, recargue la aplicación para actualizar el aviso y los permisos.
+
 ### 2.1 Roles y alcance
 
 Los permisos se determinan por el rol base, las responsabilidades activas y la unidad de cada registro. Las restricciones del ciclo también se aplican.

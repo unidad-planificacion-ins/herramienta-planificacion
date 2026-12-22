@@ -135,7 +135,6 @@
     const TIPOS_RESPONSABILIDAD_UNIDAD = {
       jefe_unidad: {
         etiqueta: 'Jefatura de unidad',
-        nombreRol: 'Jefatura de',
         cargo: 'Jefe de Unidad',
         alcance: 'Unidad y descendientes',
         incluyeDescendientes: true,
@@ -144,7 +143,6 @@
       },
       responsable_oficina: {
         etiqueta: 'Responsable de oficina',
-        nombreRol: 'Responsable de',
         cargo: 'Responsable de Oficina',
         alcance: 'Oficina y descendientes',
         incluyeDescendientes: true,
@@ -153,7 +151,6 @@
       },
       responsable_area: {
         etiqueta: 'Responsable de área',
-        nombreRol: 'Responsable de',
         cargo: 'Responsable de Área',
         alcance: 'Solo el área asignada',
         incluyeDescendientes: false,
@@ -162,9 +159,10 @@
       }
     };
 
-    function nombreRolResponsabilidadUnidad(tipo, unidadNombre) {
-      const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[tipo];
-      return metadata ? `${metadata.nombreRol} ${unidadNombre || 'Unidad'}` : `Responsabilidad de ${unidadNombre || 'Unidad'}`;
+    function formatearUnidadResponsabilidad(item) {
+      const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad];
+      const alcance = metadata ? metadata.alcance.toLowerCase() : 'alcance no definido';
+      return `${item.unidades_ins?.nombre || 'Unidad'} (${alcance})`;
     }
 
     window.renderIconsSafe = function() {
@@ -3304,11 +3302,7 @@
         } else if (badgeCtx) {
           const unidadesGestionadas = responsabilidadesUnidadesList
             .filter(item => TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad])
-            .map(item => {
-              const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad];
-              const alcance = metadata.incluyeDescendientes ? 'unidad y descendientes' : 'solo área asignada';
-              return `${nombreRolResponsabilidadUnidad(item.responsabilidad, item.unidades_ins?.nombre)} (${alcance})`;
-            });
+            .map(formatearUnidadResponsabilidad);
           badgeCtx.textContent = unidadesGestionadas.length
             ? `Consulta ejecutiva • Edición limitada a: ${unidadesGestionadas.join('; ')}`
             : 'Modo Consulta Ejecutiva (Solo Lectura)';
@@ -3317,16 +3311,12 @@
       }
       if (badgeCtx) {
         const detalleAcceso = badgeCtx.classList.contains('hidden') ? '' : badgeCtx.textContent;
-        const responsabilidades = responsabilidadesUnidadesList
+        const unidadesAsignadas = responsabilidadesUnidadesList
           .filter(item => rol !== 'gerencial_direccion' || !TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad])
-          .map(item => {
-            const metadata = TIPOS_RESPONSABILIDAD_UNIDAD[item.responsabilidad];
-            const alcance = metadata ? metadata.alcance : 'Alcance no definido';
-            return `${nombreRolResponsabilidadUnidad(item.responsabilidad, item.unidades_ins?.nombre)} (${alcance})`;
-          });
+          .map(formatearUnidadResponsabilidad);
         badgeCtx.textContent = [
           detalleAcceso,
-          responsabilidades.length ? `Responsabilidades asignadas: ${responsabilidades.join('; ')}` : ''
+          unidadesAsignadas.length ? `Unidades asignadas: ${unidadesAsignadas.join('; ')}` : ''
         ].filter(Boolean).join(' • ');
         badgeCtx.classList.toggle('hidden', !badgeCtx.textContent);
       }

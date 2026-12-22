@@ -13352,6 +13352,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       "Si la fecha de elaboración es anterior al fin del trimestre, identifica el período como no concluido y no afirmes resultados de fechas futuras.",
       "Distingue el período programado de la fecha de consulta: los registros actuales no prueban una instantánea histórica ni la fecha efectiva de cada dato.",
       "Para las cifras principales indica fuente y cobertura. Distingue el promedio simple acotado del promedio sin acotar de referencia; ninguno es un promedio ponderado institucional.",
+      "Las evaluaciones excluidas del promedio pueden tener ejecución parcial; no las describas como sin avance salvo que los datos lo demuestren.",
       "Prioriza hallazgos como problema, evidencia, implicación y decisión requerida; identifica responsables y plazos como propuestas cuando no estén registrados. Remite el detalle a los anexos seleccionados.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
@@ -13477,12 +13478,16 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const promedioEsperado = resumen?.metricas_cumplimiento?.promedio_acotado_100;
     if (promedioEsperado !== null && promedioEsperado !== undefined) {
       const promediosDeclarados = textoNormalizado.matchAll(
-        /(?:cumplimiento|avance)[^.;\n]{0,90}?\b(?:promedio|promedia)\b[^.;\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
+        /(?:cumplimiento|avance)[^.;\n]{0,90}?\b(?:promedio|promedia)\b[^.;\n%()]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
       );
-      for (const promedioDeclarado of promediosDeclarados) {
+      const promediosConValorAnterior = textoNormalizado.matchAll(
+        /(?:cumplimiento|avance)[^.;\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%\*{0,2}\s+(?:en|como|de)\s+promedio\s+(?:simple\s+)?acotad[oa]\b/gi
+      );
+      for (const promedioDeclarado of [...promediosDeclarados, ...promediosConValorAnterior]) {
         const esPromedioPorDependencia = /\b(?:de|por)\s+(?:(?:la|una|cada)\s+)?(?:unidad(?:es)?|oficina(?:s)?|dependencia(?:s)?|[áa]rea(?:s)?|laboratorio(?:s)?)\b/i.test(promedioDeclarado[0]);
         const esPromedioSinAcotar = /\b(?:sin\s+acotar|no\s+acotad[oa])\b/i.test(promedioDeclarado[0]);
-        if (esPromedioPorDependencia || esPromedioSinAcotar) continue;
+        const esLimiteDeAcotacion = /\b(?:acotad[oa]|limitad[oa])\s+(?:al|a)\s+100(?:[.,]0+)?\s*%$/i.test(promedioDeclarado[0]);
+        if (esPromedioPorDependencia || esPromedioSinAcotar || esLimiteDeAcotacion) continue;
         const valorDeclarado = Number(promedioDeclarado[1].replace(",", "."));
         if (Number.isFinite(valorDeclarado)
           && Math.abs(valorDeclarado - Number(promedioEsperado)) > 0.1) {
@@ -13590,7 +13595,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       || !datoDisponibleInforme(riesgo.acciones_tomadas_contingencia)
     ).length;
     if (incompletos) {
-      advertencias.push(`${incompletos} de ${riesgos.length} riesgos carecen de exposición, control o contingencia; revise su tratamiento según la guía.`);
+      advertencias.push(`${incompletos} de ${riesgos.length} riesgos no reúnen datos registrados de exposición, control y acciones de contingencia; revise su tratamiento según la guía.`);
     } else if (!riesgos.length) {
       advertencias.push("No se recibieron riesgos; verifique la disponibilidad de la matriz antes de concluir que no existen.");
     }
@@ -13605,6 +13610,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const conAvance = resumen?.metricas_cumplimiento?.registros_con_avance;
     if (Number.isInteger(total) && Number.isInteger(conAvance) && conAvance >= 0 && conAvance < total) {
       advertencias.push(`Evaluaciones excluidas del promedio por avance o cobertura insuficientes: ${total - conAvance}; esto no implica ausencia de ejecución.`);
+      const sinAvance = String(texto || "").matchAll(
+        /\b(\d+)\s+(?:registros?|evaluaciones?|actividades?)\s+(?:no\s+(?:presentan|registran|tienen)\s+avance|sin\s+avance)\b/gi
+      );
+      if ([...sinAvance].some((mencion) => Number(mencion[1]) === total - conAvance)) {
+        advertencias.push("El informe atribuye las exclusiones a falta de avance; verifique si incluyen ejecución parcial.");
+      }
     }
     const coberturaNoVerificada = resumen?.metricas_cumplimiento?.registros_cobertura_no_verificada;
     if (Number.isInteger(coberturaNoVerificada) && coberturaNoVerificada > 0) {

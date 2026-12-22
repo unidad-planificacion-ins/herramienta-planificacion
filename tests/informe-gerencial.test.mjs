@@ -176,6 +176,11 @@ test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finali
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial(ambosPromedios.replace("82,3", "80,0"), datos),
     /detectado \(80%\).*corte \(82\.3%\)/);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance promedio sin acotar es 99,4 %.", datos), true);
+  const valorAnterior = "El avance acumulado es de 82,3 % en promedio simple acotado (93,8 % sin acotar, solo referencia).";
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(valorAnterior, datos), true);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial(valorAnterior.replace("82,3", "80,0"), datos),
+    /detectado \(80%\).*corte \(82\.3%\)/);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance tiene un promedio acotado al 100 %.", datos), true);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance promedio de la unidad fue 50%.", datos), true);
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial("El avance promedio institucional fue 50%.", datos),
     /detectado \(50%\).*corte \(82\.3%\).*Fragmento detectado/);
@@ -256,6 +261,11 @@ test("advierte sin rechazar riesgos incompletos y conteos explícitos incompatib
   assert.equal(correcto.some((aviso) => aviso.includes("conteo declarado")), false);
   const otroDenominador = contexto.advertenciasInformeGerencial("3 de 5 actividades finalizadas.", datos);
   assert.equal(otroDenominador.some((aviso) => aviso.includes("conteo declarado")), false);
+  datos.metricas_cumplimiento.registros_con_avance = 6;
+  assert.match(contexto.advertenciasInformeGerencial("4 registros no presentan avance al corte.", datos).join(" "),
+    /atribuye las exclusiones a falta de avance/);
+  assert.doesNotMatch(contexto.advertenciasInformeGerencial("3 registros no presentan avance al corte.", datos).join(" "),
+    /atribuye las exclusiones a falta de avance/);
   datos.matriz_cumplimiento_por_unidad = [
     { estado: "Con retraso", justificaciones: [] },
     { estado: "En atención", justificaciones: [{ justificacion: "Registrada" }] },

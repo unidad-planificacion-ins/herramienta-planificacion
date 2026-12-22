@@ -5,7 +5,7 @@ const corsHeaders = {
 };
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-const DEEPSEEK_MODEL = "deepseek-chat";
+const DEEPSEEK_MODEL = "deepseek-flash";
 const MAX_CONTENIDO_BYTES = 180_000;
 
 function jsonResponse(body: unknown, status = 200) {
@@ -22,15 +22,28 @@ function serializarPayload(payload: unknown) {
   return JSON.stringify(payload ?? {});
 }
 
+function esFinalizacionInforme(instrucciones: unknown) {
+  return typeof instrucciones === "string"
+    && /^FINALIZACIÓN OBLIGATORIA DEL INFORME GERENCIAL\./i.test(instrucciones.trim());
+}
+
 function construirMensajes(payload: Record<string, unknown>) {
   const instrucciones = String(payload.instrucciones_estructura || "");
   const guia = String(payload.guia_editorial_base || "").trim();
+  const finalizacion = esFinalizacionInforme(instrucciones);
+  const borrador = typeof payload.resumenActualEditor === "string"
+    ? payload.resumenActualEditor
+    : "";
   const datos = {
     fecha_entrega: payload.fecha_entrega,
     enfoque_especial: payload.enfoque_especial,
     visualizacion_solicitada: payload.visualizacion_solicitada,
     solicitud_grafica: payload.solicitud_grafica,
     resumen_estructurado: payload.resumen_estructurado,
+    ...(Array.isArray(payload.evaluacionOperativa) ? { evaluacion_operativa_compatibilidad: payload.evaluacionOperativa } : {}),
+    ...(Array.isArray(payload.evidenciasPOA) ? { evidencias_poa_compatibilidad: payload.evidenciasPOA } : {}),
+    ...(Array.isArray(payload.productosPOA) ? { productos_poa_compatibilidad: payload.productosPOA } : {}),
+    ...(borrador.trim() ? { borrador_previo: borrador } : {}),
   };
 
   return [
@@ -40,11 +53,11 @@ function construirMensajes(payload: Record<string, unknown>) {
         "Eres el asistente editorial de planificación del Instituto Nacional de Salud (INS). "
         + "Redacta únicamente el informe solicitado con datos verificables. "
         + "No inventes cifras, causas, responsables, fechas, evidencias ni resultados. "
-        + "No uses información anterior ni conocimiento externo. "
+        + "No uses información de solicitudes anteriores ni conocimiento externo. "
         + "Si falta un dato, indícalo como no disponible. "
         + "La guía editorial define la estructura; las reglas de evidencia prevalecen. "
         + "Prioriza decisiones, brechas, causas documentadas y riesgos sin repetir hallazgos. "
-        + "Respeta las instrucciones de estructura y devuelve Markdown completo."
+        + "Respeta las instrucciones de estructura y devuelve Markdown."
     },
     {
       role: "user",
@@ -55,7 +68,10 @@ function construirMensajes(payload: Record<string, unknown>) {
         + "DATOS DEL CORTE:\n"
         + serializarPayload(datos)
         + "\n\n"
-        + "Devuelve el informe completo conforme al índice de la guía. Usa exclusivamente los datos recibidos."
+        + (finalizacion
+          ? "Continúa el borrador recibido según las instrucciones, sin repetir el contenido anterior."
+          : "Devuelve el informe completo conforme al índice de la guía.")
+        + " Usa exclusivamente los datos recibidos."
     }
   ];
 }
@@ -152,6 +168,12 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: "El informe requiere resumen estructurado, guía editorial e instrucciones." }, 400);
     }
 
+    if (accion === "informe_gerencial_trimestral"
+      && esFinalizacionInforme(body.payload.instrucciones_estructura)
+      && (typeof body.payload.resumenActualEditor !== "string" || !body.payload.resumenActualEditor.trim())) {
+      return jsonResponse({ error: "La finalización requiere el borrador anterior." }, 400);
+    }
+
     if (accion !== "informe_gerencial_trimestral") {
       const campoRequerido = tipo === "indicador"
         ? body.descripcionActividad
@@ -194,6 +216,7 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify({
         model: DEEPSEEK_MODEL,
         messages,
+        thinking: { type: "disabled" },
         temperature: 0.2,
         max_tokens: 12000,
         stream: false,

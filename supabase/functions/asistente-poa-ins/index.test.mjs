@@ -30,19 +30,53 @@ test("informe envía los datos una sola vez y conserva los alias", async () => {
       instrucciones_estructura: "Seguir guía",
       guia_editorial_base: "Guía de prueba",
       resumen_estructurado: { dato_unico: "MARCADOR_DE_PRUEBA" },
-      evaluacionOperativa: ["NO_ENVIAR_DUPLICADO"],
     },
   }));
   const body = await response.json();
   const prompt = llamada.messages[1].content;
   assert.equal(response.status, 200);
+  assert.equal(llamada.model, "deepseek-flash");
+  assert.deepEqual(llamada.thinking, { type: "disabled" });
   assert.equal(prompt.split("MARCADOR_DE_PRUEBA").length - 1, 1);
-  assert.ok(!prompt.includes("NO_ENVIAR_DUPLICADO"));
   assert.ok(!prompt.includes("siete apartados"));
   assert.equal(body.redaccion, "# Informe");
   assert.equal(body.resultado, body.redaccion);
   assert.equal(body.diagnostico.motivo_finalizacion, "stop");
   assert.equal(body.diagnostico.tokens_salida, 5);
+});
+
+test("la finalización anterior recibe el borrador y solicita solo la continuación", async () => {
+  let llamada;
+  globalThis.fetch = async (_url, options) => {
+    llamada = JSON.parse(options.body);
+    return Response.json({
+      choices: [{ finish_reason: "stop", message: { content: "# Continuación" } }],
+    });
+  };
+  const payload = {
+    instrucciones_estructura: "FINALIZACIÓN OBLIGATORIA DEL INFORME GERENCIAL.\nContinúa el borrador.",
+    guia_editorial_base: "Guía",
+    resumen_estructurado: { dato: "Dato" },
+    resumenActualEditor: "BORRADOR_PREVIO_DE_PRUEBA",
+    evidenciasPOA: [{ titulo: "EVIDENCIA_LEGADA" }],
+    evaluacionOperativa: [{ actividad: "EVALUACION_LEGADA" }],
+    productosPOA: [{ nombre: "PRODUCTO_LEGADO" }],
+  };
+  const response = await handler(solicitud({ accion: "informe_gerencial_trimestral", payload }));
+  assert.equal(response.status, 200);
+  const prompt = llamada.messages[1].content;
+  assert.equal(prompt.split("BORRADOR_PREVIO_DE_PRUEBA").length - 1, 1);
+  assert.match(prompt, /EVIDENCIA_LEGADA/);
+  assert.match(prompt, /EVALUACION_LEGADA/);
+  assert.match(prompt, /PRODUCTO_LEGADO/);
+  assert.match(prompt, /Continúa el borrador recibido/);
+  assert.doesNotMatch(prompt, /Devuelve el informe completo/);
+
+  const sinBorrador = await handler(solicitud({
+    accion: "informe_gerencial_trimestral",
+    payload: { ...payload, resumenActualEditor: "" },
+  }));
+  assert.equal(sinBorrador.status, 400);
 });
 
 test("rechaza datos demasiado grandes sin llamar al proveedor", async () => {

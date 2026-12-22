@@ -10,12 +10,17 @@ function fragmento(desde, hasta) {
   assert.ok(inicio >= 0 && fin > inicio, `No se encontró el fragmento ${desde}`);
   return html.slice(inicio, fin);
 }
-const contexto = vm.createContext({});
+const contexto = vm.createContext({
+  actividadesCache: [],
+  ciclosList: [{ id: "ciclo", anio: 2026 }],
+  obtenerMarcoNormativoInforme: () => [],
+});
 vm.runInContext(
   fragmento("const GUIA_BASE_EDITORIAL_PREDETERMINADA =", "const GUIA_BASE_EDITORIAL_EJEMPLO =")
   + "\nglobalThis.guia = GUIA_BASE_EDITORIAL_PREDETERMINADA;\n"
+  + fragmento("function obtenerActividadIdsVinculadasEvidencia(", "function evidenciaVinculadaAActividad(")
   + fragmento("function extraerApartadosGuiaEditorial(", "function construirResumenGerencialEstructurado(")
-  + fragmento("function construirBorradorRespaldoGerencial(", "async function llamarAsistentePoaIA("),
+  + fragmento("function construirResumenGerencialEstructurado(", "async function llamarAsistentePoaIA("),
   contexto,
 );
 
@@ -79,4 +84,32 @@ test("el respaldo no corta el detalle de una actividad", () => {
   }];
   const texto = contexto.construirBorradorRespaldoGerencial(datos, "fecha");
   assert.ok(texto.includes(actividad.trim()));
+});
+
+test("conserva evidencias y justificaciones aunque la actividad no esté en caché", () => {
+  contexto.actividadesCache = [];
+  const evalData = [{
+    actividad_id: "sin-cache",
+    actividad: "Actividad de prueba",
+    semaforo_calculado: "En curso",
+    pct_cumplimiento_corte: 50,
+    pct_cumplimiento_corte_acotado: 50,
+  }];
+  const evData = [
+    { actividad_poa_id: "sin-cache", categoria: "evidencia_cumplimiento", titulo: "EVIDENCIA_UNICA" },
+    { actividad_poa_id: "sin-cache", categoria: "justificacion", descripcion_narrativa: "CAUSA_DOCUMENTADA" },
+    { actividad_poa_id: "sin-evaluacion", categoria: "evidencia_cumplimiento", titulo: "EVIDENCIA_SIN_MATRIZ" },
+    { categoria: "evidencia_cumplimiento", titulo: "EVIDENCIA_SIN_VINCULO" },
+  ];
+  const estructurado = contexto.construirResumenGerencialEstructurado({
+    trim: 1, cicloId: "ciclo", evalData, evData,
+  });
+  const paraIA = contexto.prepararResumenParaIA(estructurado, evData);
+  const fila = paraIA.matriz_cumplimiento_por_unidad.find(item => item.actividad_id === "sin-cache");
+  assert.equal(fila.medios_verificacion[0].titulo, "EVIDENCIA_UNICA");
+  assert.equal(fila.justificaciones[0].justificacion, "CAUSA_DOCUMENTADA");
+  const serializado = JSON.stringify(paraIA);
+  for (const marcador of ["EVIDENCIA_UNICA", "CAUSA_DOCUMENTADA", "EVIDENCIA_SIN_MATRIZ", "EVIDENCIA_SIN_VINCULO"]) {
+    assert.equal(serializado.split(marcador).length - 1, 1, marcador);
+  }
 });

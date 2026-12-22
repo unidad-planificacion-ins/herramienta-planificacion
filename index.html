@@ -13713,6 +13713,15 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
         });
       }
     }
+    const evidenciasDeActividad = (actividadId) =>
+      (eventosPorActividad.get(String(actividadId)) || [])
+        .filter((evento) => evento?.categoria === "evidencia_cumplimiento")
+        .map((evento) => ({
+          trimestre: evento?.trimestre || null,
+          titulo: evento?.titulo || "Evidencia sin título",
+          descripcion: evento?.descripcion_narrativa || "",
+          medio_registrado: Boolean(evento?.archivo_storage_path || evento?.url_externa_drive),
+        }));
 
     const actividadesPlanificadas = (typeof actividadesCache !== "undefined" && Array.isArray(actividadesCache)
       ? actividadesCache
@@ -13773,14 +13782,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       const ejecucionAcumuladaReportada = ejecucionesActividad
         ? ejecucionesActividad.slice(0, tCorte).reduce((total, real) => total + (real ?? 0), 0)
         : null;
-      const evidenciaActividad = (eventosPorActividad.get(String(actividad.id)) || [])
-        .filter((evento) => evento?.categoria === "evidencia_cumplimiento")
-        .map((evento) => ({
-          trimestre: evento?.trimestre || null,
-          titulo: evento?.titulo || "Evidencia sin título",
-          descripcion: evento?.descripcion_narrativa || "",
-          medio_registrado: Boolean(evento?.archivo_storage_path || evento?.url_externa_drive),
-        }));
+      const evidenciaActividad = evidenciasDeActividad(actividad.id);
       const justificacionesActividad = desviaciones
         .filter((evento) => String(evento.actividad_id) === String(actividad.id));
 
@@ -13862,8 +13864,8 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           cumplimiento_acumulado_acotado_pct: numeroReal(evaluacion?.pct_cumplimiento_corte_acotado),
           trimestres_con_reporte: null,
           estado: evaluacion?.semaforo_calculado || "Sin estado disponible",
-          medios_verificacion: [],
-          justificaciones: [],
+          medios_verificacion: evidenciasDeActividad(actividadId),
+          justificaciones: desviaciones.filter((evento) => String(evento.actividad_id) === String(actividadId)),
           supuesto_externo: null,
           productos: [],
         });
@@ -13958,6 +13960,25 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       riesgos_sistema: riesgosSistema,
       anexos_seleccionados: Array.isArray(anexosSeleccionados) ? anexosSeleccionados : [],
     };
+  }
+
+  function prepararResumenParaIA(resumenEstructurado, evData) {
+    const {
+      actividades_planificadas,
+      evaluacion_normalizada,
+      logros_tecnicos_registrados,
+      alertas_tempranas,
+      desviaciones_y_justificaciones,
+      enfoque_especial,
+      ...resumenParaIA
+    } = resumenEstructurado;
+    const idsEnMatriz = new Set(resumenParaIA.matriz_cumplimiento_por_unidad
+      .map(fila => String(fila.actividad_id)));
+    resumenParaIA.eventos_no_incluidos_en_matriz = (evData || []).filter(evento => {
+      const ids = obtenerActividadIdsVinculadasEvidencia(evento);
+      return !ids.length || ids.some(id => !idsEnMatriz.has(String(id)));
+    });
+    return resumenParaIA;
   }
 
   function construirBorradorRespaldoGerencial(resumen, fechaEntregaTexto) {
@@ -14362,20 +14383,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
           anexosSeleccionados,
           enfoque: enfoqueUsuario,
         });
-        const {
-          actividades_planificadas,
-          evaluacion_normalizada,
-          logros_tecnicos_registrados,
-          alertas_tempranas,
-          desviaciones_y_justificaciones,
-          enfoque_especial,
-          ...resumenParaIA
-        } = resumenEstructurado;
-        const idsConDesviaciones = new Set(resumenParaIA.matriz_cumplimiento_por_unidad
-          .filter(fila => fila.justificaciones?.length)
-          .map(fila => String(fila.actividad_id)));
-        resumenParaIA.desviaciones_no_incluidas_en_matriz = desviaciones_y_justificaciones
-          .filter(desviacion => !idsConDesviaciones.has(String(desviacion.actividad_id)));
+        const resumenParaIA = prepararResumenParaIA(resumenEstructurado, evData);
         const payloadTrimestre = {
           fecha_entrega: fechaEntregaTexto,
           enfoque_especial: enfoqueUsuario,

@@ -1,6 +1,6 @@
 # Manual de usuario
 
-## Sistema de Planificación Operativa y Estratégica del INS
+## SINERGIA-INS — Sistema Interno de Estrategia, Riesgos, Gestión e Inteligencia Aplicada
 
 **Versión de la aplicación:** V2.7  
 **Revisión del manual:** 21 de diciembre de 2026  
@@ -8,11 +8,13 @@
 
 Este manual describe las pantallas, permisos y comportamientos implementados en la aplicación. La disponibilidad de botones y datos depende del rol del usuario, las responsabilidades asignadas, el ciclo PAO seleccionado y la información registrada.
 
+SINERGIA-INS integra la planificación operativa y estratégica con la gestión de riesgos, tableros analíticos e inteligencia artificial aplicada. Su propósito es facilitar el seguimiento, hacer visibles brechas y prioridades y apoyar decisiones institucionales basadas en información verificable. La IA asiste en tareas como redacción y generación de propuestas; sus resultados deben revisarse y no sustituyen el criterio técnico ni la validación de los datos.
+
 ---
 
 ## 1. Propósito y conceptos básicos
 
-El sistema reúne la programación y el seguimiento anual de actividades del **PAO**, su alineación con el **PEI**, la documentación de avances, el registro de riesgos, el análisis FODA-CAME y la preparación de informes gerenciales.
+SINERGIA-INS reúne la programación y el seguimiento anual de actividades del **PAO**, su alineación con el **PEI**, la documentación de avances, el registro de riesgos, el análisis FODA-CAME y la preparación de informes gerenciales. Sus tableros analíticos convierten estos registros en indicadores, tendencias y alertas para orientar el seguimiento operativo y estratégico.
 
 Términos usados en la aplicación:
 

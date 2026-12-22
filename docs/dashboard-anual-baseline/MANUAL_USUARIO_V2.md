@@ -1,6 +1,6 @@
 # Manual de usuario ilustrado
 
-## Sistema de Planificación Operativa y Estratégica del INS
+## SINERGIA-INS — Sistema Interno de Estrategia, Riesgos, Gestión e Inteligencia Aplicada
 
 > **Guía para usuarios del sistema**
 
@@ -14,7 +14,9 @@
 
 ## Presentación
 
-Este manual orienta a los usuarios en la navegación, planificación, seguimiento y consulta del Sistema de Planificación Operativa y Estratégica del Instituto Nacional de Salud. Describe los módulos, los perfiles y la interpretación de sus principales indicadores, con instrucciones y esquemas para facilitar el uso cotidiano.
+Este manual orienta a los usuarios en la navegación, planificación, seguimiento y consulta de **SINERGIA-INS**, el Sistema Interno de Estrategia, Riesgos, Gestión e Inteligencia Aplicada del Instituto Nacional de Salud. La plataforma integra planificación operativa y estratégica, gestión de riesgos, tableros analíticos e inteligencia artificial aplicada para hacer visibles avances, brechas y prioridades, y apoyar decisiones institucionales basadas en información verificable.
+
+La IA puede asistir en la redacción y en la generación de propuestas; sus resultados requieren revisión humana y no sustituyen la validación técnica ni la verificación de cifras y hechos.
 
 El sistema y este manual fueron elaborados por el Ing. Roberto Iván Rodas Espinoza en su rol de Coordinador de la Unidad de Planificación y Calidad del Instituto Nacional de Salud, Ministerio de Salud, El Salvador.
 
@@ -44,10 +46,11 @@ El sistema y este manual fueron elaborados por el Ing. Roberto Iván Rodas Espin
 <a id="1-proposito-y-conceptos-basicos"></a>
 ## 1. Propósito y conceptos básicos
 
-El sistema reúne la programación y el seguimiento anual de actividades del **PAO**, su alineación con el **PEI**, la documentación de avances, el registro de riesgos, el análisis FODA-CAME y la preparación de informes gerenciales.
+SINERGIA-INS reúne la programación y el seguimiento anual de actividades del **PAO**, su alineación con el **PEI**, la documentación de avances, el registro de riesgos, el análisis FODA-CAME y la preparación de informes gerenciales. Sus tableros analíticos convierten estos registros en indicadores, tendencias y alertas para orientar el seguimiento operativo y estratégico.
 
 | Término | Significado |
 |---|---|
+| **SINERGIA-INS** | Sistema Interno de Estrategia, Riesgos, Gestión e Inteligencia Aplicada del Instituto Nacional de Salud. |
 | **PAO** | Ciclo anual de planificación operativa. |
 | **PEI** | Plan estratégico institucional, organizado en ejes, estrategias y líneas de acción. |
 | **POI** | Actividades que se reportan al MINSAL. Cada actividad puede indicar si pasa a POI. |

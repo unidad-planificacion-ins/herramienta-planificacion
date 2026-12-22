@@ -2917,11 +2917,11 @@
 }
 
     function cicloPermiteEditarEstructura() {
-      return ['abierto', 'en_formulacion'].includes(activeCicloEstado);
+      return ['abierto', 'formulacion', 'en_formulacion'].includes(activeCicloEstado);
     }
 
     function cicloPermiteRegistrarAvance() {
-      return ['abierto', 'en_formulacion', 'en_ejecucion'].includes(activeCicloEstado);
+      return ['abierto', 'formulacion', 'en_formulacion', 'en_ejecucion'].includes(activeCicloEstado);
     }
 
     function getRolActual() {

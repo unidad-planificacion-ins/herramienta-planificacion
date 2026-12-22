@@ -2072,6 +2072,11 @@
             </button>
           </div>
           <p id="estado-informe-ia" role="status" aria-live="polite" class="hidden w-full max-w-4xl rounded-lg border px-3 py-2 text-xs text-center"></p>
+          <details id="detalle-respuesta-ia-rechazada" hidden class="w-full max-w-4xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-900">
+            <summary class="cursor-pointer font-semibold">Ver respuesta de IA rechazada para revisión</summary>
+            <p class="mt-2">Este texto no superó las verificaciones y puede contener errores o datos sensibles. No es el informe aprobado ni se incluye en la descarga.</p>
+            <textarea id="respuesta-ia-rechazada" readonly rows="10" aria-label="Respuesta de IA rechazada" class="mt-2 w-full rounded-lg border border-amber-200 bg-white p-2 text-xs text-slate-800"></textarea>
+          </details>
           <div class="w-full border-t border-slate-200 pt-3 mt-2">
             <div class="mb-1.5 flex items-center gap-2">
               <label for="inf-enfoque-ia" class="text-xs font-semibold text-slate-700">Enfoque particular de este informe (siempre disponible)</label>
@@ -13092,6 +13097,14 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     estado.className = `w-full rounded-lg border px-3 py-2 text-xs ${estilos[modo] || estilos.error}`;
   }
 
+  function mostrarRespuestaIARechazada(texto) {
+    const detalle = document.getElementById("detalle-respuesta-ia-rechazada");
+    const campo = document.getElementById("respuesta-ia-rechazada");
+    detalle.open = false;
+    detalle.hidden = !texto;
+    campo.value = texto || "";
+  }
+
   function escaparTextoGraficaInforme(valor) {
     return String(valor ?? "")
       .replace(/&/g, "&amp;")
@@ -13362,7 +13375,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       return coincidencia ? [{ indice, nivel: coincidencia[1].length, titulo: coincidencia[2] }] : [];
     });
     const principales = encabezados.filter((encabezado) => encabezado.nivel === 1);
-    if (principales.length !== 1) return texto;
+    if (!principales.length) return texto;
     const normalizar = (valor) => valor.replace(/\*\*/g, "")
       .replace(/^\s*\d+\s*[.)-]\s*/, "")
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -13373,11 +13386,19 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     if (encontrados.some((coincidencias) => coincidencias.length !== 1)) return texto;
     const ordenados = encontrados.map(([encabezado]) => encabezado);
     if (ordenados.some((encabezado, indice) => indice > 0 && encabezado.indice <= ordenados[indice - 1].indice)) return texto;
-    const principal = principales[0];
-    const principalEsApartado = ordenados.some((encabezado) => encabezado.indice === principal.indice);
-    if (!principalEsApartado && principal.indice > ordenados[0].indice) return texto;
+    const principalesExtra = principales.filter((principal) =>
+      !ordenados.some((encabezado) => encabezado.indice === principal.indice)
+    );
+    if (principalesExtra.length > 1
+      || (principalesExtra.length === 1 && (
+        principalesExtra[0].indice > ordenados[0].indice
+        || lineas.slice(principalesExtra[0].indice + 1, ordenados[0].indice).some((linea) => linea.trim())
+      ))) return texto;
     const resultado = [...lineas];
-    if (!principalEsApartado) resultado[principal.indice] = `**${principal.titulo}**`;
+    if (principalesExtra.length) {
+      const titulo = principalesExtra[0];
+      resultado[titulo.indice] = `**${titulo.titulo}**`;
+    }
     for (const encabezado of ordenados) {
       if (encabezado.nivel === 2) resultado[encabezado.indice] = resultado[encabezado.indice].replace(/^##(?=\s)/, "#");
     }
@@ -14384,6 +14405,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
 
     btnIA.addEventListener("click", async () => {
       if (editorInforme.value.trim() && !window.confirm("Se reemplazará el texto actual del informe por la nueva redacción o por un borrador de respaldo. ¿Deseas continuar?")) return;
+      mostrarRespuestaIARechazada("");
       const trimestre = selectTrimestre ? selectTrimestre.value : "1";
       const htmlOriginalBoton = btnIA.innerHTML;
       btnIA.disabled = true;
@@ -14496,6 +14518,7 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
             || diagnosticarCongruenciaInformeGerencial(borradorLimpio, resumenEstructurado)
             || diagnosticarContratoEditorialInformeGerencial(borradorLimpio, guiaBase);
         if (motivoRechazo) {
+          mostrarRespuestaIARechazada(borradorIA);
           throw new Error(`La respuesta de IA no superó las verificaciones: ${motivoRechazo}`);
         }
         editorInforme.value = borradorLimpio;

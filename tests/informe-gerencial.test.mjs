@@ -18,6 +18,7 @@ const contexto = vm.createContext({
 vm.runInContext(
   fragmento("const GUIA_BASE_EDITORIAL_PREDETERMINADA =", "const GUIA_BASE_EDITORIAL_EJEMPLO =")
   + "\nglobalThis.guia = GUIA_BASE_EDITORIAL_PREDETERMINADA;\n"
+  + fragmento("function mostrarRespuestaIARechazada(", "function escaparTextoGraficaInforme(")
   + fragmento("function obtenerActividadIdsVinculadasEvidencia(", "function evidenciaVinculadaAActividad(")
   + fragmento("function extraerApartadosGuiaEditorial(", "function construirResumenGerencialEstructurado(")
   + fragmento("function construirResumenGerencialEstructurado(", "async function llamarAsistentePoaIA(")
@@ -101,6 +102,20 @@ test("informe exige confirmación de finalización y distingue respuestas antigu
   await assert.rejects(contexto.llamarAsistentePoaIA({}), /respuesta no está completa/);
 });
 
+test("la respuesta rechazada queda disponible solo para revisión y se limpia al iniciar otro intento", () => {
+  const detalle = { open: true, hidden: true };
+  const campo = { value: "" };
+  contexto.document = { getElementById: (id) => id === "detalle-respuesta-ia-rechazada" ? detalle : campo };
+  contexto.mostrarRespuestaIARechazada("Texto no validado");
+  assert.equal(detalle.hidden, false);
+  assert.equal(detalle.open, false);
+  assert.equal(campo.value, "Texto no validado");
+  contexto.mostrarRespuestaIARechazada("");
+  assert.equal(detalle.hidden, true);
+  assert.equal(campo.value, "");
+  delete contexto.document;
+});
+
 test("detecta secciones vacías, duplicadas y párrafos repetidos", () => {
   const base = contexto.construirBorradorRespaldoGerencial(resumen(), "fecha");
   const texto = contexto.ajustarRespaldoALaGuia(base, contexto.guia);
@@ -131,6 +146,9 @@ test("normaliza apartados de segundo nivel solo cuando coinciden con la guía y 
   assert.match(normalizado, /^\*\*Informe gerencial\*\*/);
   assert.equal(contexto.cumpleEstructuraInformeGerencial(normalizado, guia), true);
   assert.equal(contexto.cumpleContratoEditorialInformeGerencial(normalizado, guia), true);
+  const conTituloPrincipalExtra = "# Informe gerencial\n\n" + base;
+  assert.equal(contexto.cumpleEstructuraInformeGerencial(
+    contexto.normalizarEncabezadosInformeGerencial(conTituloPrincipalExtra, guia), guia), true);
   const primerApartadoPrincipal = base.replace(/^# ([2-9]\.)/gm, "## $1");
   assert.equal(contexto.cumpleEstructuraInformeGerencial(
     contexto.normalizarEncabezadosInformeGerencial(primerApartadoPrincipal, guia), guia), true);
@@ -138,6 +156,10 @@ test("normaliza apartados de segundo nivel solo cuando coinciden con la guía y 
   assert.equal(contexto.normalizarEncabezadosInformeGerencial(ambiguo, guia), ambiguo);
   const duplicado = conTitulo + "\n## 4. Estado de Semáforo\nDuplicado";
   assert.equal(contexto.normalizarEncabezadosInformeGerencial(duplicado, guia), duplicado);
+  const extraFinal = base + "\n# Otro apartado\nContenido";
+  assert.equal(contexto.normalizarEncabezadosInformeGerencial(extraFinal, guia), extraFinal);
+  const seccionExtraInicial = "# Otro apartado\nContenido\n\n" + base;
+  assert.equal(contexto.normalizarEncabezadosInformeGerencial(seccionExtraInicial, guia), seccionExtraInicial);
 });
 
 test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finalizada", () => {

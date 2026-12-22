@@ -30,7 +30,7 @@ Términos usados en la aplicación:
 ## 2. Ingreso, navegación y contexto
 
 1. Ingrese con el correo institucional y la contraseña asignada.
-2. En la barra superior confirme su nombre, rol y responsabilidades.
+2. Confirme su nombre y rol principal en la barra superior. El aviso del Dashboard Anual muestra el alcance y las responsabilidades asignadas cuando corresponde.
 3. Seleccione el **Ciclo PAO** que desea consultar o gestionar. Al iniciar, el sistema prefiere el ciclo del año actual si existe; de lo contrario, selecciona el ciclo más reciente.
 4. Use la barra de navegación para abrir los ocho módulos principales.
 5. Para salir, use el botón de cerrar sesión en la esquina superior.

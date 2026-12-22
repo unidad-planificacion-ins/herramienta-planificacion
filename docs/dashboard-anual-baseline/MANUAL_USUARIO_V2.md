@@ -63,7 +63,7 @@ SINERGIA-INS reúne la programación y el seguimiento anual de actividades del *
 ## 2. Ingreso, navegación y perfiles
 
 1. Ingrese con su correo institucional y contraseña asignada.
-2. Confirme el nombre, rol y responsabilidades que aparecen en la barra superior.
+2. Confirme su nombre y rol principal en la barra superior. El aviso del Dashboard Anual muestra el alcance y las responsabilidades asignadas cuando corresponde.
 3. Seleccione el **Ciclo PAO** que desea consultar o gestionar. Al iniciar, el sistema prefiere el ciclo del año actual si existe; de lo contrario, usa el más reciente.
 4. Abra uno de los módulos del menú. Los íconos ⓘ y ayudas emergentes explican cálculos y reglas.
 5. Para consultar este manual, seleccione el icono del libro en la barra superior. En el panel puede leerlo o elegir **Imprimir / Guardar como PDF** y seleccionar la opción de PDF de su navegador.

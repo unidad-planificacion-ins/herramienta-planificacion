@@ -13448,14 +13448,17 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const textoNormalizado = String(texto || "").replace(/\r\n/g, "\n");
     const promedioEsperado = resumen?.metricas_cumplimiento?.promedio_acotado_100;
     if (promedioEsperado !== null && promedioEsperado !== undefined) {
-      const promedioDeclarado = textoNormalizado.match(
-        /(?:cumplimiento|avance)[^.\n]{0,90}?promedio[^.\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/i
+      const promediosDeclarados = textoNormalizado.matchAll(
+        /(?:cumplimiento|avance)[^.\n]{0,90}?promedio[^.\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
       );
-      if (promedioDeclarado) {
+      for (const promedioDeclarado of promediosDeclarados) {
+        const esPromedioPorDependencia = /\b(?:de|por)\s+(?:(?:la|una|cada)\s+)?(?:unidad(?:es)?|oficina(?:s)?|dependencia(?:s)?|[áa]rea(?:s)?|laboratorio(?:s)?)\b/i.test(promedioDeclarado[0]);
+        if (esPromedioPorDependencia) continue;
         const valorDeclarado = Number(promedioDeclarado[1].replace(",", "."));
         if (Number.isFinite(valorDeclarado)
           && Math.abs(valorDeclarado - Number(promedioEsperado)) > 0.1) {
-          return "El promedio de cumplimiento declarado no coincide con los datos del corte";
+          const fragmento = normalizarCampoUsuarioInforme(promedioDeclarado[0], 200);
+          return `El promedio de cumplimiento detectado (${valorDeclarado}%) no coincide con el promedio del corte (${promedioEsperado}%). Fragmento detectado: «${fragmento}»`;
         }
       }
     }

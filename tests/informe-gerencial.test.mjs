@@ -149,6 +149,12 @@ test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finali
     "57 actividades finalizadas; el promedio de avance fue 82.3%.", datos), true);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial(
     "57 actividades alcanzaron el 100% de la meta y el promedio fue 82.3%.", datos), true);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance promedio de la unidad fue 50%.", datos), true);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial("El avance promedio institucional fue 50%.", datos),
+    /detectado \(50%\).*corte \(82\.3%\).*Fragmento detectado/);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial(
+    "El avance promedio de la unidad fue 50%.\nEl avance promedio institucional fue 60%.", datos),
+  /detectado \(60%\)/);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("Finalizadas: 57 (57.0%).", datos), true);
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial("Finalizadas: 57 (60%).", datos), /porcentaje declarado/);
   datos.semaforos.finalizadas_100_anual = null;

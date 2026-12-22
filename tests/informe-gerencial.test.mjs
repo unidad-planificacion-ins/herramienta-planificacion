@@ -171,14 +171,24 @@ test("no atribuye porcentajes ajenos ni la meta del 100% a la proporción finali
     "57 actividades finalizadas; el promedio de avance fue 82.3%.", datos), true);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial(
     "57 actividades alcanzaron el 100% de la meta y el promedio fue 82.3%.", datos), true);
+  const ambosPromedios = "cumplimiento acumulado acotado a 100 % promedia 82,3 % sobre 93 registros evaluados; el promedio sin acotar es 99,4 %";
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(ambosPromedios, datos), true);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial(ambosPromedios.replace("82,3", "80,0"), datos),
+    /detectado \(80%\).*corte \(82\.3%\)/);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance promedio sin acotar es 99,4 %.", datos), true);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("El avance promedio de la unidad fue 50%.", datos), true);
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial("El avance promedio institucional fue 50%.", datos),
     /detectado \(50%\).*corte \(82\.3%\).*Fragmento detectado/);
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial(
     "El avance promedio de la unidad fue 50%.\nEl avance promedio institucional fue 60%.", datos),
   /detectado \(60%\)/);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(
+    "**Finalizadas (100 % anual): 57 actividades**; **En curso: 3 actividades**.", datos), true);
+  assert.equal(contexto.cumpleCongruenciaInformeGerencial(
+    "57 de 93 actividades finalizadas al 100 % anual.", datos), true);
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("Finalizadas: 57 (57.0%).", datos), true);
   assert.match(contexto.diagnosticarCongruenciaInformeGerencial("Finalizadas: 57 (60%).", datos), /porcentaje declarado/);
+  assert.match(contexto.diagnosticarCongruenciaInformeGerencial("Finalizadas representan 60%.", datos), /porcentaje declarado/);
   datos.semaforos.finalizadas_100_anual = null;
   assert.equal(contexto.cumpleCongruenciaInformeGerencial("Finalizadas: 57%.", datos), true);
 });

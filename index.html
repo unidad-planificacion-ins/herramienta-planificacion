@@ -13346,6 +13346,9 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       "Cuando la guía exija una cantidad exacta de conclusiones o recomendaciones, presenta cada una en una línea numerada independiente.",
       "No repitas párrafos ni conviertas el informe en un inventario. Explica las implicaciones de gestión, distingue hechos de hipótesis y presenta decisiones accionables sustentadas en la evidencia disponible.",
       "El corte es acumulativo desde el inicio del año. Distingue el trimestre individual del acumulado anual y usa las fechas exactas entregadas.",
+      "Un supuesto externo es una condición posible, no una causa documentada. Si no hay justificación de la causa, indícalo expresamente.",
+      "Si la guía exige riesgos con exposición, control y contingencia, no enumeres como completos los registros que carezcan de cualquiera de esos datos; explica la limitación.",
+      "Si la fecha de elaboración es anterior al fin del trimestre, identifica el período como no concluido y no afirmes resultados de fechas futuras.",
       tipoGrafica === "cumplimiento_unidad"
         ? "La aplicación insertará una gráfica real de cumplimiento acumulado por unidad, calculada desde la matriz estructurada. En el texto, interpreta con cautela los resultados y no inventes datos adicionales."
         : tipoGrafica === "semaforo"
@@ -13470,11 +13473,12 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
     const promedioEsperado = resumen?.metricas_cumplimiento?.promedio_acotado_100;
     if (promedioEsperado !== null && promedioEsperado !== undefined) {
       const promediosDeclarados = textoNormalizado.matchAll(
-        /(?:cumplimiento|avance)[^.\n]{0,90}?promedio[^.\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
+        /(?:cumplimiento|avance)[^.;\n]{0,90}?\b(?:promedio|promedia)\b[^.;\n]{0,90}?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
       );
       for (const promedioDeclarado of promediosDeclarados) {
         const esPromedioPorDependencia = /\b(?:de|por)\s+(?:(?:la|una|cada)\s+)?(?:unidad(?:es)?|oficina(?:s)?|dependencia(?:s)?|[áa]rea(?:s)?|laboratorio(?:s)?)\b/i.test(promedioDeclarado[0]);
-        if (esPromedioPorDependencia) continue;
+        const esPromedioSinAcotar = /\b(?:sin\s+acotar|no\s+acotad[oa])\b/i.test(promedioDeclarado[0]);
+        if (esPromedioPorDependencia || esPromedioSinAcotar) continue;
         const valorDeclarado = Number(promedioDeclarado[1].replace(",", "."));
         if (Number.isFinite(valorDeclarado)
           && Math.abs(valorDeclarado - Number(promedioEsperado)) > 0.1) {
@@ -13491,10 +13495,10 @@ El campo “Enfoque particular de este informe” puede hacer una priorización 
       && finalizadasEsperadas <= totalEsperado) {
       const porcentajeEsperado = Number((finalizadasEsperadas / totalEsperado * 100).toFixed(1));
       const porcentajesFinalizadas = textoNormalizado.matchAll(
-        /\bfinalizadas\s*(?:representan\s*|equivalen\s+a\s*|:\s*)?(?:\d+\s*\(\s*|\(\s*)?(\d{1,3}(?:[.,]\d+)?)\s*%/gi
+        /\bfinalizadas\s*(?:representan\s+|equivalen\s+a\s+|:\s*)(?:\d+\s*\(\s*(\d{1,3}(?:[.,]\d+)?)\s*%\s*\)|(\d{1,3}(?:[.,]\d+)?)\s*%)/gi
       );
       for (const coincidencia of porcentajesFinalizadas) {
-        const valor = Number(coincidencia[1].replace(",", "."));
+        const valor = Number((coincidencia[1] || coincidencia[2]).replace(",", "."));
         if (Number.isFinite(valor) && Math.abs(valor - porcentajeEsperado) > 0.1) {
           return "El porcentaje declarado de actividades finalizadas no coincide con los datos del corte";
         }

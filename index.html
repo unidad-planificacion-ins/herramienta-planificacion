@@ -2687,7 +2687,7 @@
 
   <!-- MODAL: GESTIÓN DE PRODUCTOS INS / AVANCE TRIMESTRAL -->
   <div id="modal-productos" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+    <div class="bg-white rounded-2xl max-w-7xl w-full min-w-0 max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
       <div class="flex justify-between items-start pb-3 border-b border-slate-200 mb-4">
         <div>
           <span class="text-[11px] font-bold uppercase text-sky-700">Desglose Operativo y Seguimiento</span>
@@ -2758,11 +2758,11 @@
           <span id="resumen-suma-productos" class="font-bold text-sky-900"></span>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border">
+        <div class="min-w-0 overflow-x-auto">
+          <table class="w-full min-w-[1050px] text-left text-xs border">
             <thead class="bg-slate-100 text-slate-700">
               <tr>
-                <th class="p-2 min-w-[210px]">Producto INS</th>
+                <th class="p-2 min-w-[260px]">Producto INS</th>
                 <th class="p-2 text-center">T1 (P / R)</th>
                 <th class="p-2 text-center">T2 (P / R)</th>
                 <th class="p-2 text-center">T3 (P / R)</th>
@@ -3287,7 +3287,7 @@
         if (btnNuevaAct) btnNuevaAct.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
         if (btnNuevoRiesgo) btnNuevoRiesgo.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
         if (panelFormEv) panelFormEv.classList.toggle('hidden', !puedeGestionarUnidadAsignada);
-        if (panelFormFoda) panelFormFoda.classList.add('hidden');
+        if (panelFormFoda) panelFormFoda.classList.toggle('hidden', rol === 'auditor_minsal');
         if (panelResFoda) {
           panelResFoda.classList.remove('lg:col-span-2');
           panelResFoda.classList.add('lg:col-span-3');
@@ -7242,8 +7242,8 @@
 
       tbody.innerHTML = items.map(p => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2">
-            <input type="text" id="pnom-${escapeHtml(p.id)}" value="${escapeHtml(p.nombre_producto)}" ${puedeEditarEstructura ? '' : 'disabled'} class="w-full font-semibold text-slate-800 px-1.5 py-0.5 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white disabled:opacity-70" />
+          <td class="p-2 align-top">
+            <textarea id="pnom-${escapeHtml(p.id)}" rows="2" aria-label="Nombre del producto INS" title="${escapeHtml(p.nombre_producto)}" ${puedeEditarEstructura ? '' : 'disabled'} class="w-full min-h-[3.5rem] resize-y break-words font-semibold leading-tight text-slate-800 px-1.5 py-1 border border-transparent hover:border-slate-300 focus:border-sky-500 rounded bg-transparent focus:bg-white disabled:opacity-70">${escapeHtml(p.nombre_producto)}</textarea>
             <div class="text-[10px] text-slate-400 px-1.5">${escapeHtml(p.catalogo_tipos_producto?.nombre || '')}</div>
           </td>
           <td class="p-2 text-center whitespace-nowrap">
@@ -10965,7 +10965,7 @@
         if (!aporte || !puedeGestionarAporteFoda(aporte)) {
           return alert('No tienes permiso para modificar este aporte.');
         }
-      } else if (!['admin_planificacion', 'operativo_referente'].includes(getRolActual())) {
+      } else if (!['admin_planificacion', 'operativo_referente', 'gerencial_direccion'].includes(getRolActual())) {
         return alert('Tu rol no tiene permiso para enviar aportes FODA.');
       }
 
